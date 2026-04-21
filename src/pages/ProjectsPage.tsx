@@ -1,0 +1,235 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import ProtectedPage from '@/components/layout/ProtectedPage';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger
+} from '@/components/ui/dialog';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
+} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Loader2, Plus, Pencil, Trash2, FolderKanban } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface Customer { id: string; name: string; }
+interface User { id: string; full_name: string | null; email: string; }
+interface Project {
+  id: string; name: string; description: string | null; customer_id: string | null; active: boolean;
+  customer: { name: string } | null;
+  members: { user_id: string }[];
+}
+
+export default function ProjectsPage() {
+  const { toast } = useToast();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<Project | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [customerId, setCustomerId] = useState<string>('none');
+  const [active, setActive] = useState(true);
+  const [memberIds, setMemberIds] = useState<string[]>([]);
+
+  useEffect(() => { load(); }, []);
+
+  async function load() {
+    setLoading(true);
+    const [{ data: pData }, { data: cData }, { data: uData }] = await Promise.all([
+      supabase.from('projects')
+        .select('id, name, description, customer_id, active, customer:customers(name), members:project_members(user_id)')
+        .order('name'),
+      supabase.from('customers').select('id, name').order('name'),
+      supabase.from('profiles').select('id, full_name, email').order('full_name'),
+    ]);
+    setProjects((pData ?? []) as any);
+    setCustomers(cData ?? []);
+    setUsers(uData ?? []);
+    setLoading(false);
+  }
+
+  function openCreate() {
+    setEditing(null);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setMemberIds([]);
+    setDialogOpen(true);
+  }
+
+  function openEdit(p: Project) {
+    setEditing(p);
+    setName(p.name);
+    setDescription(p.description ?? '');
+    setCustomerId(p.customer_id ?? 'none');
+    setActive(p.active);
+    setMemberIds(p.members.map(m => m.user_id));
+    setDialogOpen(true);
+  }
+
+  async function save() {
+    if (!name.trim()) { toast({ title: 'Namn krävs', variant: 'destructive' }); return; }
+    setSaving(true);
+    try {
+      const payload = {
+        name: name.trim(),
+        description: description.trim() || null,
+        customer_id: customerId === 'none' ? null : customerId,
+        active,
+      };
+      let projectId: string;
+      if (editing) {
+        const { error } = await supabase.from('projects').update(payload).eq('id', editing.id);
+        if (error) throw error;
+        projectId = editing.id;
+        await supabase.from('project_members').delete().eq('project_id', projectId);
+      } else {
+        const { data, error } = await supabase.from('projects').insert(payload).select('id').single();
+        if (error) throw error;
+        projectId = data!.id;
+      }
+      if (memberIds.length) {
+        await supabase.from('project_members').insert(memberIds.map(uid => ({ project_id: projectId, user_id: uid })));
+      }
+      toast({ title: editing ? 'Projekt uppdaterat' : 'Projekt skapat' });
+      setDialogOpen(false);
+      load();
+    } catch (e: any) {
+      toast({ title: 'Fel', description: e.message, variant: 'destructive' });
+    } finally { setSaving(false); }
+  }
+
+  async function remove(p: Project) {
+    if (!confirm(`Ta bort projektet "${p.name}"?`)) return;
+    const { error } = await supabase.from('projects').delete().eq('id', p.id);
+    if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+    else { toast({ title: 'Borttaget' }); load(); }
+  }
+
+  return (
+    <ProtectedPage requireAdmin>
+      <div className="space-y-6 fade-in">
+        <div>
+          <h1 className="text-3xl font-bold">Projekt</h1>
+          <p className="text-muted-foreground mt-1">Hantera projekt och medlemmar</p>
+        </div>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <FolderKanban className="h-5 w-5 text-primary" />
+                Alla projekt
+              </CardTitle>
+              <CardDescription>{projects.length} projekt</CardDescription>
+            </div>
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button onClick={openCreate} className="gap-2">
+                  <Plus className="h-4 w-4" /> Nytt projekt
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[525px] max-h-[85vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>{editing ? 'Redigera projekt' : 'Nytt projekt'}</DialogTitle>
+                  <DialogDescription>Fyll i projektets uppgifter.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="p-name">Namn</Label>
+                    <Input id="p-name" value={name} onChange={(e) => setName(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="p-desc">Beskrivning</Label>
+                    <Textarea id="p-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="p-cust">Kund</Label>
+                    <Select value={customerId} onValueChange={setCustomerId}>
+                      <SelectTrigger id="p-cust"><SelectValue placeholder="Välj kund" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Ingen kund</SelectItem>
+                        {customers.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="p-active">Aktivt</Label>
+                    <Switch id="p-active" checked={active} onCheckedChange={setActive} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Medlemmar</Label>
+                    <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                      {users.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">Inga användare</p>
+                      ) : users.map((u) => (
+                        <label key={u.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                          <Checkbox
+                            checked={memberIds.includes(u.id)}
+                            onCheckedChange={(v) => {
+                              setMemberIds(v ? [...memberIds, u.id] : memberIds.filter(id => id !== u.id));
+                            }}
+                          />
+                          <span>{u.full_name || u.email}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setDialogOpen(false)}>Avbryt</Button>
+                  <Button onClick={save} disabled={saving}>
+                    {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Spara
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : projects.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">Inga projekt skapade ännu.</p>
+            ) : (
+              <div className="space-y-3">
+                {projects.map((p) => (
+                  <div key={p.id} className="border rounded-lg p-4 flex items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-semibold">{p.name}</h3>
+                        {!p.active && <Badge variant="secondary">Inaktiv</Badge>}
+                        {p.customer && <Badge variant="outline">{p.customer.name}</Badge>}
+                      </div>
+                      {p.description && <p className="text-sm text-muted-foreground mt-1">{p.description}</p>}
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {p.members.length} medlem{p.members.length === 1 ? '' : 'mar'}
+                      </p>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(p)}>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => remove(p)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </ProtectedPage>
+  );
+}
