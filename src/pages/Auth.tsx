@@ -35,7 +35,7 @@ export default function Auth() {
     const res = signInSchema.safeParse({ email, password });
     if (!res.success) {
       const errs: Record<string, string> = {};
-      (res.error.issues ?? res.error.errors).forEach((er: any) => { if (er.path[0]) errs[er.path[0] as string] = er.message; });
+      res.error.issues.forEach((er) => { if (er.path[0]) errs[er.path[0] as string] = er.message; });
       setErrors(errs);
       return;
     }
@@ -60,7 +60,7 @@ export default function Auth() {
     const res = signUpSchema.safeParse({ email, password, fullName });
     if (!res.success) {
       const errs: Record<string, string> = {};
-      (res.error.issues ?? res.error.errors).forEach((er: any) => { if (er.path[0]) errs[er.path[0] as string] = er.message; });
+      res.error.issues.forEach((er) => { if (er.path[0]) errs[er.path[0] as string] = er.message; });
       setErrors(errs);
       return;
     }
