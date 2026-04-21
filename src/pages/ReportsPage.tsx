@@ -1,0 +1,362 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import ProtectedPage from '@/components/layout/ProtectedPage';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
+} from '@/components/ui/select';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow
+} from '@/components/ui/table';
+import { BarChart3, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
+import {
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
+} from 'recharts';
+import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
+import { sv } from 'date-fns/locale';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
+interface Entry {
+  id: string; entry_date: string; hours: number; status: string; description: string | null;
+  user_id: string; project_id: string;
+  project: { name: string; customer: { id: string; name: string } | null } | null;
+  user: { full_name: string | null; email: string } | null;
+}
+
+const VIEWS = ['overview', 'project', 'customer', 'user', 'export'] as const;
+
+export default function ReportsPage() {
+  const [params, setParams] = useSearchParams();
+  const view = (VIEWS.includes(params.get('view') as any) ? params.get('view') : 'overview') as typeof VIEWS[number];
+
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [from, setFrom] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
+  const [to, setTo] = useState(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
+  const [projectFilter, setProjectFilter] = useState('all');
+  const [customerFilter, setCustomerFilter] = useState('all');
+  const [userFilter, setUserFilter] = useState('all');
+
+  useEffect(() => { load(); }, [from, to]);
+
+  async function load() {
+    setLoading(true);
+    const { data } = await supabase.from('time_entries')
+      .select('id, entry_date, hours, status, description, user_id, project_id, project:projects(name, customer:customers(id, name)), user:profiles!time_entries_user_id_fkey(full_name, email)')
+      .gte('entry_date', from).lte('entry_date', to)
+      .order('entry_date');
+    setEntries((data ?? []) as any);
+    setLoading(false);
+  }
+
+  const filtered = useMemo(() => entries.filter(e =>
+    (projectFilter === 'all' || e.project_id === projectFilter) &&
+    (customerFilter === 'all' || e.project?.customer?.id === customerFilter) &&
+    (userFilter === 'all' || e.user_id === userFilter)
+  ), [entries, projectFilter, customerFilter, userFilter]);
+
+  const projects = useMemo(() => {
+    const map = new Map<string, string>();
+    entries.forEach(e => e.project && map.set(e.project_id, e.project.name));
+    return Array.from(map.entries());
+  }, [entries]);
+
+  const customers = useMemo(() => {
+    const map = new Map<string, string>();
+    entries.forEach(e => e.project?.customer && map.set(e.project.customer.id, e.project.customer.name));
+    return Array.from(map.entries());
+  }, [entries]);
+
+  const usersList = useMemo(() => {
+    const map = new Map<string, string>();
+    entries.forEach(e => map.set(e.user_id, e.user?.full_name || e.user?.email || e.user_id));
+    return Array.from(map.entries());
+  }, [entries]);
+
+  const totalHours = filtered.reduce((s, e) => s + Number(e.hours), 0);
+
+  // chart data – per week
+  const byWeek = useMemo(() => {
+    const map = new Map<string, number>();
+    filtered.forEach(e => {
+      const k = format(parseISO(e.entry_date), 'yyyy-ww', { locale: sv });
+      map.set(k, (map.get(k) ?? 0) + Number(e.hours));
+    });
+    return Array.from(map.entries()).sort().map(([k, h]) => ({ name: 'v.' + k.split('-')[1], hours: Math.round(h * 100) / 100 }));
+  }, [filtered]);
+
+  const groupedByProject = useMemo(() => {
+    const map = new Map<string, { name: string; hours: number }>();
+    filtered.forEach(e => {
+      const id = e.project_id;
+      const name = e.project?.name ?? 'Okänt';
+      const cur = map.get(id) ?? { name, hours: 0 };
+      cur.hours += Number(e.hours);
+      map.set(id, cur);
+    });
+    return Array.from(map.values()).sort((a, b) => b.hours - a.hours);
+  }, [filtered]);
+
+  const groupedByCustomer = useMemo(() => {
+    const map = new Map<string, { name: string; hours: number }>();
+    filtered.forEach(e => {
+      const id = e.project?.customer?.id ?? 'none';
+      const name = e.project?.customer?.name ?? 'Ingen kund';
+      const cur = map.get(id) ?? { name, hours: 0 };
+      cur.hours += Number(e.hours);
+      map.set(id, cur);
+    });
+    return Array.from(map.values()).sort((a, b) => b.hours - a.hours);
+  }, [filtered]);
+
+  const groupedByUser = useMemo(() => {
+    const map = new Map<string, { name: string; hours: number }>();
+    filtered.forEach(e => {
+      const id = e.user_id;
+      const name = e.user?.full_name || e.user?.email || 'Okänd';
+      const cur = map.get(id) ?? { name, hours: 0 };
+      cur.hours += Number(e.hours);
+      map.set(id, cur);
+    });
+    return Array.from(map.values()).sort((a, b) => b.hours - a.hours);
+  }, [filtered]);
+
+  function exportCSV() {
+    const headers = ['Datum', 'Användare', 'Kund', 'Projekt', 'Timmar', 'Status', 'Beskrivning'];
+    const rows = filtered.map(e => [
+      e.entry_date,
+      e.user?.full_name || e.user?.email || '',
+      e.project?.customer?.name || '',
+      e.project?.name || '',
+      Number(e.hours).toFixed(2),
+      e.status,
+      (e.description || '').replace(/\n/g, ' '),
+    ]);
+    const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `tidrapport_${from}_${to}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+  }
+
+  function exportPDF() {
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text('Tidrapport', 14, 18);
+    doc.setFontSize(10);
+    doc.text(`Period: ${from} – ${to}`, 14, 26);
+    doc.text(`Totalt: ${totalHours.toFixed(2)} h`, 14, 32);
+    autoTable(doc, {
+      startY: 38,
+      head: [['Datum', 'Användare', 'Kund', 'Projekt', 'Timmar', 'Status']],
+      body: filtered.map(e => [
+        e.entry_date,
+        e.user?.full_name || e.user?.email || '',
+        e.project?.customer?.name || '',
+        e.project?.name || '',
+        Number(e.hours).toFixed(2),
+        e.status,
+      ]),
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [40, 60, 110] },
+    });
+    doc.save(`tidrapport_${from}_${to}.pdf`);
+  }
+
+  function setView(v: string) { setParams({ view: v }); }
+
+  return (
+    <ProtectedPage requireAdmin>
+      <div className="space-y-6 fade-in">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold">Rapporter & export</h1>
+            <p className="text-muted-foreground mt-1">Analysera registrerad tid och exportera data</p>
+          </div>
+        </div>
+
+        {/* View tabs */}
+        <div className="flex gap-2 flex-wrap">
+          {[
+            { v: 'overview', label: 'Översikt' },
+            { v: 'project', label: 'Per projekt' },
+            { v: 'customer', label: 'Per kund' },
+            { v: 'user', label: 'Per användare' },
+            { v: 'export', label: 'Export' },
+          ].map(t => (
+            <Button key={t.v} variant={view === t.v ? 'secondary' : 'outline'}
+              className={view === t.v ? 'bg-primary/10 text-primary' : ''}
+              onClick={() => setView(t.v)}>
+              {t.label}
+            </Button>
+          ))}
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Filter</CardTitle>
+            <CardDescription>Begränsa data till specifik period, projekt, kund eller användare</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="space-y-1">
+                <Label>Från</Label>
+                <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label>Till</Label>
+                <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label>Projekt</Label>
+                <Select value={projectFilter} onValueChange={setProjectFilter}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alla projekt</SelectItem>
+                    {projects.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Kund</Label>
+                <Select value={customerFilter} onValueChange={setCustomerFilter}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alla kunder</SelectItem>
+                    {customers.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Användare</Label>
+                <Select value={userFilter} onValueChange={setUserFilter}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alla användare</SelectItem>
+                    {usersList.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {loading ? (
+          <div className="flex items-center justify-center py-16">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="stat-card">
+                <p className="text-sm text-muted-foreground">Totala timmar</p>
+                <p className="text-3xl font-bold mono mt-1">{totalHours.toFixed(2)}</p>
+              </div>
+              <div className="stat-card">
+                <p className="text-sm text-muted-foreground">Antal poster</p>
+                <p className="text-3xl font-bold mono mt-1">{filtered.length}</p>
+              </div>
+              <div className="stat-card">
+                <p className="text-sm text-muted-foreground">Snitt per dag</p>
+                <p className="text-3xl font-bold mono mt-1">
+                  {byWeek.length ? (totalHours / Math.max(1, new Set(filtered.map(e => e.entry_date)).size)).toFixed(2) : '0.00'}
+                </p>
+              </div>
+            </div>
+
+            {view === 'overview' && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <BarChart3 className="h-5 w-5 text-primary" /> Timmar per vecka
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-72 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={byWeek}>
+                        <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                        <XAxis dataKey="name" />
+                        <YAxis />
+                        <Tooltip />
+                        <Legend />
+                        <Bar dataKey="hours" name="Timmar" fill="hsl(var(--primary))" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {view === 'project' && (
+              <GroupedTable title="Per projekt" rows={groupedByProject} />
+            )}
+            {view === 'customer' && (
+              <GroupedTable title="Per kund" rows={groupedByCustomer} />
+            )}
+            {view === 'user' && (
+              <GroupedTable title="Per användare" rows={groupedByUser} />
+            )}
+
+            {view === 'export' && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Exportera data</CardTitle>
+                  <CardDescription>Ladda ner det filtrerade urvalet</CardDescription>
+                </CardHeader>
+                <CardContent className="flex gap-3 flex-wrap">
+                  <Button onClick={exportCSV} className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Exportera CSV
+                  </Button>
+                  <Button onClick={exportPDF} variant="outline" className="gap-2">
+                    <FileText className="h-4 w-4" /> Exportera PDF
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </>
+        )}
+      </div>
+    </ProtectedPage>
+  );
+}
+
+function GroupedTable({ title, rows }: { title: string; rows: { name: string; hours: number }[] }) {
+  const total = rows.reduce((s, r) => s + r.hours, 0);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>Totalt <span className="mono font-semibold">{total.toFixed(2)} h</span></CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Namn</TableHead>
+              <TableHead className="text-right">Timmar</TableHead>
+              <TableHead className="text-right">Andel</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.length === 0 ? (
+              <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-8">Inga data</TableCell></TableRow>
+            ) : rows.map((r, i) => (
+              <TableRow key={i}>
+                <TableCell className="font-medium">{r.name}</TableCell>
+                <TableCell className="text-right mono">{r.hours.toFixed(2)}</TableCell>
+                <TableCell className="text-right mono">{total ? ((r.hours / total) * 100).toFixed(1) : '0.0'}%</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+}

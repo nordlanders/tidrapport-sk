@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import ProtectedPage from '@/components/layout/ProtectedPage';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Loader2, Users, Shield, ShieldOff } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+interface UserRow {
+  id: string; email: string; full_name: string | null;
+  roles: string[];
+}
+
+export default function UsersPage() {
+  const { user: currentUser } = useAuth();
+  const { toast } = useToast();
+  const [users, setUsers] = useState<UserRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => { load(); }, []);
+
+  async function load() {
+    setLoading(true);
+    const [{ data: profiles }, { data: roles }] = await Promise.all([
+      supabase.from('profiles').select('id, email, full_name').order('full_name'),
+      supabase.from('user_roles').select('user_id, role'),
+    ]);
+    const rolesByUser = (roles ?? []).reduce((acc, r: any) => {
+      (acc[r.user_id] ||= []).push(r.role);
+      return acc;
+    }, {} as Record<string, string[]>);
+    setUsers((profiles ?? []).map(p => ({ ...p, roles: rolesByUser[p.id] ?? [] })));
+    setLoading(false);
+  }
+
+  async function toggleAdmin(u: UserRow) {
+    const isAdmin = u.roles.includes('admin');
+    if (isAdmin) {
+      if (u.id === currentUser?.id) {
+        if (!confirm('Du tar bort din egen admin-behörighet. Fortsätt?')) return;
+      }
+      const { error } = await supabase.from('user_roles').delete().eq('user_id', u.id).eq('role', 'admin');
+      if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      else { toast({ title: 'Admin borttagen' }); load(); }
+    } else {
+      const { error } = await supabase.from('user_roles').insert({ user_id: u.id, role: 'admin' });
+      if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      else { toast({ title: 'Admin tilldelad' }); load(); }
+    }
+  }
+
+  return (
+    <ProtectedPage requireAdmin>
+      <div className="space-y-6 fade-in">
+        <div>
+          <h1 className="text-3xl font-bold">Användare</h1>
+          <p className="text-muted-foreground mt-1">Hantera teammedlemmar och roller</p>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-primary" /> Alla användare
+            </CardTitle>
+            <CardDescription>
+              {users.length} användare. Nya användare registrerar sig själva via inloggningssidan.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {users.map((u) => {
+                  const isAdmin = u.roles.includes('admin');
+                  return (
+                    <div key={u.id} className="border rounded-lg p-4 flex items-center justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-semibold">{u.full_name || u.email}</h3>
+                          {isAdmin ? (
+                            <Badge className="bg-accent text-accent-foreground">Admin</Badge>
+                          ) : (
+                            <Badge variant="secondary">Medarbetare</Badge>
+                          )}
+                          {u.id === currentUser?.id && <Badge variant="outline">Du</Badge>}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">{u.email}</p>
+                      </div>
+                      <Button variant="outline" size="sm" onClick={() => toggleAdmin(u)} className="gap-2">
+                        {isAdmin ? (
+                          <><ShieldOff className="h-4 w-4" /> Ta bort admin</>
+                        ) : (
+                          <><Shield className="h-4 w-4" /> Gör till admin</>
+                        )}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </ProtectedPage>
+  );
+}

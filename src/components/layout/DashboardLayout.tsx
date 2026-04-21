@@ -1,0 +1,208 @@
+import { ReactNode, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
+import Footer from '@/components/layout/Footer';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Clock, Settings, Users, LogOut, Menu, X, BarChart3, Home,
+  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ClipboardList
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface DashboardLayoutProps { children: ReactNode; }
+
+const mainNavItems = [
+  { href: '/', icon: Home, label: 'Hem' },
+  { href: '/time', icon: Clock, label: 'Tidregistrering' },
+  { href: '/my-reports', icon: ClipboardList, label: 'Mina rapporter' },
+];
+
+const reportNavItems = [
+  { href: '/reports?view=overview', label: 'Översikt', icon: BarChart3 },
+  { href: '/reports?view=project', label: 'Per projekt', icon: FolderKanban },
+  { href: '/reports?view=customer', label: 'Per kund', icon: Building2 },
+  { href: '/reports?view=user', label: 'Per användare', icon: Users },
+  { href: '/reports?view=export', label: 'Export', icon: FileSpreadsheet },
+];
+
+const adminNavItems = [
+  { href: '/admin/approvals', icon: FileCheck, label: 'Godkännanden' },
+  { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' },
+  { href: '/admin/customers', icon: Building2, label: 'Kunder' },
+  { href: '/admin/users', icon: Users, label: 'Användare' },
+];
+
+export default function DashboardLayout({ children }: DashboardLayoutProps) {
+  const { user, signOut, isAdmin } = useAuth();
+  const location = useLocation();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      <header className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
+        <div className="container flex h-16 items-center justify-between px-4">
+          <div className="flex items-center gap-3">
+            <button
+              className="lg:hidden p-2 rounded-md hover:bg-muted"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle menu"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+            <Link to="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+              <div className="p-2 rounded-lg bg-primary">
+                <Clock className="h-5 w-5 text-primary-foreground" />
+              </div>
+              <span className="font-semibold text-lg hidden sm:block">Tidrapport</span>
+            </Link>
+          </div>
+
+          <nav className="hidden lg:flex items-center gap-1">
+            {mainNavItems.map((item) => {
+              const isActive = location.pathname === item.href;
+              return (
+                <Link key={item.href} to={item.href}>
+                  <Button
+                    variant={isActive ? 'secondary' : 'ghost'}
+                    className={cn('gap-2', isActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    {item.label}
+                  </Button>
+                </Link>
+              );
+            })}
+
+            {isAdmin && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant={location.pathname === '/reports' ? 'secondary' : 'ghost'}
+                    className={cn('gap-2', location.pathname === '/reports' && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                  >
+                    <BarChart3 className="h-4 w-4" />
+                    Rapporter
+                    <ChevronDown className="h-3 w-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-popover z-50">
+                  {reportNavItems.map((item) => (
+                    <DropdownMenuItem key={item.href} asChild>
+                      <Link to={item.href} className="flex items-center gap-2 cursor-pointer">
+                        <item.icon className="h-4 w-4" />
+                        {item.label}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+
+            {isAdmin && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant={adminNavItems.some(item => location.pathname === item.href) ? 'secondary' : 'ghost'}
+                    className={cn('gap-2', adminNavItems.some(item => location.pathname === item.href) && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                  >
+                    <Shield className="h-4 w-4" />
+                    Administration
+                    <ChevronDown className="h-3 w-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-popover z-50">
+                  {adminNavItems.map((item) => (
+                    <DropdownMenuItem key={item.href} asChild>
+                      <Link to={item.href} className="flex items-center gap-2 cursor-pointer">
+                        <item.icon className="h-4 w-4" />
+                        {item.label}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </nav>
+
+          <div className="flex items-center gap-2 sm:gap-4">
+            <div className="hidden sm:flex flex-col items-end">
+              <span className="text-sm font-medium">{user?.email}</span>
+              {isAdmin && (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-accent text-accent-foreground">
+                  Admin
+                </span>
+              )}
+            </div>
+            <Button variant="ghost" size="icon" onClick={signOut} title="Logga ut">
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {mobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 top-16 z-40 bg-background/95 backdrop-blur overflow-y-auto">
+          <nav className="flex flex-col p-4 gap-2">
+            {mainNavItems.map((item) => {
+              const isActive = location.pathname === item.href;
+              return (
+                <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
+                  <Button
+                    variant={isActive ? 'secondary' : 'ghost'}
+                    className={cn('w-full justify-start gap-3', isActive && 'bg-primary/10 text-primary')}
+                  >
+                    <item.icon className="h-5 w-5" />
+                    {item.label}
+                  </Button>
+                </Link>
+              );
+            })}
+            {isAdmin && (
+              <>
+                <div className="pt-2 mt-2 border-t">
+                  <span className="px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                    <BarChart3 className="h-3 w-3" /> Rapporter
+                  </span>
+                  {reportNavItems.map((item) => (
+                    <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
+                      <Button variant="ghost" className="w-full justify-start gap-3">
+                        <item.icon className="h-5 w-5" /> {item.label}
+                      </Button>
+                    </Link>
+                  ))}
+                </div>
+                <div className="pt-2 mt-2 border-t">
+                  <span className="px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                    <Shield className="h-3 w-3" /> Administration
+                  </span>
+                  {adminNavItems.map((item) => {
+                    const isActive = location.pathname === item.href;
+                    return (
+                      <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
+                        <Button
+                          variant={isActive ? 'secondary' : 'ghost'}
+                          className={cn('w-full justify-start gap-3', isActive && 'bg-primary/10 text-primary')}
+                        >
+                          <item.icon className="h-5 w-5" /> {item.label}
+                        </Button>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </nav>
+        </div>
+      )}
+
+      <main className="container px-4 py-8 flex-1">{children}</main>
+      <Footer />
+    </div>
+  );
+}
