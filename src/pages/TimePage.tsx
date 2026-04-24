@@ -675,14 +675,11 @@ export default function TimePage() {
                           <th
                             key={d.toISOString()}
                             className={cn(
-                              'text-center font-medium p-2 min-w-[72px]',
-                              wknd ? 'bg-accent/40 text-accent-foreground' : 'text-muted-foreground',
+                              'text-center font-medium p-2 min-w-[72px] text-muted-foreground',
+                              wknd && 'bg-muted',
                             )}
                           >
-                            <div className="capitalize flex items-center justify-center gap-1">
-                              {format(d, 'EEE', { locale: sv })}
-                              {wknd && <span title="Helg" aria-label="Helg">🏖️</span>}
-                            </div>
+                            <div className="capitalize">{format(d, 'EEE', { locale: sv })}</div>
                             <div className="text-xs font-normal">{format(d, 'd/M', { locale: sv })}</div>
                           </th>
                         );
