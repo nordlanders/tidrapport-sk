@@ -906,7 +906,15 @@ export default function TimePage() {
                                   value={cell ? Number(cell.hours) : 0}
                                   status={cell?.status}
                                   disabled={locked}
-                                  onLive={(n) => setPending(p => ({ ...p, [pendKey]: n }))}
+                                  onLive={(n) => setPending(p => {
+                                    const saved = cell ? Number(cell.hours) : 0;
+                                    if (n === saved) {
+                                      if (!(pendKey in p)) return p;
+                                      const c = { ...p }; delete c[pendKey]; return c;
+                                    }
+                                    if (p[pendKey] === n) return p;
+                                    return { ...p, [pendKey]: n };
+                                  })}
                                   onCommit={(v) => {
                                     setPending(p => { const c = { ...p }; delete c[pendKey]; return c; });
                                     setCellValue(row, date, v);
