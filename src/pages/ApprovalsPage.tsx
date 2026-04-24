@@ -1,154 +1,373 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle
 } from '@/components/ui/dialog';
 import { Loader2, FileCheck, Check, Undo2 } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, startOfWeek, addDays, getISOWeek, getISOWeekYear } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+import { isNonWorkingDay } from '@/lib/swedishHolidays';
 
 interface Entry {
-  id: string; entry_date: string; hours: number; description: string | null;
-  status: string; user_id: string;
+  id: string;
+  entry_date: string;
+  hours: number;
+  description: string | null;
+  status: string;
+  user_id: string;
+  project_id: string | null;
+  activity_id: string | null;
+  absence_reason_id: string | null;
+  is_absence: boolean;
   project: { name: string; customer: { name: string } | null } | null;
-  user: { full_name: string | null; email: string } | null;
+  activity: { name: string } | null;
+  absence_reason: { name: string } | null;
+}
+
+interface UserInfo { full_name: string | null; email: string }
+
+function fmtDate(d: Date) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function weekKeyFromDate(dateStr: string) {
+  const d = parseISO(dateStr);
+  const ws = startOfWeek(d, { weekStartsOn: 1 });
+  return fmtDate(ws);
 }
 
 export default function ApprovalsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [profilesById, setProfilesById] = useState<Record<string, UserInfo>>({});
   const [loading, setLoading] = useState(true);
-  const [returnDialog, setReturnDialog] = useState<Entry | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [returnDialog, setReturnDialog] = useState<{ userId: string; weekStart: string } | null>(null);
   const [returnComment, setReturnComment] = useState('');
+  const [editing, setEditing] = useState<Record<string, string>>({});
 
   useEffect(() => { load(); }, []);
 
   async function load() {
     setLoading(true);
-    const { data, error } = await supabase.from('time_entries')
-      .select('id, entry_date, hours, description, status, user_id, project:projects(name, customer:customers(name))')
+    const { data, error } = await supabase
+      .from('time_entries')
+      .select(`
+        id, entry_date, hours, description, status, user_id,
+        project_id, activity_id, absence_reason_id, is_absence,
+        project:projects(name, customer:customers(name)),
+        activity:activities(name),
+        absence_reason:absence_reasons(name)
+      `)
       .eq('status', 'submitted')
       .order('entry_date', { ascending: true });
+
     if (error) {
       toast({ title: 'Fel', description: error.message, variant: 'destructive' });
       setEntries([]);
       setLoading(false);
       return;
     }
-    const rows = (data ?? []) as any[];
+    const rows = (data ?? []) as any[] as Entry[];
     const userIds = Array.from(new Set(rows.map(r => r.user_id)));
-    let profilesById: Record<string, { full_name: string | null; email: string }> = {};
+    let profiles: Record<string, UserInfo> = {};
     if (userIds.length > 0) {
       const { data: profs } = await supabase
         .from('profiles')
         .select('id, full_name, email')
         .in('id', userIds);
-      profilesById = Object.fromEntries((profs ?? []).map((p: any) => [p.id, { full_name: p.full_name, email: p.email }]));
+      profiles = Object.fromEntries(
+        (profs ?? []).map((p: any) => [p.id, { full_name: p.full_name, email: p.email }])
+      );
     }
-    const enriched = rows.map(r => ({ ...r, user: profilesById[r.user_id] ?? null })) as Entry[];
-    setEntries(enriched);
+    setProfilesById(profiles);
+    setEntries(rows);
+    setEditing({});
     setLoading(false);
   }
 
-  async function approve(e: Entry) {
-    const { error } = await supabase.from('time_entries').update({
-      status: 'approved', reviewed_by: user!.id, reviewed_at: new Date().toISOString()
-    }).eq('id', e.id);
-    if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
-    else { toast({ title: 'Godkänd' }); load(); }
+  // Group by user + ISO-week (week starts on Monday)
+  const groups = useMemo(() => {
+    const map = new Map<string, { userId: string; weekStart: string; items: Entry[] }>();
+    for (const e of entries) {
+      const wk = weekKeyFromDate(e.entry_date);
+      const k = `${e.user_id}::${wk}`;
+      if (!map.has(k)) map.set(k, { userId: e.user_id, weekStart: wk, items: [] });
+      map.get(k)!.items.push(e);
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      if (a.weekStart !== b.weekStart) return a.weekStart.localeCompare(b.weekStart);
+      const an = profilesById[a.userId]?.full_name || profilesById[a.userId]?.email || '';
+      const bn = profilesById[b.userId]?.full_name || profilesById[b.userId]?.email || '';
+      return an.localeCompare(bn);
+    });
+  }, [entries, profilesById]);
+
+  async function saveHours(entry: Entry, raw: string) {
+    const val = raw.trim().replace(',', '.');
+    const num = val === '' ? 0 : Number(val);
+    if (Number.isNaN(num) || num < 0 || num > 16) {
+      toast({ title: 'Ogiltigt värde', description: '0–16 timmar tillåtet.', variant: 'destructive' });
+      return;
+    }
+    if (Number(entry.hours) === num) return;
+    if (num === 0) {
+      const { error } = await supabase.from('time_entries').delete().eq('id', entry.id);
+      if (error) {
+        toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+        return;
+      }
+      setEntries(prev => prev.filter(e => e.id !== entry.id));
+    } else {
+      const { error } = await supabase.from('time_entries').update({ hours: num }).eq('id', entry.id);
+      if (error) {
+        toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+        return;
+      }
+      setEntries(prev => prev.map(e => e.id === entry.id ? { ...e, hours: num } : e));
+    }
   }
 
-  async function returnEntry() {
-    if (!returnDialog) return;
-    const { error: e1 } = await supabase.from('time_entries').update({
-      status: 'returned', reviewed_by: user!.id, reviewed_at: new Date().toISOString()
-    }).eq('id', returnDialog.id);
-    if (e1) { toast({ title: 'Fel', description: e1.message, variant: 'destructive' }); return; }
-    if (returnComment.trim()) {
-      await supabase.from('timesheet_comments').insert({
-        time_entry_id: returnDialog.id, author_id: user!.id, comment: returnComment.trim()
-      });
+  async function approveWeek(userId: string, weekStart: string) {
+    const ids = entries
+      .filter(e => e.user_id === userId && weekKeyFromDate(e.entry_date) === weekStart)
+      .map(e => e.id);
+    if (ids.length === 0) return;
+    setBusy(`${userId}::${weekStart}`);
+    const { error } = await supabase
+      .from('time_entries')
+      .update({ status: 'approved', reviewed_by: user!.id, reviewed_at: new Date().toISOString() })
+      .in('id', ids);
+    setBusy(null);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
     }
-    toast({ title: 'Återskickad' });
+    toast({ title: 'Vecka godkänd', description: `${ids.length} poster godkända.` });
+    setEntries(prev => prev.filter(e => !ids.includes(e.id)));
+  }
+
+  async function returnWeek() {
+    if (!returnDialog) return;
+    const { userId, weekStart } = returnDialog;
+    const items = entries.filter(e => e.user_id === userId && weekKeyFromDate(e.entry_date) === weekStart);
+    const ids = items.map(e => e.id);
+    if (ids.length === 0) { setReturnDialog(null); return; }
+    setBusy(`${userId}::${weekStart}`);
+    const { error } = await supabase
+      .from('time_entries')
+      .update({ status: 'returned', reviewed_by: user!.id, reviewed_at: new Date().toISOString() })
+      .in('id', ids);
+    if (error) {
+      setBusy(null);
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    if (returnComment.trim()) {
+      // Attach the comment to every returned entry
+      await supabase.from('timesheet_comments').insert(
+        ids.map(id => ({ time_entry_id: id, author_id: user!.id, comment: returnComment.trim() }))
+      );
+    }
+    setBusy(null);
+    toast({ title: 'Vecka återsänd', description: `${ids.length} poster återsända.` });
     setReturnDialog(null);
     setReturnComment('');
-    load();
+    setEntries(prev => prev.filter(e => !ids.includes(e.id)));
   }
-
-  // group by user
-  const byUser = entries.reduce((acc, e) => {
-    const k = e.user_id;
-    (acc[k] ||= { user: e.user, items: [] }).items.push(e);
-    return acc;
-  }, {} as Record<string, { user: Entry['user']; items: Entry[] }>);
 
   return (
     <ProtectedPage requireAdmin>
       <div className="space-y-6 fade-in">
         <div>
           <h1 className="text-3xl font-bold">Godkännanden</h1>
-          <p className="text-muted-foreground mt-1">Granska och godkänn inskickade tidsposter</p>
+          <p className="text-muted-foreground mt-1">Granska och godkänn inskickade veckor. Du kan korrigera enskilda timmar innan godkännande.</p>
         </div>
 
         {loading ? (
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
-        ) : entries.length === 0 ? (
+        ) : groups.length === 0 ? (
           <Card>
             <CardContent className="text-center py-16 text-muted-foreground">
               Inga väntande godkännanden. 🎉
             </CardContent>
           </Card>
         ) : (
-          Object.entries(byUser).map(([uid, group]) => {
-            const total = group.items.reduce((s, e) => s + Number(e.hours), 0);
+          groups.map(group => {
+            const ws = parseISO(group.weekStart);
+            const days = Array.from({ length: 7 }).map((_, i) => addDays(ws, i));
+            const isoWeek = getISOWeek(ws);
+            const isoYear = getISOWeekYear(ws);
+            const profile = profilesById[group.userId];
+
+            // Build rows: one per (project/activity/absence_reason/is_absence)
+            const rowMap = new Map<string, {
+              key: string;
+              label: string;
+              sublabel?: string;
+              is_absence: boolean;
+              cells: Record<string, Entry | undefined>;
+            }>();
+            for (const e of group.items) {
+              const key = e.is_absence
+                ? `abs::${e.absence_reason_id}`
+                : `proj::${e.project_id}::${e.activity_id}`;
+              if (!rowMap.has(key)) {
+                rowMap.set(key, {
+                  key,
+                  label: e.is_absence
+                    ? (e.absence_reason?.name ?? 'Frånvaro')
+                    : (e.project?.name ?? 'Projekt'),
+                  sublabel: e.is_absence
+                    ? undefined
+                    : [e.project?.customer?.name, e.activity?.name].filter(Boolean).join(' · ') || undefined,
+                  is_absence: e.is_absence,
+                  cells: {},
+                });
+              }
+              rowMap.get(key)!.cells[e.entry_date] = e;
+            }
+            const tableRows = Array.from(rowMap.values()).sort((a, b) => {
+              if (a.is_absence !== b.is_absence) return a.is_absence ? 1 : -1;
+              return a.label.localeCompare(b.label);
+            });
+
+            const perDay: Record<string, number> = {};
+            let weekTotal = 0;
+            for (const e of group.items) {
+              perDay[e.entry_date] = (perDay[e.entry_date] ?? 0) + Number(e.hours);
+              weekTotal += Number(e.hours);
+            }
+
+            const groupKey = `${group.userId}::${group.weekStart}`;
+            const isBusy = busy === groupKey;
+
             return (
-              <Card key={uid}>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <FileCheck className="h-5 w-5 text-primary" />
-                    {group.user?.full_name || group.user?.email}
-                  </CardTitle>
-                  <CardDescription>
-                    {group.items.length} poster • <span className="mono font-semibold">{total.toFixed(2)} h</span>
-                  </CardDescription>
+              <Card key={groupKey}>
+                <CardHeader className="flex flex-row items-start justify-between gap-4">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <FileCheck className="h-5 w-5 text-primary" />
+                      {profile?.full_name || profile?.email || 'Användare'}
+                    </CardTitle>
+                    <CardDescription>
+                      Vecka {isoWeek}, {isoYear} ({format(ws, 'd MMM', { locale: sv })}–{format(addDays(ws, 6), 'd MMM yyyy', { locale: sv })}) ·{' '}
+                      <span className="mono font-semibold">{weekTotal.toFixed(2)} h</span> · {group.items.length} poster
+                    </CardDescription>
+                  </div>
+                  <div className="flex gap-2 shrink-0">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => { setReturnDialog({ userId: group.userId, weekStart: group.weekStart }); setReturnComment(''); }}
+                      disabled={isBusy}
+                      className="gap-1"
+                    >
+                      <Undo2 className="h-4 w-4" /> Återsänd vecka
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => approveWeek(group.userId, group.weekStart)}
+                      disabled={isBusy}
+                      className="gap-1"
+                    >
+                      {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                      Godkänn vecka
+                    </Button>
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-2">
-                    {group.items.map((e) => (
-                      <div key={e.id} className="border rounded-lg p-3 flex items-center justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-medium">{e.project?.name}</span>
-                            {e.project?.customer && (
-                              <span className="text-xs text-muted-foreground">— {e.project.customer.name}</span>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {format(parseISO(e.entry_date), 'EEE d MMM yyyy', { locale: sv })}
-                          </p>
-                          {e.description && <p className="text-sm mt-1">{e.description}</p>}
-                        </div>
-                        <span className="mono font-semibold">{Number(e.hours).toFixed(2)} h</span>
-                        <div className="flex gap-1">
-                          <Button size="sm" variant="outline" onClick={() => approve(e)} className="gap-1">
-                            <Check className="h-3 w-3" /> Godkänn
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => setReturnDialog(e)} className="gap-1">
-                            <Undo2 className="h-3 w-3" /> Återsänd
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-xs text-muted-foreground">
+                          <th className="text-left p-2 min-w-[200px]">Projekt / Frånvaro</th>
+                          {days.map(d => (
+                            <th key={fmtDate(d)} className={cn('p-2 text-center min-w-[64px]', isNonWorkingDay(d) && 'bg-muted/60 rounded')}>
+                              <div className="font-medium text-foreground">{format(d, 'EEE', { locale: sv })}</div>
+                              <div className="mono">{format(d, 'd/M')}</div>
+                            </th>
+                          ))}
+                          <th className="text-right p-2">Summa</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {tableRows.map(row => {
+                          let rowTotal = 0;
+                          for (const c of Object.values(row.cells)) rowTotal += Number(c?.hours ?? 0);
+                          return (
+                            <tr key={row.key} className="border-t">
+                              <td className="p-2 align-middle">
+                                <div className="font-medium">{row.label}</div>
+                                {row.sublabel && <div className="text-xs text-muted-foreground">{row.sublabel}</div>}
+                              </td>
+                              {days.map(d => {
+                                const date = fmtDate(d);
+                                const cell = row.cells[date];
+                                const editKey = cell?.id ?? `${row.key}::${date}`;
+                                const displayValue = cell ? Number(cell.hours).toString() : '';
+                                const localValue = editKey in editing ? editing[editKey] : displayValue;
+                                return (
+                                  <td key={date} className={cn('p-1 align-middle', isNonWorkingDay(d) && 'bg-muted/40')}>
+                                    {cell ? (
+                                      <Input
+                                        type="text"
+                                        inputMode="decimal"
+                                        value={localValue}
+                                        onChange={(ev) => setEditing(prev => ({ ...prev, [editKey]: ev.target.value }))}
+                                        onBlur={() => {
+                                          if (!(editKey in editing)) return;
+                                          const next = editing[editKey];
+                                          setEditing(prev => { const c = { ...prev }; delete c[editKey]; return c; });
+                                          if (next !== displayValue) saveHours(cell, next);
+                                        }}
+                                        onKeyDown={(ev) => {
+                                          if (ev.key === 'Enter') (ev.target as HTMLInputElement).blur();
+                                          if (ev.key === 'Escape') {
+                                            setEditing(prev => { const c = { ...prev }; delete c[editKey]; return c; });
+                                          }
+                                        }}
+                                        className="h-9 text-center mono px-1"
+                                      />
+                                    ) : (
+                                      <div className="h-9 flex items-center justify-center text-muted-foreground/40">–</div>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                              <td className="p-2 text-right mono font-semibold">{rowTotal.toFixed(2)}</td>
+                            </tr>
+                          );
+                        })}
+                        <tr className="border-t bg-muted/40 font-semibold">
+                          <td className="p-2 text-right">Totalt</td>
+                          {days.map(d => {
+                            const date = fmtDate(d);
+                            return (
+                              <td key={date} className={cn('p-2 text-center mono', isNonWorkingDay(d) && 'bg-muted/60')}>
+                                {(perDay[date] ?? 0).toFixed(2)}
+                              </td>
+                            );
+                          })}
+                          <td className="p-2 text-right mono">{weekTotal.toFixed(2)}</td>
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
                 </CardContent>
               </Card>
@@ -159,17 +378,19 @@ export default function ApprovalsPage() {
         <Dialog open={!!returnDialog} onOpenChange={(o) => !o && setReturnDialog(null)}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Återsänd tidpost</DialogTitle>
-              <DialogDescription>Lämna en kommentar till medarbetaren.</DialogDescription>
+              <DialogTitle>Återsänd vecka</DialogTitle>
+              <DialogDescription>
+                Lämna en kommentar till medarbetaren. Kommentaren sparas på samtliga poster i veckan.
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 py-4">
               <Label htmlFor="ret-comment">Kommentar</Label>
               <Textarea id="ret-comment" rows={4} value={returnComment} onChange={(e) => setReturnComment(e.target.value)}
-                placeholder="Förklara varför posten skickas tillbaka..." />
+                placeholder="Förklara varför veckan skickas tillbaka..." />
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setReturnDialog(null)}>Avbryt</Button>
-              <Button onClick={returnEntry}>Skicka tillbaka</Button>
+              <Button onClick={returnWeek}>Skicka tillbaka</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
