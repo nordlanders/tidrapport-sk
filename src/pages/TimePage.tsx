@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Save, Undo2
+  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Save, Undo2, GripVertical
 } from 'lucide-react';
 import {
   format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
@@ -100,6 +100,10 @@ export default function TimePage() {
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // User-defined ordering of row keys (drag and drop). Resets when the week changes.
+  const [rowOrder, setRowOrder] = useState<string[]>([]);
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
   useEffect(() => { if (user) load(); }, [user, weekStart]);
 
@@ -107,6 +111,7 @@ export default function TimePage() {
     setLoading(true);
     setExtraRows([]);
     setPendingRemovals(new Set());
+    setRowOrder([]);
     const ws = fmt(weekStart);
     const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
     const [
@@ -201,14 +206,20 @@ export default function TimePage() {
     }
     // Preserve insertion order: saved rows first (in entries order), then extra rows in the order they were added.
     // Blank/incomplete rows always go last so the user can fill them in.
+    // If the user has manually reordered rows, respect that order first.
+    const orderIndex = new Map<string, number>();
+    rowOrder.forEach((k, i) => orderIndex.set(k, i));
     return result.sort((a, b) => {
       const aHas = a.is_absence ? !!a.absence_reason_id : !!a.project_id;
       const bHas = b.is_absence ? !!b.absence_reason_id : !!b.project_id;
       if (!aHas && bHas) return 1;
       if (aHas && !bHas) return -1;
+      const ai = orderIndex.has(a.key) ? orderIndex.get(a.key)! : Number.MAX_SAFE_INTEGER;
+      const bi = orderIndex.has(b.key) ? orderIndex.get(b.key)! : Number.MAX_SAFE_INTEGER;
+      if (ai !== bi) return ai - bi;
       return 0;
     });
-  }, [entries, extraRows, projects, activities, absenceReasons]);
+  }, [entries, extraRows, projects, activities, absenceReasons, rowOrder]);
 
   const totals = useMemo(() => {
     const perDay: Record<string, number> = {};
@@ -249,6 +260,22 @@ export default function TimePage() {
   function absenceReasonLabel(rid: string | null) {
     if (!rid) return '—';
     return absenceReasons.find(x => x.id === rid)?.name ?? '—';
+  }
+
+  // --- Drag and drop reordering of rows ---
+  function reorderRows(fromKey: string, toKey: string) {
+    if (fromKey === toKey) return;
+    const currentKeys = rows.map(r => r.key);
+    const base = rowOrder.length > 0
+      ? [...rowOrder.filter(k => currentKeys.includes(k)), ...currentKeys.filter(k => !rowOrder.includes(k))]
+      : currentKeys;
+    const fromIdx = base.indexOf(fromKey);
+    const toIdx = base.indexOf(toKey);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const next = [...base];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    setRowOrder(next);
   }
 
   async function setCellValue(row: Row, date: string, raw: string) {
@@ -763,6 +790,7 @@ export default function TimePage() {
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr className="border-b">
+                      <th className="w-6"></th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[180px]">Projekt</th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[140px]">Aktivitet</th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[160px]">Tidstyp</th>
@@ -795,7 +823,7 @@ export default function TimePage() {
                   <tbody>
                     {rows.length === 0 ? (
                       <tr>
-                        <td colSpan={12} className="text-center text-muted-foreground py-10">
+                        <td colSpan={13} className="text-center text-muted-foreground py-10">
                           Inga rader än. Klicka <strong>Lägg till rad</strong> för att börja.
                         </td>
                       </tr>
@@ -811,7 +839,48 @@ export default function TimePage() {
                       const editableRow = !hasAnyEntries && rowTotal === 0;
                       const markedForRemoval = pendingRemovals.has(row.key);
                       return (
-                        <tr key={row.key} className={cn('border-b hover:bg-muted/30', markedForRemoval && 'opacity-50 line-through bg-destructive/5')}>
+                        <tr
+                          key={row.key}
+                          onDragOver={(e) => {
+                            if (!draggingKey || draggingKey === row.key) return;
+                            e.preventDefault();
+                            if (dragOverKey !== row.key) setDragOverKey(row.key);
+                          }}
+                          onDragLeave={() => {
+                            if (dragOverKey === row.key) setDragOverKey(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            if (draggingKey && draggingKey !== row.key) {
+                              reorderRows(draggingKey, row.key);
+                            }
+                            setDraggingKey(null);
+                            setDragOverKey(null);
+                          }}
+                          className={cn(
+                            'border-b hover:bg-muted/30 transition-colors',
+                            markedForRemoval && 'opacity-50 line-through bg-destructive/5',
+                            draggingKey === row.key && 'opacity-40',
+                            dragOverKey === row.key && draggingKey !== row.key && 'bg-primary/10',
+                          )}
+                        >
+                          <td className="p-1 align-middle">
+                            <button
+                              type="button"
+                              draggable
+                              onDragStart={(e) => {
+                                setDraggingKey(row.key);
+                                e.dataTransfer.effectAllowed = 'move';
+                                try { e.dataTransfer.setData('text/plain', row.key); } catch {}
+                              }}
+                              onDragEnd={() => { setDraggingKey(null); setDragOverKey(null); }}
+                              className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center rounded hover:bg-muted"
+                              title="Dra för att ändra ordning"
+                              aria-label="Dra för att ändra ordning"
+                            >
+                              <GripVertical className="h-4 w-4" />
+                            </button>
+                          </td>
                           <td className="p-2 align-middle font-medium">
                             {editableRow ? (
                               <Select
@@ -955,7 +1024,7 @@ export default function TimePage() {
                       );
                     })}
                     <tr className="border-b">
-                      <td colSpan={12} className="p-2">
+                      <td colSpan={13} className="p-2">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -970,7 +1039,7 @@ export default function TimePage() {
                   {rows.length > 0 && (
                     <tfoot>
                       <tr className="border-t bg-muted/40 font-semibold">
-                        <td className="p-2" colSpan={3}>Total</td>
+                        <td className="p-2" colSpan={4}>Total</td>
                         {days.map(d => {
                           const dt = totals.perDay[fmt(d)] ?? 0;
                           const wknd = isNonWorkingDay(d);
