@@ -680,10 +680,7 @@ export default function TimePage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value={ABSENCE_PROJECT_VALUE}>
-                                    <span className="inline-flex items-center gap-2">
-                                      Frånvaro
-                                      <span className="text-xs px-1.5 py-0.5 rounded border border-warning/40 text-warning">special</span>
-                                    </span>
+                                    <span className="italic">Frånvaro</span>
                                   </SelectItem>
                                   {projects.map(p => (
                                     <SelectItem key={p.id} value={p.id}>
@@ -693,10 +690,7 @@ export default function TimePage() {
                                 </SelectContent>
                               </Select>
                             ) : row.is_absence ? (
-                              <span className="inline-flex items-center gap-2">
-                                Frånvaro
-                                <span className="text-xs px-1.5 py-0.5 rounded border border-warning/40 text-warning">special</span>
-                              </span>
+                              <span className="italic">Frånvaro</span>
                             ) : projectLabel(row.project_id)}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
