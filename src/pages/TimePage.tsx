@@ -669,12 +669,24 @@ export default function TimePage() {
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[180px]">Projekt</th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[140px]">Aktivitet</th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[160px]">Tidstyp</th>
-                      {days.map(d => (
-                        <th key={d.toISOString()} className="text-center font-medium text-muted-foreground p-2 min-w-[72px]">
-                          <div className="capitalize">{format(d, 'EEE', { locale: sv })}</div>
-                          <div className="text-xs font-normal">{format(d, 'd/M', { locale: sv })}</div>
-                        </th>
-                      ))}
+                      {days.map(d => {
+                        const wknd = isWeekend(d);
+                        return (
+                          <th
+                            key={d.toISOString()}
+                            className={cn(
+                              'text-center font-medium p-2 min-w-[72px]',
+                              wknd ? 'bg-accent/40 text-accent-foreground' : 'text-muted-foreground',
+                            )}
+                          >
+                            <div className="capitalize flex items-center justify-center gap-1">
+                              {format(d, 'EEE', { locale: sv })}
+                              {wknd && <span title="Helg" aria-label="Helg">🏖️</span>}
+                            </div>
+                            <div className="text-xs font-normal">{format(d, 'd/M', { locale: sv })}</div>
+                          </th>
+                        );
+                      })}
                       <th className="text-right font-medium text-muted-foreground p-2 min-w-[72px]">Summa</th>
                       <th className="w-10"></th>
                     </tr>
