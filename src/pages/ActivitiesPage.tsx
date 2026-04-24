@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Pencil, Trash2, ListChecks } from 'lucide-react';
 
 interface Activity {
-  id: string; name: string; description: string | null; active: boolean;
+  id: string; name: string; description: string | null; active: boolean; is_absence: boolean;
 }
 
 export default function ActivitiesPage() {
