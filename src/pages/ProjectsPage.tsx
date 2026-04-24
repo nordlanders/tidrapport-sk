@@ -169,24 +169,35 @@ export default function ProjectsPage() {
                     <Label htmlFor="p-active">Aktivt</Label>
                     <Switch id="p-active" checked={active} onCheckedChange={setActive} />
                   </div>
-                  <div className="space-y-2">
-                    <Label>Medlemmar</Label>
-                    <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
-                      {users.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Inga användare</p>
-                      ) : users.map((u) => (
-                        <label key={u.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                          <Checkbox
-                            checked={memberIds.includes(u.id)}
-                            onCheckedChange={(v) => {
-                              setMemberIds(v ? [...memberIds, u.id] : memberIds.filter(id => id !== u.id));
-                            }}
-                          />
-                          <span>{u.full_name || u.email}</span>
-                        </label>
-                      ))}
+                  <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="p-public">Öppet för alla användare</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Alla nuvarande och framtida användare kan rapportera tid på projektet.
+                      </p>
                     </div>
+                    <Switch id="p-public" checked={isPublic} onCheckedChange={setIsPublic} />
                   </div>
+                  {!isPublic && (
+                    <div className="space-y-2">
+                      <Label>Medlemmar</Label>
+                      <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                        {users.length === 0 ? (
+                          <p className="text-sm text-muted-foreground">Inga användare</p>
+                        ) : users.map((u) => (
+                          <label key={u.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                            <Checkbox
+                              checked={memberIds.includes(u.id)}
+                              onCheckedChange={(v) => {
+                                setMemberIds(v ? [...memberIds, u.id] : memberIds.filter(id => id !== u.id));
+                              }}
+                            />
+                            <span>{u.full_name || u.email}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setDialogOpen(false)}>Avbryt</Button>
