@@ -968,9 +968,16 @@ export default function TimePage() {
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="normal">{TIME_TYPE_LABELS.normal}</SelectItem>
-                                    <SelectItem value="overtime_simple">{TIME_TYPE_LABELS.overtime_simple}</SelectItem>
-                                    <SelectItem value="overtime_qualified">{TIME_TYPE_LABELS.overtime_qualified}</SelectItem>
+                                    {(timeTypes.length > 0
+                                      ? timeTypes
+                                      : (Object.keys(TIME_TYPE_LABELS) as TimeType[]).map(c => ({
+                                          code: c, name: TIME_TYPE_LABELS[c], billable: c === 'normal', sort_order: 0,
+                                        }))
+                                    ).map(tt => (
+                                      <SelectItem key={tt.code} value={tt.code}>
+                                        {tt.name}{!tt.billable ? ' (ej debiterbar)' : ''}
+                                      </SelectItem>
+                                    ))}
                                   </SelectContent>
                                 </Select>
                               );
