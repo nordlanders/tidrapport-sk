@@ -159,12 +159,21 @@ export default function TimePage() {
 
   const rows = useMemo<Row[]>(() => {
     const map = new Map<string, Row>();
-    // Entries are keyed by project::activity::time_type (saved data)
+    // Entries are keyed by their unique combination (saved data)
     for (const e of entries) {
       const tt = (e.time_type ?? 'normal') as TimeType;
-      const key = rowKey(e.project_id, e.activity_id, tt);
+      const isAbs = !!e.is_absence;
+      const key = rowKey(isAbs, e.project_id, e.activity_id, e.absence_reason_id, tt);
       if (!map.has(key)) {
-        map.set(key, { key, project_id: e.project_id, activity_id: e.activity_id, time_type: tt, cells: {} });
+        map.set(key, {
+          key,
+          is_absence: isAbs,
+          project_id: e.project_id,
+          activity_id: e.activity_id,
+          absence_reason_id: e.absence_reason_id,
+          time_type: tt,
+          cells: {},
+        });
       }
       map.get(key)!.cells[e.entry_date] = e;
     }
@@ -172,20 +181,32 @@ export default function TimePage() {
     // Extra rows (incl. blank drafts) are keyed by their local_id so dropdowns are stable
     for (const r of extraRows) {
       // Skip if this combination is already represented by saved entries
-      if (r.project_id && map.has(rowKey(r.project_id, r.activity_id, r.time_type))) continue;
+      const fullKey = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type);
+      if ((r.project_id || r.absence_reason_id) && map.has(fullKey)) continue;
       result.push({
         key: r.local_id,
         local_id: r.local_id,
+        is_absence: r.is_absence,
         project_id: r.project_id,
         activity_id: r.activity_id,
+        absence_reason_id: r.absence_reason_id,
         time_type: r.time_type,
         cells: {},
       });
     }
     return result.sort((a, b) => {
       // Blank rows go last
-      if (!a.project_id && b.project_id) return 1;
-      if (a.project_id && !b.project_id) return -1;
+      const aHas = a.is_absence ? !!a.absence_reason_id : !!a.project_id;
+      const bHas = b.is_absence ? !!b.absence_reason_id : !!b.project_id;
+      if (!aHas && bHas) return 1;
+      if (aHas && !bHas) return -1;
+      // Absence rows sort after regular projects
+      if (a.is_absence !== b.is_absence) return a.is_absence ? 1 : -1;
+      if (a.is_absence) {
+        const an = absenceReasons.find(x => x.id === a.absence_reason_id)?.name ?? '';
+        const bn = absenceReasons.find(x => x.id === b.absence_reason_id)?.name ?? '';
+        return an.localeCompare(bn);
+      }
       const pa = projects.find(p => p.id === a.project_id)?.name ?? '';
       const pb = projects.find(p => p.id === b.project_id)?.name ?? '';
       if (pa !== pb) return pa.localeCompare(pb);
@@ -193,7 +214,7 @@ export default function TimePage() {
       const ab = activities.find(x => x.id === b.activity_id)?.name ?? '';
       return aa.localeCompare(ab);
     });
-  }, [entries, extraRows, projects, activities]);
+  }, [entries, extraRows, projects, activities, absenceReasons]);
 
   const totals = useMemo(() => {
     const perDay: Record<string, number> = {};
@@ -206,7 +227,8 @@ export default function TimePage() {
     return { perDay, week };
   }, [entries, days]);
 
-  function projectLabel(pid: string) {
+  function projectLabel(pid: string | null) {
+    if (!pid) return '—';
     const p = projects.find(x => x.id === pid);
     if (!p) return '—';
     return p.customer ? `${p.name} · ${p.customer.name}` : p.name;
@@ -215,6 +237,11 @@ export default function TimePage() {
   function activityLabel(aid: string | null) {
     if (!aid) return '—';
     return activities.find(x => x.id === aid)?.name ?? '—';
+  }
+
+  function absenceReasonLabel(rid: string | null) {
+    if (!rid) return '—';
+    return absenceReasons.find(x => x.id === rid)?.name ?? '—';
   }
 
   async function setCellValue(row: Row, date: string, raw: string) {
