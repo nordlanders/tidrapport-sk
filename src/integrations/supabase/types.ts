@@ -131,6 +131,7 @@ export type Database = {
           customer_id: string | null
           description: string | null
           id: string
+          is_public: boolean
           name: string
           updated_at: string
         }
@@ -140,6 +141,7 @@ export type Database = {
           customer_id?: string | null
           description?: string | null
           id?: string
+          is_public?: boolean
           name: string
           updated_at?: string
         }
@@ -149,6 +151,7 @@ export type Database = {
           customer_id?: string | null
           description?: string | null
           id?: string
+          is_public?: boolean
           name?: string
           updated_at?: string
         }

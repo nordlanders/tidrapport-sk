@@ -22,6 +22,7 @@ interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
 interface Project {
   id: string; name: string; description: string | null; customer_id: string | null; active: boolean;
+  is_public: boolean;
   customer: { name: string } | null;
   members: { user_id: string }[];
 }
@@ -40,6 +41,7 @@ export default function ProjectsPage() {
   const [description, setDescription] = useState('');
   const [customerId, setCustomerId] = useState<string>('none');
   const [active, setActive] = useState(true);
+  const [isPublic, setIsPublic] = useState(false);
   const [memberIds, setMemberIds] = useState<string[]>([]);
 
   useEffect(() => { load(); }, []);
@@ -48,7 +50,7 @@ export default function ProjectsPage() {
     setLoading(true);
     const [{ data: pData }, { data: cData }, { data: uData }] = await Promise.all([
       supabase.from('projects')
-        .select('id, name, description, customer_id, active, customer:customers(name), members:project_members(user_id)')
+        .select('id, name, description, customer_id, active, is_public, customer:customers(name), members:project_members(user_id)')
         .order('name'),
       supabase.from('customers').select('id, name').order('name'),
       supabase.from('profiles').select('id, full_name, email').order('full_name'),
@@ -61,7 +63,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setMemberIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setMemberIds([]);
     setDialogOpen(true);
   }
 
@@ -71,6 +73,7 @@ export default function ProjectsPage() {
     setDescription(p.description ?? '');
     setCustomerId(p.customer_id ?? 'none');
     setActive(p.active);
+    setIsPublic(p.is_public);
     setMemberIds(p.members.map(m => m.user_id));
     setDialogOpen(true);
   }
@@ -84,6 +87,7 @@ export default function ProjectsPage() {
         description: description.trim() || null,
         customer_id: customerId === 'none' ? null : customerId,
         active,
+        is_public: isPublic,
       };
       let projectId: string;
       if (editing) {
@@ -96,7 +100,7 @@ export default function ProjectsPage() {
         if (error) throw error;
         projectId = data!.id;
       }
-      if (memberIds.length) {
+      if (!isPublic && memberIds.length) {
         await supabase.from('project_members').insert(memberIds.map(uid => ({ project_id: projectId, user_id: uid })));
       }
       toast({ title: editing ? 'Projekt uppdaterat' : 'Projekt skapat' });
@@ -165,24 +169,35 @@ export default function ProjectsPage() {
                     <Label htmlFor="p-active">Aktivt</Label>
                     <Switch id="p-active" checked={active} onCheckedChange={setActive} />
                   </div>
-                  <div className="space-y-2">
-                    <Label>Medlemmar</Label>
-                    <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
-                      {users.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Inga användare</p>
-                      ) : users.map((u) => (
-                        <label key={u.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                          <Checkbox
-                            checked={memberIds.includes(u.id)}
-                            onCheckedChange={(v) => {
-                              setMemberIds(v ? [...memberIds, u.id] : memberIds.filter(id => id !== u.id));
-                            }}
-                          />
-                          <span>{u.full_name || u.email}</span>
-                        </label>
-                      ))}
+                  <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="p-public">Öppet för alla användare</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Alla nuvarande och framtida användare kan rapportera tid på projektet.
+                      </p>
                     </div>
+                    <Switch id="p-public" checked={isPublic} onCheckedChange={setIsPublic} />
                   </div>
+                  {!isPublic && (
+                    <div className="space-y-2">
+                      <Label>Medlemmar</Label>
+                      <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                        {users.length === 0 ? (
+                          <p className="text-sm text-muted-foreground">Inga användare</p>
+                        ) : users.map((u) => (
+                          <label key={u.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                            <Checkbox
+                              checked={memberIds.includes(u.id)}
+                              onCheckedChange={(v) => {
+                                setMemberIds(v ? [...memberIds, u.id] : memberIds.filter(id => id !== u.id));
+                              }}
+                            />
+                            <span>{u.full_name || u.email}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <DialogFooter>
                   <Button variant="outline" onClick={() => setDialogOpen(false)}>Avbryt</Button>
@@ -208,11 +223,14 @@ export default function ProjectsPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold">{p.name}</h3>
                         {!p.active && <Badge variant="secondary">Inaktiv</Badge>}
+                        {p.is_public && <Badge>Öppet för alla</Badge>}
                         {p.customer && <Badge variant="outline">{p.customer.name}</Badge>}
                       </div>
                       {p.description && <p className="text-sm text-muted-foreground mt-1">{p.description}</p>}
                       <p className="text-xs text-muted-foreground mt-1">
-                        {p.members.length} medlem{p.members.length === 1 ? '' : 'mar'}
+                        {p.is_public
+                          ? 'Tillgängligt för alla användare'
+                          : `${p.members.length} medlem${p.members.length === 1 ? '' : 'mar'}`}
                       </p>
                     </div>
                     <div className="flex gap-1">
