@@ -27,11 +27,20 @@ import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
 import { cn } from '@/lib/utils';
 
+type TimeType = 'normal' | 'overtime_simple' | 'overtime_qualified';
+
+const TIME_TYPE_LABELS: Record<TimeType, string> = {
+  normal: 'Normaltid',
+  overtime_simple: 'Enkel övertid',
+  overtime_qualified: 'Kvalificerad övertid',
+};
+
 interface Project { id: string; name: string; is_absence: boolean; customer: { name: string } | null; }
 interface Activity { id: string; name: string; is_absence: boolean; }
 interface Entry {
   id: string; entry_date: string; hours: number;
   status: string; project_id: string; activity_id: string | null;
+  time_type: TimeType;
 }
 
 interface Row {
@@ -39,6 +48,7 @@ interface Row {
   local_id?: string;                // present for unsaved/blank rows
   project_id: string | null;
   activity_id: string | null;
+  time_type: TimeType;
   // map of date 'yyyy-MM-dd' -> entry
   cells: Record<string, Entry | undefined>;
 }
@@ -47,12 +57,13 @@ interface ExtraRow {
   local_id: string;
   project_id: string | null;
   activity_id: string | null;
+  time_type: TimeType;
 }
 
 const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 
-function rowKey(projectId: string | null, activityId: string | null) {
-  return `${projectId ?? '∅'}::${activityId ?? 'none'}`;
+function rowKey(projectId: string | null, activityId: string | null, timeType: TimeType = 'normal') {
+  return `${projectId ?? '∅'}::${activityId ?? 'none'}::${timeType}`;
 }
 
 function newLocalId() {
@@ -86,11 +97,11 @@ export default function TimePage() {
       supabase.from('projects').select('id, name, is_absence, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name, is_absence').eq('active', true).order('name'),
       supabase.from('time_entries')
-        .select('id, entry_date, hours, status, project_id, activity_id')
+        .select('id, entry_date, hours, status, project_id, activity_id, time_type')
         .eq('user_id', user!.id)
         .gte('entry_date', ws).lte('entry_date', we),
       supabase.from('timesheet_templates')
-        .select('project_id, activity_id')
+        .select('project_id, activity_id, time_type')
         .eq('user_id', user!.id),
     ]);
     setProjects((projData ?? []) as any);
@@ -98,14 +109,15 @@ export default function TimePage() {
     setEntries((entryData ?? []) as any);
 
     // Seed extra rows from saved templates (skip combos already in entries)
-    const entryKeys = new Set((entryData ?? []).map((e: any) => rowKey(e.project_id, e.activity_id)));
+    const entryKeys = new Set((entryData ?? []).map((e: any) => rowKey(e.project_id, e.activity_id, e.time_type ?? 'normal')));
     const seeded: ExtraRow[] = [];
     const seen = new Set<string>();
     for (const t of (tplData ?? []) as any[]) {
-      const k = rowKey(t.project_id, t.activity_id);
+      const tt = (t.time_type ?? 'normal') as TimeType;
+      const k = rowKey(t.project_id, t.activity_id, tt);
       if (entryKeys.has(k) || seen.has(k)) continue;
       seen.add(k);
-      seeded.push({ local_id: newLocalId(), project_id: t.project_id, activity_id: t.activity_id });
+      seeded.push({ local_id: newLocalId(), project_id: t.project_id, activity_id: t.activity_id, time_type: tt });
     }
     setExtraRows(seeded);
     setLoading(false);
@@ -118,11 +130,12 @@ export default function TimePage() {
 
   const rows = useMemo<Row[]>(() => {
     const map = new Map<string, Row>();
-    // Entries are always keyed by project::activity (saved data)
+    // Entries are keyed by project::activity::time_type (saved data)
     for (const e of entries) {
-      const key = rowKey(e.project_id, e.activity_id);
+      const tt = (e.time_type ?? 'normal') as TimeType;
+      const key = rowKey(e.project_id, e.activity_id, tt);
       if (!map.has(key)) {
-        map.set(key, { key, project_id: e.project_id, activity_id: e.activity_id, cells: {} });
+        map.set(key, { key, project_id: e.project_id, activity_id: e.activity_id, time_type: tt, cells: {} });
       }
       map.get(key)!.cells[e.entry_date] = e;
     }
@@ -130,12 +143,13 @@ export default function TimePage() {
     // Extra rows (incl. blank drafts) are keyed by their local_id so dropdowns are stable
     for (const r of extraRows) {
       // Skip if this combination is already represented by saved entries
-      if (r.project_id && map.has(rowKey(r.project_id, r.activity_id))) continue;
+      if (r.project_id && map.has(rowKey(r.project_id, r.activity_id, r.time_type))) continue;
       result.push({
         key: r.local_id,
         local_id: r.local_id,
         project_id: r.project_id,
         activity_id: r.activity_id,
+        time_type: r.time_type,
         cells: {},
       });
     }
@@ -214,6 +228,7 @@ export default function TimePage() {
           activity_id: row.activity_id,
           entry_date: date,
           hours: num,
+          time_type: row.time_type,
         });
         if (error) throw error;
       }
@@ -245,7 +260,7 @@ export default function TimePage() {
     const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
     const { data, error } = await supabase
       .from('time_entries')
-      .select('project_id, activity_id')
+      .select('project_id, activity_id, time_type')
       .eq('user_id', user!.id)
       .gte('entry_date', prevStart).lte('entry_date', prevEnd);
     if (error) {
@@ -254,14 +269,15 @@ export default function TimePage() {
     }
     const seen = new Set<string>();
     const newOnes: ExtraRow[] = [];
-    for (const e of data ?? []) {
-      const k = rowKey(e.project_id, e.activity_id);
+    for (const e of (data ?? []) as any[]) {
+      const tt = (e.time_type ?? 'normal') as TimeType;
+      const k = rowKey(e.project_id, e.activity_id, tt);
       if (seen.has(k)) continue;
       seen.add(k);
       // skip rows already present this week
-      if (entries.some(x => rowKey(x.project_id, x.activity_id) === k)) continue;
-      if (extraRows.some(x => x.project_id && rowKey(x.project_id, x.activity_id) === k)) continue;
-      newOnes.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id });
+      if (entries.some(x => rowKey(x.project_id, x.activity_id, (x.time_type ?? 'normal') as TimeType) === k)) continue;
+      if (extraRows.some(x => x.project_id && rowKey(x.project_id, x.activity_id, x.time_type) === k)) continue;
+      newOnes.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id, time_type: tt });
     }
     if (newOnes.length === 0) {
       toast({ title: 'Inga nya rader', description: 'Förra veckans rader finns redan.' });
@@ -272,14 +288,14 @@ export default function TimePage() {
   }
 
   function addBlankRow() {
-    setExtraRows(prev => [...prev, { local_id: newLocalId(), project_id: null, activity_id: null }]);
+    setExtraRows(prev => [...prev, { local_id: newLocalId(), project_id: null, activity_id: null, time_type: 'normal' }]);
   }
 
-  function changeRowKey(row: Row, projectId: string | null, activityId: string | null) {
+  function changeRowKey(row: Row, projectId: string | null, activityId: string | null, timeType: TimeType) {
     // Validate dup only when both selected and another row already has the same combo
     if (projectId) {
-      const newKey = rowKey(projectId, activityId);
-      const dup = rows.some(r => r.key !== row.key && r.project_id && rowKey(r.project_id, r.activity_id) === newKey);
+      const newKey = rowKey(projectId, activityId, timeType);
+      const dup = rows.some(r => r.key !== row.key && r.project_id && rowKey(r.project_id, r.activity_id, r.time_type) === newKey);
       if (dup) {
         toast({ title: 'Raden finns redan', description: 'Den kombinationen är redan tillagd för veckan.', variant: 'destructive' });
         return;
@@ -288,7 +304,7 @@ export default function TimePage() {
     setExtraRows(prev => {
       const localId = row.local_id ?? newLocalId();
       const filtered = prev.filter(r => r.local_id !== localId);
-      return [...filtered, { local_id: localId, project_id: projectId, activity_id: activityId }];
+      return [...filtered, { local_id: localId, project_id: projectId, activity_id: activityId, time_type: timeType }];
     });
   }
 
@@ -300,11 +316,17 @@ export default function TimePage() {
     if (currentActivity && newProj && currentActivity.is_absence !== newProj.is_absence) {
       nextActivityId = null;
     }
-    changeRowKey(row, projectId, nextActivityId);
+    // Absence projects always use normal time type
+    const nextTimeType: TimeType = newProj?.is_absence ? 'normal' : row.time_type;
+    changeRowKey(row, projectId, nextActivityId, nextTimeType);
   }
 
   function changeRowActivity(row: Row, activityId: string | null) {
-    changeRowKey(row, row.project_id, activityId);
+    changeRowKey(row, row.project_id, activityId, row.time_type);
+  }
+
+  function changeRowTimeType(row: Row, timeType: TimeType) {
+    changeRowKey(row, row.project_id, row.activity_id, timeType);
   }
 
   async function submitWeek() {
@@ -324,13 +346,13 @@ export default function TimePage() {
   async function saveAsTemplate() {
     // Save all rows that have a project selected as user templates
     const seen = new Set<string>();
-    const payload: { user_id: string; project_id: string; activity_id: string | null }[] = [];
+    const payload: { user_id: string; project_id: string; activity_id: string | null; time_type: TimeType }[] = [];
     for (const r of rows) {
       if (!r.project_id) continue;
-      const k = rowKey(r.project_id, r.activity_id);
+      const k = rowKey(r.project_id, r.activity_id, r.time_type);
       if (seen.has(k)) continue;
       seen.add(k);
-      payload.push({ user_id: user!.id, project_id: r.project_id, activity_id: r.activity_id });
+      payload.push({ user_id: user!.id, project_id: r.project_id, activity_id: r.activity_id, time_type: r.time_type });
     }
     if (payload.length === 0) {
       toast({ title: 'Inget att spara', description: 'Välj minst ett projekt på en rad.' });
@@ -338,7 +360,7 @@ export default function TimePage() {
     }
     const { error } = await supabase
       .from('timesheet_templates')
-      .upsert(payload, { onConflict: 'user_id,project_id,activity_id', ignoreDuplicates: true });
+      .upsert(payload, { ignoreDuplicates: true });
     if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
     else toast({ title: 'Mall sparad', description: `${payload.length} rad(er) sparade som mall.` });
   }
@@ -361,21 +383,22 @@ export default function TimePage() {
         const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
         const { data } = await supabase
           .from('time_entries')
-          .select('project_id, activity_id')
+          .select('project_id, activity_id, time_type')
           .eq('user_id', user!.id)
           .gte('entry_date', prevStart).lte('entry_date', prevEnd);
         const seen = new Set<string>();
         const copied: ExtraRow[] = [];
-        for (const e of data ?? []) {
-          const k = rowKey(e.project_id, e.activity_id);
+        for (const e of (data ?? []) as any[]) {
+          const tt = (e.time_type ?? 'normal') as TimeType;
+          const k = rowKey(e.project_id, e.activity_id, tt);
           if (seen.has(k)) continue;
           seen.add(k);
-          copied.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id });
+          copied.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id, time_type: tt });
         }
         if (copied.length > 0) {
           setExtraRows(copied);
         } else {
-          setExtraRows([{ local_id: newLocalId(), project_id: null, activity_id: null }]);
+          setExtraRows([{ local_id: newLocalId(), project_id: null, activity_id: null, time_type: 'normal' }]);
         }
       })();
     }
@@ -476,6 +499,7 @@ export default function TimePage() {
                     <tr className="border-b">
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[180px]">Projekt</th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[140px]">Aktivitet</th>
+                      <th className="text-left font-medium text-muted-foreground p-2 min-w-[160px]">Tidstyp</th>
                       {days.map(d => (
                         <th key={d.toISOString()} className="text-center font-medium text-muted-foreground p-2 min-w-[72px]">
                           <div className="capitalize">{format(d, 'EEE', { locale: sv })}</div>
@@ -489,7 +513,7 @@ export default function TimePage() {
                   <tbody>
                     {rows.length === 0 ? (
                       <tr>
-                        <td colSpan={11} className="text-center text-muted-foreground py-10">
+                        <td colSpan={12} className="text-center text-muted-foreground py-10">
                           Inga rader än. Klicka <strong>Lägg till rad</strong> för att börja.
                         </td>
                       </tr>
@@ -545,6 +569,30 @@ export default function TimePage() {
                               );
                             })() : activityLabel(row.activity_id)}
                           </td>
+                          <td className="p-2 align-middle text-muted-foreground">
+                            {(() => {
+                              const selectedProject = projects.find(p => p.id === row.project_id);
+                              const isAbsenceProject = !!selectedProject?.is_absence;
+                              // Locked for absence projects (always normaltid) and for rows with non-draft entries
+                              const ttDisabled = isAbsenceProject || rowLocked || !editableRow;
+                              return (
+                                <Select
+                                  value={row.time_type}
+                                  onValueChange={(v) => changeRowTimeType(row, v as TimeType)}
+                                  disabled={ttDisabled}
+                                >
+                                  <SelectTrigger className="h-9">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="normal">{TIME_TYPE_LABELS.normal}</SelectItem>
+                                    <SelectItem value="overtime_simple">{TIME_TYPE_LABELS.overtime_simple}</SelectItem>
+                                    <SelectItem value="overtime_qualified">{TIME_TYPE_LABELS.overtime_qualified}</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              );
+                            })()}
+                          </td>
                           {days.map(d => {
                             const date = fmt(d);
                             const cell = row.cells[date];
@@ -572,7 +620,7 @@ export default function TimePage() {
                       );
                     })}
                     <tr className="border-b">
-                      <td colSpan={11} className="p-2">
+                      <td colSpan={12} className="p-2">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -587,7 +635,7 @@ export default function TimePage() {
                   {rows.length > 0 && (
                     <tfoot>
                       <tr className="border-t bg-muted/40 font-semibold">
-                        <td className="p-2" colSpan={2}>Dagstotal</td>
+                        <td className="p-2" colSpan={3}>Dagstotal</td>
                         {days.map(d => (
                           <td key={d.toISOString()} className="p-2 text-center mono">
                             {(totals.perDay[fmt(d)] ?? 0).toFixed(2)}

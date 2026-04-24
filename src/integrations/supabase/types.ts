@@ -185,6 +185,7 @@ export type Database = {
           reviewed_by: string | null
           start_time: string | null
           status: Database["public"]["Enums"]["entry_status"]
+          time_type: Database["public"]["Enums"]["time_type"]
           updated_at: string
           user_id: string
         }
@@ -201,6 +202,7 @@ export type Database = {
           reviewed_by?: string | null
           start_time?: string | null
           status?: Database["public"]["Enums"]["entry_status"]
+          time_type?: Database["public"]["Enums"]["time_type"]
           updated_at?: string
           user_id: string
         }
@@ -217,6 +219,7 @@ export type Database = {
           reviewed_by?: string | null
           start_time?: string | null
           status?: Database["public"]["Enums"]["entry_status"]
+          time_type?: Database["public"]["Enums"]["time_type"]
           updated_at?: string
           user_id?: string
         }
@@ -275,6 +278,7 @@ export type Database = {
           created_at: string
           id: string
           project_id: string
+          time_type: Database["public"]["Enums"]["time_type"]
           updated_at: string
           user_id: string
         }
@@ -283,6 +287,7 @@ export type Database = {
           created_at?: string
           id?: string
           project_id: string
+          time_type?: Database["public"]["Enums"]["time_type"]
           updated_at?: string
           user_id: string
         }
@@ -291,6 +296,7 @@ export type Database = {
           created_at?: string
           id?: string
           project_id?: string
+          time_type?: Database["public"]["Enums"]["time_type"]
           updated_at?: string
           user_id?: string
         }
@@ -348,6 +354,7 @@ export type Database = {
     Enums: {
       app_role: "admin" | "employee"
       entry_status: "draft" | "submitted" | "approved" | "returned"
+      time_type: "normal" | "overtime_simple" | "overtime_qualified"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -477,6 +484,7 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "employee"],
       entry_status: ["draft", "submitted", "approved", "returned"],
+      time_type: ["normal", "overtime_simple", "overtime_qualified"],
     },
   },
 } as const
