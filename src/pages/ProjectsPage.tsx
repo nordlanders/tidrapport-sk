@@ -91,6 +91,7 @@ export default function ProjectsPage() {
         customer_id: customerId === 'none' ? null : customerId,
         active,
         is_public: isPublic,
+        is_absence: isAbsence,
       };
       let projectId: string;
       if (editing) {
