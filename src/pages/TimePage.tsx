@@ -184,6 +184,10 @@ export default function TimePage() {
         const { error } = await supabase.from('time_entries').update({ hours: num }).eq('id', existing.id);
         if (error) throw error;
       } else {
+        if (!row.project_id) {
+          toast({ title: 'Välj projekt först', variant: 'destructive' });
+          return;
+        }
         const { error } = await supabase.from('time_entries').insert({
           user_id: user!.id,
           project_id: row.project_id,
