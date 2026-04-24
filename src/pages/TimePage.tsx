@@ -1039,7 +1039,7 @@ export default function TimePage() {
                   {rows.length > 0 && (
                     <tfoot>
                       <tr className="border-t bg-muted/40 font-semibold">
-                        <td className="p-2" colSpan={3}>Total</td>
+                        <td className="p-2" colSpan={4}>Total</td>
                         {days.map(d => {
                           const dt = totals.perDay[fmt(d)] ?? 0;
                           const wknd = isNonWorkingDay(d);
