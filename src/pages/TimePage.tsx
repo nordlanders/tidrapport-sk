@@ -274,19 +274,39 @@ export default function TimePage() {
         const { error } = await supabase.from('time_entries').update({ hours: num }).eq('id', existing.id);
         if (error) throw error;
       } else {
-        if (!row.project_id) {
-          toast({ title: 'Välj projekt först', variant: 'destructive' });
-          return;
+        if (row.is_absence) {
+          if (!row.absence_reason_id) {
+            toast({ title: 'Välj frånvaroorsak först', variant: 'destructive' });
+            return;
+          }
+          const { error } = await supabase.from('time_entries').insert({
+            user_id: user!.id,
+            project_id: null,
+            activity_id: null,
+            absence_reason_id: row.absence_reason_id,
+            is_absence: true,
+            entry_date: date,
+            hours: num,
+            time_type: 'normal',
+          });
+          if (error) throw error;
+        } else {
+          if (!row.project_id) {
+            toast({ title: 'Välj projekt först', variant: 'destructive' });
+            return;
+          }
+          const { error } = await supabase.from('time_entries').insert({
+            user_id: user!.id,
+            project_id: row.project_id,
+            activity_id: row.activity_id,
+            absence_reason_id: null,
+            is_absence: false,
+            entry_date: date,
+            hours: num,
+            time_type: row.time_type,
+          });
+          if (error) throw error;
         }
-        const { error } = await supabase.from('time_entries').insert({
-          user_id: user!.id,
-          project_id: row.project_id,
-          activity_id: row.activity_id,
-          entry_date: date,
-          hours: num,
-          time_type: row.time_type,
-        });
-        if (error) throw error;
       }
       await load();
     } catch (e: any) {
@@ -316,7 +336,7 @@ export default function TimePage() {
     const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
     const { data, error } = await supabase
       .from('time_entries')
-      .select('project_id, activity_id, time_type')
+      .select('project_id, activity_id, absence_reason_id, is_absence, time_type')
       .eq('user_id', user!.id)
       .gte('entry_date', prevStart).lte('entry_date', prevEnd);
     if (error) {
@@ -327,13 +347,21 @@ export default function TimePage() {
     const newOnes: ExtraRow[] = [];
     for (const e of (data ?? []) as any[]) {
       const tt = (e.time_type ?? 'normal') as TimeType;
-      const k = rowKey(e.project_id, e.activity_id, tt);
+      const isAbs = !!e.is_absence;
+      const k = rowKey(isAbs, e.project_id, e.activity_id, e.absence_reason_id, tt);
       if (seen.has(k)) continue;
       seen.add(k);
       // skip rows already present this week
-      if (entries.some(x => rowKey(x.project_id, x.activity_id, (x.time_type ?? 'normal') as TimeType) === k)) continue;
-      if (extraRows.some(x => x.project_id && rowKey(x.project_id, x.activity_id, x.time_type) === k)) continue;
-      newOnes.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id, time_type: tt });
+      if (entries.some(x => rowKey(!!x.is_absence, x.project_id, x.activity_id, x.absence_reason_id, (x.time_type ?? 'normal') as TimeType) === k)) continue;
+      if (extraRows.some(x => rowKey(x.is_absence, x.project_id, x.activity_id, x.absence_reason_id, x.time_type) === k)) continue;
+      newOnes.push({
+        local_id: newLocalId(),
+        is_absence: isAbs,
+        project_id: e.project_id,
+        activity_id: e.activity_id,
+        absence_reason_id: e.absence_reason_id,
+        time_type: tt,
+      });
     }
     if (newOnes.length === 0) {
       toast({ title: 'Inga nya rader', description: 'Förra veckans rader finns redan.' });
@@ -344,45 +372,76 @@ export default function TimePage() {
   }
 
   function addBlankRow() {
-    setExtraRows(prev => [...prev, { local_id: newLocalId(), project_id: null, activity_id: null, time_type: 'normal' }]);
+    setExtraRows(prev => [...prev, {
+      local_id: newLocalId(),
+      is_absence: false,
+      project_id: null,
+      activity_id: null,
+      absence_reason_id: null,
+      time_type: 'normal',
+    }]);
   }
 
-  function changeRowKey(row: Row, projectId: string | null, activityId: string | null, timeType: TimeType) {
-    // Validate dup only when both selected and another row already has the same combo
-    if (projectId) {
-      const newKey = rowKey(projectId, activityId, timeType);
-      const dup = rows.some(r => r.key !== row.key && r.project_id && rowKey(r.project_id, r.activity_id, r.time_type) === newKey);
+  function updateRow(row: Row, patch: Partial<ExtraRow>) {
+    const next: ExtraRow = {
+      local_id: row.local_id ?? newLocalId(),
+      is_absence: row.is_absence,
+      project_id: row.project_id,
+      activity_id: row.activity_id,
+      absence_reason_id: row.absence_reason_id,
+      time_type: row.time_type,
+      ...patch,
+    };
+    // Validate dup only when fully selected
+    const fullySelected = next.is_absence ? !!next.absence_reason_id : !!next.project_id;
+    if (fullySelected) {
+      const newKey = rowKey(next.is_absence, next.project_id, next.activity_id, next.absence_reason_id, next.time_type);
+      const dup = rows.some(r =>
+        r.key !== row.key &&
+        (r.is_absence ? !!r.absence_reason_id : !!r.project_id) &&
+        rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type) === newKey
+      );
       if (dup) {
         toast({ title: 'Raden finns redan', description: 'Den kombinationen är redan tillagd för veckan.', variant: 'destructive' });
         return;
       }
     }
     setExtraRows(prev => {
-      const localId = row.local_id ?? newLocalId();
-      const filtered = prev.filter(r => r.local_id !== localId);
-      return [...filtered, { local_id: localId, project_id: projectId, activity_id: activityId, time_type: timeType }];
+      const filtered = prev.filter(r => r.local_id !== next.local_id);
+      return [...filtered, next];
     });
   }
 
-  function changeRowProject(row: Row, projectId: string) {
-    const newProj = projects.find(p => p.id === projectId);
-    const currentActivity = activities.find(a => a.id === row.activity_id);
-    let nextActivityId = row.activity_id;
-    // Reset activity if it no longer matches the project's absence/non-absence type
-    if (currentActivity && newProj && currentActivity.is_absence !== newProj.is_absence) {
-      nextActivityId = null;
+  function changeRowProject(row: Row, value: string) {
+    if (value === ABSENCE_PROJECT_VALUE) {
+      // Switch to absence row
+      updateRow(row, {
+        is_absence: true,
+        project_id: null,
+        activity_id: null,
+        absence_reason_id: null,
+        time_type: 'normal',
+      });
+      return;
     }
-    // Absence projects always use normal time type
-    const nextTimeType: TimeType = newProj?.is_absence ? 'normal' : row.time_type;
-    changeRowKey(row, projectId, nextActivityId, nextTimeType);
+    updateRow(row, {
+      is_absence: false,
+      project_id: value,
+      activity_id: row.is_absence ? null : row.activity_id,
+      absence_reason_id: null,
+    });
   }
 
   function changeRowActivity(row: Row, activityId: string | null) {
-    changeRowKey(row, row.project_id, activityId, row.time_type);
+    updateRow(row, { activity_id: activityId });
+  }
+
+  function changeRowAbsenceReason(row: Row, reasonId: string) {
+    updateRow(row, { absence_reason_id: reasonId });
   }
 
   function changeRowTimeType(row: Row, timeType: TimeType) {
-    changeRowKey(row, row.project_id, row.activity_id, timeType);
+    updateRow(row, { time_type: timeType });
   }
 
   async function submitWeek() {
@@ -400,18 +459,33 @@ export default function TimePage() {
   }
 
   async function saveAsTemplate() {
-    // Save all rows that have a project selected as user templates
+    // Save all rows that are fully selected as user templates
     const seen = new Set<string>();
-    const payload: { user_id: string; project_id: string; activity_id: string | null; time_type: TimeType }[] = [];
+    const payload: {
+      user_id: string;
+      project_id: string | null;
+      activity_id: string | null;
+      absence_reason_id: string | null;
+      is_absence: boolean;
+      time_type: TimeType;
+    }[] = [];
     for (const r of rows) {
-      if (!r.project_id) continue;
-      const k = rowKey(r.project_id, r.activity_id, r.time_type);
+      const fullySelected = r.is_absence ? !!r.absence_reason_id : !!r.project_id;
+      if (!fullySelected) continue;
+      const k = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type);
       if (seen.has(k)) continue;
       seen.add(k);
-      payload.push({ user_id: user!.id, project_id: r.project_id, activity_id: r.activity_id, time_type: r.time_type });
+      payload.push({
+        user_id: user!.id,
+        project_id: r.project_id,
+        activity_id: r.activity_id,
+        absence_reason_id: r.absence_reason_id,
+        is_absence: r.is_absence,
+        time_type: r.time_type,
+      });
     }
     if (payload.length === 0) {
-      toast({ title: 'Inget att spara', description: 'Välj minst ett projekt på en rad.' });
+      toast({ title: 'Inget att spara', description: 'Välj minst ett projekt eller frånvaroorsak på en rad.' });
       return;
     }
     const { error } = await supabase
