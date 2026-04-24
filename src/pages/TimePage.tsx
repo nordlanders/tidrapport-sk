@@ -27,11 +27,20 @@ import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
 import { cn } from '@/lib/utils';
 
+type TimeType = 'normal' | 'overtime_simple' | 'overtime_qualified';
+
+const TIME_TYPE_LABELS: Record<TimeType, string> = {
+  normal: 'Normaltid',
+  overtime_simple: 'Enkel övertid',
+  overtime_qualified: 'Kvalificerad övertid',
+};
+
 interface Project { id: string; name: string; is_absence: boolean; customer: { name: string } | null; }
 interface Activity { id: string; name: string; is_absence: boolean; }
 interface Entry {
   id: string; entry_date: string; hours: number;
   status: string; project_id: string; activity_id: string | null;
+  time_type: TimeType;
 }
 
 interface Row {
@@ -39,6 +48,7 @@ interface Row {
   local_id?: string;                // present for unsaved/blank rows
   project_id: string | null;
   activity_id: string | null;
+  time_type: TimeType;
   // map of date 'yyyy-MM-dd' -> entry
   cells: Record<string, Entry | undefined>;
 }
@@ -47,12 +57,13 @@ interface ExtraRow {
   local_id: string;
   project_id: string | null;
   activity_id: string | null;
+  time_type: TimeType;
 }
 
 const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 
-function rowKey(projectId: string | null, activityId: string | null) {
-  return `${projectId ?? '∅'}::${activityId ?? 'none'}`;
+function rowKey(projectId: string | null, activityId: string | null, timeType: TimeType = 'normal') {
+  return `${projectId ?? '∅'}::${activityId ?? 'none'}::${timeType}`;
 }
 
 function newLocalId() {
