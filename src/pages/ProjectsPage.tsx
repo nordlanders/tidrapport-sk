@@ -87,6 +87,7 @@ export default function ProjectsPage() {
         description: description.trim() || null,
         customer_id: customerId === 'none' ? null : customerId,
         active,
+        is_public: isPublic,
       };
       let projectId: string;
       if (editing) {
