@@ -43,6 +43,7 @@ export default function ProjectsPage() {
   const [customerId, setCustomerId] = useState<string>('none');
   const [active, setActive] = useState(true);
   const [isPublic, setIsPublic] = useState(false);
+  const [isAbsence, setIsAbsence] = useState(false);
   const [memberIds, setMemberIds] = useState<string[]>([]);
 
   useEffect(() => { load(); }, []);
