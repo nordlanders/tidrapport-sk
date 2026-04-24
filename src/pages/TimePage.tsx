@@ -898,7 +898,7 @@ export default function TimePage() {
                             const rowReady = row.is_absence
                               ? !!row.absence_reason_id
                               : (!!row.project_id && !!row.activity_id);
-                            const locked = cell?.status === 'approved' || !rowReady;
+                            const locked = cell?.status === 'approved' || !rowReady || markedForRemoval;
                             const pendKey = `${row.key}::${date}`;
                             return (
                               <td key={date} className={cn('p-1 align-middle', isNonWorkingDay(d) && 'bg-muted/60')}>
