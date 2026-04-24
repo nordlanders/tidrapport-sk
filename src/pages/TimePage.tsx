@@ -111,6 +111,7 @@ export default function TimePage() {
     setLoading(true);
     setExtraRows([]);
     setPendingRemovals(new Set());
+    setRowOrder([]);
     const ws = fmt(weekStart);
     const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
     const [
