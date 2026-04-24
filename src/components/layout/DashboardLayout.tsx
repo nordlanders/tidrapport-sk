@@ -36,6 +36,7 @@ const adminNavItems = [
   { href: '/admin/customers', icon: Building2, label: 'Kunder' },
   { href: '/admin/activities', icon: ListChecks, label: 'Aktiviteter' },
   { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
+  { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
   { href: '/admin/users', icon: Users, label: 'Användare' },
 ];
 
