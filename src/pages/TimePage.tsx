@@ -21,7 +21,7 @@ import {
   Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Bookmark, Save
 } from 'lucide-react';
 import {
-  format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
+  format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks, isWeekend
 } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
