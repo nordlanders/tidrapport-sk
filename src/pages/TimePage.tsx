@@ -98,6 +98,7 @@ export default function TimePage() {
 
   const rows = useMemo<Row[]>(() => {
     const map = new Map<string, Row>();
+    // Entries are always keyed by project::activity (saved data)
     for (const e of entries) {
       const key = rowKey(e.project_id, e.activity_id);
       if (!map.has(key)) {
@@ -105,13 +106,23 @@ export default function TimePage() {
       }
       map.get(key)!.cells[e.entry_date] = e;
     }
+    const result = Array.from(map.values());
+    // Extra rows (incl. blank drafts) are keyed by their local_id so dropdowns are stable
     for (const r of extraRows) {
-      const key = rowKey(r.project_id, r.activity_id);
-      if (!map.has(key)) {
-        map.set(key, { key, project_id: r.project_id, activity_id: r.activity_id, cells: {} });
-      }
+      // Skip if this combination is already represented by saved entries
+      if (r.project_id && map.has(rowKey(r.project_id, r.activity_id))) continue;
+      result.push({
+        key: r.local_id,
+        local_id: r.local_id,
+        project_id: r.project_id,
+        activity_id: r.activity_id,
+        cells: {},
+      });
     }
-    return Array.from(map.values()).sort((a, b) => {
+    return result.sort((a, b) => {
+      // Blank rows go last
+      if (!a.project_id && b.project_id) return 1;
+      if (a.project_id && !b.project_id) return -1;
       const pa = projects.find(p => p.id === a.project_id)?.name ?? '';
       const pb = projects.find(p => p.id === b.project_id)?.name ?? '';
       if (pa !== pb) return pa.localeCompare(pb);
