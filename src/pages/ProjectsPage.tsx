@@ -52,7 +52,7 @@ export default function ProjectsPage() {
     setLoading(true);
     const [{ data: pData }, { data: cData }, { data: uData }] = await Promise.all([
       supabase.from('projects')
-        .select('id, name, description, customer_id, active, is_public, customer:customers(name), members:project_members(user_id)')
+        .select('id, name, description, customer_id, active, is_public, is_absence, customer:customers(name), members:project_members(user_id)')
         .order('name'),
       supabase.from('customers').select('id, name').order('name'),
       supabase.from('profiles').select('id, full_name, email').order('full_name'),
