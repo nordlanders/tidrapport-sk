@@ -223,11 +223,14 @@ export default function ProjectsPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold">{p.name}</h3>
                         {!p.active && <Badge variant="secondary">Inaktiv</Badge>}
+                        {p.is_public && <Badge>Öppet för alla</Badge>}
                         {p.customer && <Badge variant="outline">{p.customer.name}</Badge>}
                       </div>
                       {p.description && <p className="text-sm text-muted-foreground mt-1">{p.description}</p>}
                       <p className="text-xs text-muted-foreground mt-1">
-                        {p.members.length} medlem{p.members.length === 1 ? '' : 'mar'}
+                        {p.is_public
+                          ? 'Tillgängligt för alla användare'
+                          : `${p.members.length} medlem${p.members.length === 1 ? '' : 'mar'}`}
                       </p>
                     </div>
                     <div className="flex gap-1">
