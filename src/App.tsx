@@ -4,7 +4,6 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/useAuth";
-import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import TimePage from "./pages/TimePage";
 import MyReportsPage from "./pages/MyReportsPage";
@@ -27,7 +26,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
-            <Route path="/" element={<Index />} />
+            <Route path="/" element={<TimePage />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/time" element={<TimePage />} />
             <Route path="/my-reports" element={<MyReportsPage />} />
