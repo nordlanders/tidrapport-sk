@@ -620,7 +620,7 @@ export default function TimePage() {
                       );
                     })}
                     <tr className="border-b">
-                      <td colSpan={11} className="p-2">
+                      <td colSpan={12} className="p-2">
                         <Button
                           variant="ghost"
                           size="sm"
