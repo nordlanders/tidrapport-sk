@@ -523,9 +523,9 @@ export default function TimePage() {
       toast({ title: 'Inget att skicka', description: 'Inga utkast denna vecka.' });
       return;
     }
-    if (totals.week < 40) {
+    if (totals.week < expectedWeekHours) {
       const ok = window.confirm(
-        `Veckan har endast ${totals.week.toFixed(2)} timmar (mindre än 40 h). Vill du ändå skicka in den?`
+        `Veckan har endast ${totals.week.toFixed(2)} timmar (mindre än ${expectedWeekHours} h). Vill du ändå skicka in den?`
       );
       if (!ok) return;
     }
