@@ -574,6 +574,28 @@ export default function TimePage() {
     return payload.length;
   }
 
+  async function commitPendingRemovals(): Promise<number> {
+    if (pendingRemovals.size === 0) return 0;
+    // Collect all draft entry IDs from rows marked for removal
+    const ids: string[] = [];
+    const localIdsToDrop: string[] = [];
+    for (const r of rows) {
+      if (!pendingRemovals.has(r.key)) continue;
+      for (const cell of Object.values(r.cells)) {
+        if (cell && cell.status === 'draft') ids.push(cell.id);
+      }
+      if (r.local_id) localIdsToDrop.push(r.local_id);
+    }
+    if (ids.length > 0) {
+      const { error } = await supabase.from('time_entries').delete().in('id', ids);
+      if (error) throw error;
+    }
+    if (localIdsToDrop.length > 0) {
+      setExtraRows(prev => prev.filter(r => !localIdsToDrop.includes(r.local_id)));
+    }
+    return pendingRemovals.size;
+  }
+
   async function saveAll() {
     // Hours auto-save on blur. Trigger blur on the active input to flush any pending edits.
     const active = document.activeElement as HTMLElement | null;
@@ -581,13 +603,16 @@ export default function TimePage() {
     // Small delay to let the blur handler complete its async save
     await new Promise(r => setTimeout(r, 150));
     try {
+      const removedCount = await commitPendingRemovals();
       const tplCount = await saveTemplatesFromRows();
+      const parts: string[] = [];
+      if (removedCount > 0) parts.push(`${removedCount} rad(er) borttagna`);
+      if (tplCount > 0) parts.push(`${tplCount} rad(er) sparade som mall`);
       toast({
         title: 'Sparat',
-        description: tplCount > 0
-          ? `Timmar sparade. ${tplCount} rad(er) sparade som mall.`
-          : 'Alla ändringar är sparade.',
+        description: parts.length > 0 ? `Timmar sparade. ${parts.join('. ')}.` : 'Alla ändringar är sparade.',
       });
+      if (removedCount > 0) await load();
     } catch (e: any) {
       toast({ title: 'Fel', description: e.message, variant: 'destructive' });
     }
