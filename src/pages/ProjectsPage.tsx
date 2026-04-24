@@ -63,7 +63,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setMemberIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setMemberIds([]);
     setDialogOpen(true);
   }
 
@@ -73,6 +73,7 @@ export default function ProjectsPage() {
     setDescription(p.description ?? '');
     setCustomerId(p.customer_id ?? 'none');
     setActive(p.active);
+    setIsPublic(p.is_public);
     setMemberIds(p.members.map(m => m.user_id));
     setDialogOpen(true);
   }
