@@ -636,7 +636,10 @@ export default function TimePage() {
                 Veckotabell
               </CardTitle>
               <CardDescription className="flex items-center gap-2 mt-1">
-                Totalt vecka: <span className="mono font-semibold text-foreground">{totals.week.toFixed(2)} h</span>
+                Totalt vecka: <span className={cn('mono font-semibold', totals.week < 40 ? 'text-warning' : 'text-foreground')}>{totals.week.toFixed(2)} h</span>
+                {totals.week < 40 && (
+                  <span className="text-xs text-warning">(under 40 h)</span>
+                )}
                 {weekStatuses.size > 0 && (
                   <span className="flex gap-1 ml-2">
                     {[...weekStatuses].map(s => <StatusBadge key={s} status={s} />)}
