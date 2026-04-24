@@ -55,7 +55,7 @@ export default function ActivitiesPage() {
     if (!name.trim()) { toast({ title: 'Namn krävs', variant: 'destructive' }); return; }
     setSaving(true);
     try {
-      const payload = { name: name.trim(), description: description.trim() || null, active };
+      const payload = { name: name.trim(), description: description.trim() || null, active, is_absence: isAbsence };
       if (editing) {
         const { error } = await supabase.from('activities').update(payload).eq('id', editing.id);
         if (error) throw error;
