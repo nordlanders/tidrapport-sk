@@ -839,7 +839,48 @@ export default function TimePage() {
                       const editableRow = !hasAnyEntries && rowTotal === 0;
                       const markedForRemoval = pendingRemovals.has(row.key);
                       return (
-                        <tr key={row.key} className={cn('border-b hover:bg-muted/30', markedForRemoval && 'opacity-50 line-through bg-destructive/5')}>
+                        <tr
+                          key={row.key}
+                          onDragOver={(e) => {
+                            if (!draggingKey || draggingKey === row.key) return;
+                            e.preventDefault();
+                            if (dragOverKey !== row.key) setDragOverKey(row.key);
+                          }}
+                          onDragLeave={() => {
+                            if (dragOverKey === row.key) setDragOverKey(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            if (draggingKey && draggingKey !== row.key) {
+                              reorderRows(draggingKey, row.key);
+                            }
+                            setDraggingKey(null);
+                            setDragOverKey(null);
+                          }}
+                          className={cn(
+                            'border-b hover:bg-muted/30 transition-colors',
+                            markedForRemoval && 'opacity-50 line-through bg-destructive/5',
+                            draggingKey === row.key && 'opacity-40',
+                            dragOverKey === row.key && draggingKey !== row.key && 'bg-primary/10',
+                          )}
+                        >
+                          <td className="p-1 align-middle">
+                            <button
+                              type="button"
+                              draggable
+                              onDragStart={(e) => {
+                                setDraggingKey(row.key);
+                                e.dataTransfer.effectAllowed = 'move';
+                                try { e.dataTransfer.setData('text/plain', row.key); } catch {}
+                              }}
+                              onDragEnd={() => { setDraggingKey(null); setDragOverKey(null); }}
+                              className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center rounded hover:bg-muted"
+                              title="Dra för att ändra ordning"
+                              aria-label="Dra för att ändra ordning"
+                            >
+                              <GripVertical className="h-4 w-4" />
+                            </button>
+                          </td>
                           <td className="p-2 align-middle font-medium">
                             {editableRow ? (
                               <Select
