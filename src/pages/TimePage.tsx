@@ -93,6 +93,7 @@ export default function TimePage() {
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
+  const [pending, setPending] = useState<Record<string, number>>({});
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
