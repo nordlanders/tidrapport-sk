@@ -39,6 +39,7 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
 interface Project { id: string; name: string; customer: { name: string } | null; }
 interface Activity { id: string; name: string; }
 interface AbsenceReason { id: string; name: string; }
+interface TimeTypeOption { code: TimeType; name: string; billable: boolean; sort_order: number; }
 interface Entry {
   id: string; entry_date: string; hours: number;
   status: string; project_id: string | null; activity_id: string | null;
@@ -92,6 +93,7 @@ export default function TimePage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
+  const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [pending, setPending] = useState<Record<string, number>>({});
@@ -118,12 +120,14 @@ export default function TimePage() {
       { data: projData },
       { data: actData },
       { data: absData },
+      { data: ttData },
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
       supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name').eq('active', true).order('name'),
       supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
+      supabase.from('time_types').select('code, name, billable, sort_order').eq('active', true).order('sort_order').order('name'),
       supabase.from('time_entries')
         .select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type')
         .eq('user_id', user!.id)
@@ -135,6 +139,7 @@ export default function TimePage() {
     setProjects((projData ?? []) as any);
     setActivities((actData ?? []) as any);
     setAbsenceReasons((absData ?? []) as any);
+    setTimeTypes((ttData ?? []) as any);
     setEntries((entryData ?? []) as any);
 
     // Seed extra rows from saved templates (skip combos already in entries)
@@ -963,9 +968,16 @@ export default function TimePage() {
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="normal">{TIME_TYPE_LABELS.normal}</SelectItem>
-                                    <SelectItem value="overtime_simple">{TIME_TYPE_LABELS.overtime_simple}</SelectItem>
-                                    <SelectItem value="overtime_qualified">{TIME_TYPE_LABELS.overtime_qualified}</SelectItem>
+                                    {(timeTypes.length > 0
+                                      ? timeTypes
+                                      : (Object.keys(TIME_TYPE_LABELS) as TimeType[]).map(c => ({
+                                          code: c, name: TIME_TYPE_LABELS[c], billable: c === 'normal', sort_order: 0,
+                                        }))
+                                    ).map(tt => (
+                                      <SelectItem key={tt.code} value={tt.code}>
+                                        {tt.name}{!tt.billable ? ' (ej debiterbar)' : ''}
+                                      </SelectItem>
+                                    ))}
                                   </SelectContent>
                                 </Select>
                               );
