@@ -635,7 +635,7 @@ export default function TimePage() {
                   {rows.length > 0 && (
                     <tfoot>
                       <tr className="border-t bg-muted/40 font-semibold">
-                        <td className="p-2" colSpan={2}>Dagstotal</td>
+                        <td className="p-2" colSpan={3}>Dagstotal</td>
                         {days.map(d => (
                           <td key={d.toISOString()} className="p-2 text-center mono">
                             {(totals.perDay[fmt(d)] ?? 0).toFixed(2)}
