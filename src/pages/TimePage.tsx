@@ -863,12 +863,13 @@ export default function TimePage() {
 }
 
 function CellInput({
-  value, status, disabled, onCommit,
+  value, status, disabled, onCommit, onLive,
 }: {
   value: number;
   status?: string;
   disabled?: boolean;
   onCommit: (v: string) => void;
+  onLive?: (n: number) => void;
 }) {
   const [local, setLocal] = useState(value === 0 ? '' : String(value));
   useEffect(() => { setLocal(value === 0 ? '' : String(value)); }, [value]);
@@ -879,7 +880,14 @@ function CellInput({
       inputMode="decimal"
       value={local}
       disabled={disabled}
-      onChange={(e) => setLocal(e.target.value)}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setLocal(raw);
+        if (onLive) {
+          const n = Number(raw.trim().replace(',', '.'));
+          onLive(Number.isFinite(n) && n >= 0 ? n : 0);
+        }
+      }}
       onBlur={() => onCommit(local)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
