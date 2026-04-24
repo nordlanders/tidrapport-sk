@@ -312,7 +312,7 @@ export default function TimePage() {
                   variant="outline"
                   className="px-4 py-2 text-sm font-medium min-w-[220px] justify-center gap-2"
                 >
-                  <CalendarIcon className="h-4 w-4 opacity-70" />
+                  <CalendarDays className="h-4 w-4 opacity-70" />
                   v.{format(weekStart, 'w', { locale: sv })} • {format(weekStart, 'd MMM', { locale: sv })} – {format(endOfWeek(weekStart, { weekStartsOn: 1 }), 'd MMM yyyy', { locale: sv })}
                 </Button>
               </PopoverTrigger>
