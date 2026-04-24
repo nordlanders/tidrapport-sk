@@ -22,6 +22,7 @@ interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
 interface Project {
   id: string; name: string; description: string | null; customer_id: string | null; active: boolean;
+  is_public: boolean;
   customer: { name: string } | null;
   members: { user_id: string }[];
 }
