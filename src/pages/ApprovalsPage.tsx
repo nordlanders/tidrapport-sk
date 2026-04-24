@@ -33,11 +33,28 @@ export default function ApprovalsPage() {
 
   async function load() {
     setLoading(true);
-    const { data } = await supabase.from('time_entries')
-      .select('id, entry_date, hours, description, status, user_id, project:projects(name, customer:customers(name)), user:profiles!time_entries_user_id_fkey(full_name, email)')
+    const { data, error } = await supabase.from('time_entries')
+      .select('id, entry_date, hours, description, status, user_id, project:projects(name, customer:customers(name))')
       .eq('status', 'submitted')
       .order('entry_date', { ascending: true });
-    setEntries((data ?? []) as any);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      setEntries([]);
+      setLoading(false);
+      return;
+    }
+    const rows = (data ?? []) as any[];
+    const userIds = Array.from(new Set(rows.map(r => r.user_id)));
+    let profilesById: Record<string, { full_name: string | null; email: string }> = {};
+    if (userIds.length > 0) {
+      const { data: profs } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', userIds);
+      profilesById = Object.fromEntries((profs ?? []).map((p: any) => [p.id, { full_name: p.full_name, email: p.email }]));
+    }
+    const enriched = rows.map(r => ({ ...r, user: profilesById[r.user_id] ?? null })) as Entry[];
+    setEntries(enriched);
     setLoading(false);
   }
 
