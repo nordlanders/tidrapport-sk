@@ -284,6 +284,7 @@ export default function TimePage() {
         }
         const { error } = await supabase.from('time_entries').delete().eq('id', existing.id);
         if (error) throw error;
+        setEntries(prev => prev.filter(e => e.id !== existing.id));
       } else if (existing) {
         if (existing.status === 'approved') {
           toast({ title: 'Godkänd post', description: 'Godkända poster kan inte ändras.', variant: 'destructive' });
@@ -291,13 +292,14 @@ export default function TimePage() {
         }
         const { error } = await supabase.from('time_entries').update({ hours: num }).eq('id', existing.id);
         if (error) throw error;
+        setEntries(prev => prev.map(e => e.id === existing.id ? { ...e, hours: num } : e));
       } else {
         if (row.is_absence) {
           if (!row.absence_reason_id) {
             toast({ title: 'Välj frånvaroorsak först', variant: 'destructive' });
             return;
           }
-          const { error } = await supabase.from('time_entries').insert({
+          const { data, error } = await supabase.from('time_entries').insert({
             user_id: user!.id,
             project_id: null,
             activity_id: null,
@@ -306,8 +308,9 @@ export default function TimePage() {
             entry_date: date,
             hours: num,
             time_type: 'normal',
-          });
+          }).select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type').single();
           if (error) throw error;
+          if (data) setEntries(prev => [...prev, data as any]);
         } else {
           if (!row.project_id) {
             toast({ title: 'Välj projekt först', variant: 'destructive' });
@@ -317,7 +320,7 @@ export default function TimePage() {
             toast({ title: 'Välj aktivitet först', description: 'Aktivitet är obligatorisk för projekt.', variant: 'destructive' });
             return;
           }
-          const { error } = await supabase.from('time_entries').insert({
+          const { data, error } = await supabase.from('time_entries').insert({
             user_id: user!.id,
             project_id: row.project_id,
             activity_id: row.activity_id,
@@ -326,11 +329,11 @@ export default function TimePage() {
             entry_date: date,
             hours: num,
             time_type: row.time_type,
-          });
+          }).select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type').single();
           if (error) throw error;
+          if (data) setEntries(prev => [...prev, data as any]);
         }
       }
-      await load();
     } catch (e: any) {
       toast({ title: 'Fel', description: e.message, variant: 'destructive' });
     } finally {
