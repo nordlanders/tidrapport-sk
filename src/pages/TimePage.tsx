@@ -790,6 +790,7 @@ export default function TimePage() {
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr className="border-b">
+                      <th className="w-6"></th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[180px]">Projekt</th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[140px]">Aktivitet</th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[160px]">Tidstyp</th>
