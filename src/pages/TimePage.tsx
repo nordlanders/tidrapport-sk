@@ -130,11 +130,12 @@ export default function TimePage() {
 
   const rows = useMemo<Row[]>(() => {
     const map = new Map<string, Row>();
-    // Entries are always keyed by project::activity (saved data)
+    // Entries are keyed by project::activity::time_type (saved data)
     for (const e of entries) {
-      const key = rowKey(e.project_id, e.activity_id);
+      const tt = (e.time_type ?? 'normal') as TimeType;
+      const key = rowKey(e.project_id, e.activity_id, tt);
       if (!map.has(key)) {
-        map.set(key, { key, project_id: e.project_id, activity_id: e.activity_id, cells: {} });
+        map.set(key, { key, project_id: e.project_id, activity_id: e.activity_id, time_type: tt, cells: {} });
       }
       map.get(key)!.cells[e.entry_date] = e;
     }
@@ -142,12 +143,13 @@ export default function TimePage() {
     // Extra rows (incl. blank drafts) are keyed by their local_id so dropdowns are stable
     for (const r of extraRows) {
       // Skip if this combination is already represented by saved entries
-      if (r.project_id && map.has(rowKey(r.project_id, r.activity_id))) continue;
+      if (r.project_id && map.has(rowKey(r.project_id, r.activity_id, r.time_type))) continue;
       result.push({
         key: r.local_id,
         local_id: r.local_id,
         project_id: r.project_id,
         activity_id: r.activity_id,
+        time_type: r.time_type,
         cells: {},
       });
     }
