@@ -90,6 +90,7 @@ export default function TimePage() {
   const { toast } = useToast();
   const [projects, setProjects] = useState<Project[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
@@ -106,33 +107,46 @@ export default function TimePage() {
     const [
       { data: projData },
       { data: actData },
+      { data: absData },
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('projects').select('id, name, is_absence, customer:customers(name)').eq('active', true).order('name'),
-      supabase.from('activities').select('id, name, is_absence').eq('active', true).order('name'),
+      supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('activities').select('id, name').eq('active', true).order('name'),
+      supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
       supabase.from('time_entries')
-        .select('id, entry_date, hours, status, project_id, activity_id, time_type')
+        .select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type')
         .eq('user_id', user!.id)
         .gte('entry_date', ws).lte('entry_date', we),
       supabase.from('timesheet_templates')
-        .select('project_id, activity_id, time_type')
+        .select('project_id, activity_id, absence_reason_id, is_absence, time_type')
         .eq('user_id', user!.id),
     ]);
     setProjects((projData ?? []) as any);
     setActivities((actData ?? []) as any);
+    setAbsenceReasons((absData ?? []) as any);
     setEntries((entryData ?? []) as any);
 
     // Seed extra rows from saved templates (skip combos already in entries)
-    const entryKeys = new Set((entryData ?? []).map((e: any) => rowKey(e.project_id, e.activity_id, e.time_type ?? 'normal')));
+    const entryKeys = new Set((entryData ?? []).map((e: any) =>
+      rowKey(!!e.is_absence, e.project_id, e.activity_id, e.absence_reason_id, e.time_type ?? 'normal')
+    ));
     const seeded: ExtraRow[] = [];
     const seen = new Set<string>();
     for (const t of (tplData ?? []) as any[]) {
       const tt = (t.time_type ?? 'normal') as TimeType;
-      const k = rowKey(t.project_id, t.activity_id, tt);
+      const isAbs = !!t.is_absence;
+      const k = rowKey(isAbs, t.project_id, t.activity_id, t.absence_reason_id, tt);
       if (entryKeys.has(k) || seen.has(k)) continue;
       seen.add(k);
-      seeded.push({ local_id: newLocalId(), project_id: t.project_id, activity_id: t.activity_id, time_type: tt });
+      seeded.push({
+        local_id: newLocalId(),
+        is_absence: isAbs,
+        project_id: t.project_id,
+        activity_id: t.activity_id,
+        absence_reason_id: t.absence_reason_id,
+        time_type: tt,
+      });
     }
     setExtraRows(seeded);
     setLoading(false);
