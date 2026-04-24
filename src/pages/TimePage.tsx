@@ -661,9 +661,6 @@ export default function TimePage() {
               <Button variant="outline" onClick={saveAll} className="gap-2">
                 <Save className="h-4 w-4" /> Spara
               </Button>
-              <Button onClick={submitWeek} className="gap-2">
-                <Send className="h-4 w-4" /> Skicka in vecka
-              </Button>
             </div>
           </CardHeader>
           <CardContent>
@@ -886,6 +883,13 @@ export default function TimePage() {
                     </tfoot>
                   )}
                 </table>
+                {rows.length > 0 && (
+                  <div className="flex justify-end mt-4">
+                    <Button onClick={submitWeek} className="gap-2">
+                      <Send className="h-4 w-4" /> Skicka in vecka
+                    </Button>
+                  </div>
+                )}
                 {saving && (
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
                     <Loader2 className="h-3 w-3 animate-spin" /> Sparar…
