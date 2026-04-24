@@ -228,6 +228,12 @@ export default function TimePage() {
     return { perDay, week };
   }, [rows, days, pending, pendingRemovals]);
 
+  // Förväntade timmar för veckan: 8 h × antalet arbetsdagar (mån–fre exkl. helgdagar)
+  const expectedWeekHours = useMemo(
+    () => days.reduce((sum, d) => sum + (isNonWorkingDay(d) ? 0 : 8), 0),
+    [days]
+  );
+
   function projectLabel(pid: string | null) {
     if (!pid) return '—';
     const p = projects.find(x => x.id === pid);
