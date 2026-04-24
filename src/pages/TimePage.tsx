@@ -21,8 +21,9 @@ import {
   Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Bookmark, Save
 } from 'lucide-react';
 import {
-  format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks, isWeekend
+  format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
 } from 'date-fns';
+import { isNonWorkingDay, getSwedishHolidayName } from '@/lib/swedishHolidays';
 import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
 import { cn } from '@/lib/utils';
@@ -670,10 +671,12 @@ export default function TimePage() {
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[140px]">Aktivitet</th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[160px]">Tidstyp</th>
                       {days.map(d => {
-                        const wknd = isWeekend(d);
+                        const wknd = isNonWorkingDay(d);
+                        const holidayName = getSwedishHolidayName(d);
                         return (
                           <th
                             key={d.toISOString()}
+                            title={holidayName ?? undefined}
                             className={cn(
                               'text-center font-medium p-2 min-w-[72px] text-muted-foreground',
                               wknd && 'bg-muted',
@@ -681,6 +684,11 @@ export default function TimePage() {
                           >
                             <div className="capitalize">{format(d, 'EEE', { locale: sv })}</div>
                             <div className="text-xs font-normal">{format(d, 'd/M', { locale: sv })}</div>
+                            {holidayName && (
+                              <div className="text-[10px] font-normal text-muted-foreground truncate max-w-[80px]" title={holidayName}>
+                                {holidayName}
+                              </div>
+                            )}
                           </th>
                         );
                       })}
@@ -801,7 +809,7 @@ export default function TimePage() {
                             const locked = cell?.status === 'approved' || !rowReady;
                             const pendKey = `${row.key}::${date}`;
                             return (
-                              <td key={date} className={cn('p-1 align-middle', isWeekend(d) && 'bg-muted/60')}>
+                              <td key={date} className={cn('p-1 align-middle', isNonWorkingDay(d) && 'bg-muted/60')}>
                                 <CellInput
                                   value={cell ? Number(cell.hours) : 0}
                                   status={cell?.status}
@@ -845,7 +853,7 @@ export default function TimePage() {
                         <td className="p-2" colSpan={3}>Dagstotal</td>
                         {days.map(d => {
                           const dt = totals.perDay[fmt(d)] ?? 0;
-                          const wknd = isWeekend(d);
+                          const wknd = isNonWorkingDay(d);
                           return (
                             <td
                               key={d.toISOString()}
