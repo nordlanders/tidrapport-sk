@@ -93,6 +93,7 @@ export default function TimePage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
+  const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [pending, setPending] = useState<Record<string, number>>({});
