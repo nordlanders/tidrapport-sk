@@ -556,6 +556,18 @@ export default function TimePage() {
                         </tr>
                       );
                     })}
+                    <tr className="border-b">
+                      <td colSpan={11} className="p-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={addBlankRow}
+                          className="gap-2 text-muted-foreground hover:text-foreground"
+                        >
+                          <Plus className="h-4 w-4" /> Lägg till rad
+                        </Button>
+                      </td>
+                    </tr>
                   </tbody>
                   {rows.length > 0 && (
                     <tfoot>
