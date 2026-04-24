@@ -113,6 +113,15 @@ export default function ActivitiesPage() {
                   <Label htmlFor="act-active">Aktiv</Label>
                   <Switch id="act-active" checked={active} onCheckedChange={setActive} />
                 </div>
+                <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="act-absence">Används för frånvaro</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Markera om aktiviteten är en frånvaroorsak (t.ex. Semester, VAB, Sjukdom).
+                    </p>
+                  </div>
+                  <Switch id="act-absence" checked={isAbsence} onCheckedChange={setIsAbsence} />
+                </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setOpen(false)}>Avbryt</Button>
