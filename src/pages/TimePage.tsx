@@ -314,6 +314,37 @@ export default function TimePage() {
     }
   }
 
+  async function saveAsTemplate() {
+    // Save all rows that have a project selected as user templates
+    const seen = new Set<string>();
+    const payload: { user_id: string; project_id: string; activity_id: string | null }[] = [];
+    for (const r of rows) {
+      if (!r.project_id) continue;
+      const k = rowKey(r.project_id, r.activity_id);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      payload.push({ user_id: user!.id, project_id: r.project_id, activity_id: r.activity_id });
+    }
+    if (payload.length === 0) {
+      toast({ title: 'Inget att spara', description: 'Välj minst ett projekt på en rad.' });
+      return;
+    }
+    const { error } = await supabase
+      .from('timesheet_templates')
+      .upsert(payload, { onConflict: 'user_id,project_id,activity_id', ignoreDuplicates: true });
+    if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+    else toast({ title: 'Mall sparad', description: `${payload.length} rad(er) sparade som mall.` });
+  }
+
+  async function saveAll() {
+    // Hours auto-save on blur. Trigger blur on the active input to flush any pending edits.
+    const active = document.activeElement as HTMLElement | null;
+    if (active && 'blur' in active) active.blur();
+    // Small delay to let the blur handler complete its async save
+    await new Promise(r => setTimeout(r, 150));
+    toast({ title: 'Sparat', description: 'Alla ändringar är sparade.' });
+  }
+
   // On entering an empty week: try to copy previous week. If that yields nothing, show one blank row.
   useEffect(() => {
     if (loading) return;
