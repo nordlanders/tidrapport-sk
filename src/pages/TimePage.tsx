@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -6,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger
 } from '@/components/ui/dialog';
@@ -15,131 +14,233 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Loader2, Plus, Pencil, Trash2, Clock, ChevronLeft, ChevronRight, Send
+  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy
 } from 'lucide-react';
 import {
-  format, addDays, startOfWeek, endOfWeek, addWeeks, parseISO, isSameDay
+  format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
 } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
+import { cn } from '@/lib/utils';
 
 interface Project { id: string; name: string; customer: { name: string } | null; }
+interface Activity { id: string; name: string; }
 interface Entry {
-  id: string; entry_date: string; start_time: string | null; end_time: string | null;
-  hours: number; description: string | null; status: string; project_id: string;
-  project: { name: string; customer: { name: string } | null } | null;
+  id: string; entry_date: string; hours: number;
+  status: string; project_id: string; activity_id: string | null;
 }
 
-function calcHours(start: string, end: string): number {
-  if (!start || !end) return 0;
-  const [sh, sm] = start.split(':').map(Number);
-  const [eh, em] = end.split(':').map(Number);
-  let mins = (eh * 60 + em) - (sh * 60 + sm);
-  if (mins < 0) mins += 24 * 60;
-  return Math.round((mins / 60) * 100) / 100;
+interface Row {
+  key: string;                  // `${project_id}::${activity_id ?? 'none'}`
+  project_id: string;
+  activity_id: string | null;
+  // map of date 'yyyy-MM-dd' -> entry
+  cells: Record<string, Entry | undefined>;
+}
+
+const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
+
+function rowKey(projectId: string, activityId: string | null) {
+  return `${projectId}::${activityId ?? 'none'}`;
 }
 
 export default function TimePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [projects, setProjects] = useState<Project[]>([]);
+  const [activities, setActivities] = useState<Activity[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [extraRows, setExtraRows] = useState<{ project_id: string; activity_id: string | null }[]>([]);
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<Entry | null>(null);
   const [saving, setSaving] = useState(false);
-
-  // form
-  const [date, setDate] = useState('');
-  const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
-  const [hours, setHours] = useState('');
-  const [projectId, setProjectId] = useState('');
-  const [description, setDescription] = useState('');
+  const [addOpen, setAddOpen] = useState(false);
+  const [newProjectId, setNewProjectId] = useState('');
+  const [newActivityId, setNewActivityId] = useState<string>('none');
 
   useEffect(() => { if (user) load(); }, [user, weekStart]);
 
   async function load() {
     setLoading(true);
-    const ws = format(weekStart, 'yyyy-MM-dd');
-    const we = format(endOfWeek(weekStart, { weekStartsOn: 1 }), 'yyyy-MM-dd');
-    const [{ data: projData }, { data: entryData }] = await Promise.all([
+    setExtraRows([]);
+    const ws = fmt(weekStart);
+    const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
+    const [{ data: projData }, { data: actData }, { data: entryData }] = await Promise.all([
       supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('activities').select('id, name').eq('active', true).order('name'),
       supabase.from('time_entries')
-        .select('id, entry_date, start_time, end_time, hours, description, status, project_id, project:projects(name, customer:customers(name))')
+        .select('id, entry_date, hours, status, project_id, activity_id')
         .eq('user_id', user!.id)
-        .gte('entry_date', ws).lte('entry_date', we)
-        .order('entry_date', { ascending: true }),
+        .gte('entry_date', ws).lte('entry_date', we),
     ]);
     setProjects((projData ?? []) as any);
+    setActivities((actData ?? []) as any);
     setEntries((entryData ?? []) as any);
     setLoading(false);
   }
 
-  function openCreate(forDate?: Date) {
-    setEditing(null);
-    setDate(format(forDate ?? new Date(), 'yyyy-MM-dd'));
-    setStartTime(''); setEndTime(''); setHours('');
-    setProjectId(projects[0]?.id ?? '');
-    setDescription('');
-    setDialogOpen(true);
+  const days = useMemo(
+    () => Array.from({ length: 7 }).map((_, i) => addDays(weekStart, i)),
+    [weekStart]
+  );
+
+  const rows = useMemo<Row[]>(() => {
+    const map = new Map<string, Row>();
+    for (const e of entries) {
+      const key = rowKey(e.project_id, e.activity_id);
+      if (!map.has(key)) {
+        map.set(key, { key, project_id: e.project_id, activity_id: e.activity_id, cells: {} });
+      }
+      map.get(key)!.cells[e.entry_date] = e;
+    }
+    for (const r of extraRows) {
+      const key = rowKey(r.project_id, r.activity_id);
+      if (!map.has(key)) {
+        map.set(key, { key, project_id: r.project_id, activity_id: r.activity_id, cells: {} });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => {
+      const pa = projects.find(p => p.id === a.project_id)?.name ?? '';
+      const pb = projects.find(p => p.id === b.project_id)?.name ?? '';
+      if (pa !== pb) return pa.localeCompare(pb);
+      const aa = activities.find(x => x.id === a.activity_id)?.name ?? '';
+      const ab = activities.find(x => x.id === b.activity_id)?.name ?? '';
+      return aa.localeCompare(ab);
+    });
+  }, [entries, extraRows, projects, activities]);
+
+  const totals = useMemo(() => {
+    const perDay: Record<string, number> = {};
+    let week = 0;
+    for (const d of days) perDay[fmt(d)] = 0;
+    for (const e of entries) {
+      perDay[e.entry_date] = (perDay[e.entry_date] ?? 0) + Number(e.hours);
+      week += Number(e.hours);
+    }
+    return { perDay, week };
+  }, [entries, days]);
+
+  function projectLabel(pid: string) {
+    const p = projects.find(x => x.id === pid);
+    if (!p) return '—';
+    return p.customer ? `${p.name} · ${p.customer.name}` : p.name;
   }
 
-  function openEdit(e: Entry) {
-    setEditing(e);
-    setDate(e.entry_date);
-    setStartTime(e.start_time ?? '');
-    setEndTime(e.end_time ?? '');
-    setHours(String(e.hours));
-    setProjectId(e.project_id);
-    setDescription(e.description ?? '');
-    setDialogOpen(true);
+  function activityLabel(aid: string | null) {
+    if (!aid) return '—';
+    return activities.find(x => x.id === aid)?.name ?? '—';
   }
 
-  async function save() {
-    if (!projectId || !date) {
-      toast({ title: 'Saknas information', description: 'Välj projekt och datum.', variant: 'destructive' });
+  async function setCellValue(row: Row, date: string, raw: string) {
+    const val = raw.trim().replace(',', '.');
+    const num = val === '' ? 0 : Number(val);
+    if (Number.isNaN(num) || num < 0) {
+      toast({ title: 'Ogiltigt värde', variant: 'destructive' });
       return;
     }
-    let computedHours = Number(hours);
-    if (startTime && endTime) computedHours = calcHours(startTime, endTime);
-    if (!computedHours || computedHours <= 0) {
-      toast({ title: 'Ogiltig tid', description: 'Ange start/sluttid eller antal timmar.', variant: 'destructive' });
-      return;
-    }
+    const existing = row.cells[date];
+    // No change?
+    if (existing && Number(existing.hours) === num) return;
+    if (!existing && num === 0) return;
+
     setSaving(true);
     try {
-      const payload = {
-        user_id: user!.id,
-        project_id: projectId,
-        entry_date: date,
-        start_time: startTime || null,
-        end_time: endTime || null,
-        hours: computedHours,
-        description: description.trim() || null,
-      };
-      if (editing) {
-        const { error } = await supabase.from('time_entries').update(payload).eq('id', editing.id);
+      if (existing && num === 0) {
+        // delete (only allowed if draft)
+        if (existing.status !== 'draft') {
+          toast({ title: 'Kan inte ta bort', description: 'Endast utkast kan tas bort.', variant: 'destructive' });
+          return;
+        }
+        const { error } = await supabase.from('time_entries').delete().eq('id', existing.id);
         if (error) throw error;
-        toast({ title: 'Tidpost uppdaterad' });
+      } else if (existing) {
+        if (existing.status === 'approved') {
+          toast({ title: 'Godkänd post', description: 'Godkända poster kan inte ändras.', variant: 'destructive' });
+          return;
+        }
+        const { error } = await supabase.from('time_entries').update({ hours: num }).eq('id', existing.id);
+        if (error) throw error;
       } else {
-        const { error } = await supabase.from('time_entries').insert(payload);
+        const { error } = await supabase.from('time_entries').insert({
+          user_id: user!.id,
+          project_id: row.project_id,
+          activity_id: row.activity_id,
+          entry_date: date,
+          hours: num,
+        });
         if (error) throw error;
-        toast({ title: 'Tidpost skapad' });
       }
-      setDialogOpen(false);
-      load();
+      await load();
     } catch (e: any) {
       toast({ title: 'Fel', description: e.message, variant: 'destructive' });
-    } finally { setSaving(false); }
+    } finally {
+      setSaving(false);
+    }
   }
 
-  async function remove(id: string) {
-    if (!confirm('Ta bort denna tidpost?')) return;
-    const { error } = await supabase.from('time_entries').delete().eq('id', id);
+  async function removeRow(row: Row) {
+    const ids = Object.values(row.cells).filter(e => e && e.status === 'draft').map(e => e!.id);
+    if (ids.length === 0) {
+      // just remove from extra
+      setExtraRows(prev => prev.filter(r => rowKey(r.project_id, r.activity_id) !== row.key));
+      return;
+    }
+    if (!confirm('Ta bort hela raden för denna vecka? Endast utkast tas bort.')) return;
+    const { error } = await supabase.from('time_entries').delete().in('id', ids);
     if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
-    else { toast({ title: 'Borttagen' }); load(); }
+    else {
+      setExtraRows(prev => prev.filter(r => rowKey(r.project_id, r.activity_id) !== row.key));
+      load();
+    }
+  }
+
+  async function copyFromPreviousWeek() {
+    const prevStart = fmt(subWeeks(weekStart, 1));
+    const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
+    const { data, error } = await supabase
+      .from('time_entries')
+      .select('project_id, activity_id')
+      .eq('user_id', user!.id)
+      .gte('entry_date', prevStart).lte('entry_date', prevEnd);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    const seen = new Set<string>();
+    const newOnes: { project_id: string; activity_id: string | null }[] = [];
+    for (const e of data ?? []) {
+      const k = rowKey(e.project_id, e.activity_id);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      // skip rows already present this week
+      if (entries.some(x => rowKey(x.project_id, x.activity_id) === k)) continue;
+      if (extraRows.some(x => rowKey(x.project_id, x.activity_id) === k)) continue;
+      newOnes.push({ project_id: e.project_id, activity_id: e.activity_id });
+    }
+    if (newOnes.length === 0) {
+      toast({ title: 'Inga nya rader', description: 'Förra veckans rader finns redan.' });
+      return;
+    }
+    setExtraRows(prev => [...prev, ...newOnes]);
+    toast({ title: 'Rader kopierade', description: `${newOnes.length} rad(er) tillagda från förra veckan.` });
+  }
+
+  function addRow() {
+    if (!newProjectId) {
+      toast({ title: 'Välj projekt', variant: 'destructive' });
+      return;
+    }
+    const aid = newActivityId === 'none' ? null : newActivityId;
+    const k = rowKey(newProjectId, aid);
+    if (rows.some(r => r.key === k)) {
+      toast({ title: 'Raden finns redan' });
+      setAddOpen(false);
+      return;
+    }
+    setExtraRows(prev => [...prev, { project_id: newProjectId, activity_id: aid }]);
+    setAddOpen(false);
+    setNewProjectId('');
+    setNewActivityId('none');
   }
 
   async function submitWeek() {
@@ -150,11 +251,23 @@ export default function TimePage() {
     }
     const { error } = await supabase.from('time_entries').update({ status: 'submitted' }).in('id', draftIds);
     if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
-    else { toast({ title: 'Vecka inskickad', description: `${draftIds.length} poster skickade för godkännande.` }); load(); }
+    else {
+      toast({ title: 'Vecka inskickad', description: `${draftIds.length} poster skickade för godkännande.` });
+      load();
+    }
   }
 
-  const days = Array.from({ length: 7 }).map((_, i) => addDays(weekStart, i));
-  const totalWeek = entries.reduce((s, e) => s + Number(e.hours), 0);
+  // Auto-load previous week's rows on entering an empty week
+  useEffect(() => {
+    if (loading) return;
+    if (entries.length === 0 && extraRows.length === 0 && projects.length > 0) {
+      copyFromPreviousWeek();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
+  // Derive overall week status (worst-case display)
+  const weekStatuses = new Set(entries.map(e => e.status));
 
   return (
     <ProtectedPage>
@@ -162,13 +275,13 @@ export default function TimePage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">Tidregistrering</h1>
-            <p className="text-muted-foreground mt-1">Registrera och hantera dina arbetstider</p>
+            <p className="text-muted-foreground mt-1">Fyll i timmar per projekt och aktivitet i veckotabellen</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <Button variant="outline" size="icon" onClick={() => setWeekStart(addWeeks(weekStart, -1))}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <div className="px-4 py-2 border rounded-md bg-muted/30 text-sm font-medium min-w-[200px] text-center">
+            <div className="px-4 py-2 border rounded-md bg-muted/30 text-sm font-medium min-w-[220px] text-center">
               v.{format(weekStart, 'w', { locale: sv })} • {format(weekStart, 'd MMM', { locale: sv })} – {format(endOfWeek(weekStart, { weekStartsOn: 1 }), 'd MMM yyyy', { locale: sv })}
             </div>
             <Button variant="outline" size="icon" onClick={() => setWeekStart(addWeeks(weekStart, 1))}>
@@ -181,46 +294,43 @@ export default function TimePage() {
         </div>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+          <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 space-y-0">
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="h-5 w-5 text-primary" />
-                Veckovy
+                Veckotabell
               </CardTitle>
-              <CardDescription>
-                Totalt: <span className="mono font-semibold">{totalWeek.toFixed(2)} h</span>
+              <CardDescription className="flex items-center gap-2 mt-1">
+                Totalt vecka: <span className="mono font-semibold text-foreground">{totals.week.toFixed(2)} h</span>
+                {weekStatuses.size > 0 && (
+                  <span className="flex gap-1 ml-2">
+                    {[...weekStatuses].map(s => <StatusBadge key={s} status={s} />)}
+                  </span>
+                )}
               </CardDescription>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={submitWeek} className="gap-2">
-                <Send className="h-4 w-4" /> Skicka in vecka
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={copyFromPreviousWeek} className="gap-2">
+                <Copy className="h-4 w-4" /> Kopiera förra veckan
               </Button>
-              <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <Dialog open={addOpen} onOpenChange={setAddOpen}>
                 <DialogTrigger asChild>
-                  <Button onClick={() => openCreate()} className="gap-2">
-                    <Plus className="h-4 w-4" /> Ny tidpost
+                  <Button variant="outline" className="gap-2">
+                    <Plus className="h-4 w-4" /> Lägg till rad
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-[525px]">
+                <DialogContent className="sm:max-w-[480px]">
                   <DialogHeader>
-                    <DialogTitle>{editing ? 'Redigera tidpost' : 'Ny tidpost'}</DialogTitle>
-                    <DialogDescription>
-                      {editing ? 'Uppdatera tidsregistreringen.' : 'Registrera en arbetspass.'}
-                    </DialogDescription>
+                    <DialogTitle>Lägg till rad</DialogTitle>
+                    <DialogDescription>Välj projekt och aktivitet för raden.</DialogDescription>
                   </DialogHeader>
-                  <div className="space-y-4 py-4">
+                  <div className="space-y-4 py-2">
                     <div className="space-y-2">
-                      <Label htmlFor="te-date">Datum</Label>
-                      <Input id="te-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="te-project">Projekt</Label>
-                      <Select value={projectId} onValueChange={setProjectId}>
-                        <SelectTrigger id="te-project">
-                          <SelectValue placeholder="Välj projekt" />
-                        </SelectTrigger>
+                      <Label>Projekt</Label>
+                      <Select value={newProjectId} onValueChange={setNewProjectId}>
+                        <SelectTrigger><SelectValue placeholder="Välj projekt" /></SelectTrigger>
                         <SelectContent>
-                          {projects.map((p) => (
+                          {projects.map(p => (
                             <SelectItem key={p.id} value={p.id}>
                               {p.name}{p.customer ? ` — ${p.customer.name}` : ''}
                             </SelectItem>
@@ -228,39 +338,28 @@ export default function TimePage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-2">
-                        <Label htmlFor="te-start">Starttid</Label>
-                        <Input id="te-start" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="te-end">Sluttid</Label>
-                        <Input id="te-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-                      </div>
-                    </div>
                     <div className="space-y-2">
-                      <Label htmlFor="te-hours">Eller antal timmar</Label>
-                      <Input id="te-hours" type="number" step="0.25" min="0" placeholder="t.ex. 7.5"
-                        value={hours} onChange={(e) => setHours(e.target.value)} />
-                      <p className="text-xs text-muted-foreground">
-                        Om start/sluttid är ifyllda används de för att räkna ut timmar automatiskt.
-                      </p>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="te-desc">Beskrivning</Label>
-                      <Textarea id="te-desc" rows={3} placeholder="Vad arbetade du med?"
-                        value={description} onChange={(e) => setDescription(e.target.value)} />
+                      <Label>Aktivitet</Label>
+                      <Select value={newActivityId} onValueChange={setNewActivityId}>
+                        <SelectTrigger><SelectValue placeholder="Välj aktivitet" /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">— Ingen —</SelectItem>
+                          {activities.map(a => (
+                            <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                   <DialogFooter>
-                    <Button variant="outline" onClick={() => setDialogOpen(false)}>Avbryt</Button>
-                    <Button onClick={save} disabled={saving}>
-                      {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Spara
-                    </Button>
+                    <Button variant="outline" onClick={() => setAddOpen(false)}>Avbryt</Button>
+                    <Button onClick={addRow}>Lägg till</Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
+              <Button onClick={submitWeek} className="gap-2">
+                <Send className="h-4 w-4" /> Skicka in vecka
+              </Button>
             </div>
           </CardHeader>
           <CardContent>
@@ -273,64 +372,121 @@ export default function TimePage() {
                 Inga aktiva projekt finns. Be admin lägga till projekt.
               </p>
             ) : (
-              <div className="space-y-3">
-                {days.map((d) => {
-                  const dayEntries = entries.filter((e) => isSameDay(parseISO(e.entry_date), d));
-                  const dayTotal = dayEntries.reduce((s, e) => s + Number(e.hours), 0);
-                  return (
-                    <div key={d.toISOString()} className="border rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-3">
-                          <span className="font-semibold">{format(d, 'EEEE', { locale: sv })}</span>
-                          <span className="text-sm text-muted-foreground">{format(d, 'd MMM', { locale: sv })}</span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="mono text-sm font-medium">{dayTotal.toFixed(2)} h</span>
-                          <Button size="sm" variant="ghost" onClick={() => openCreate(d)}>
-                            <Plus className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                      {dayEntries.length === 0 ? (
-                        <p className="text-sm text-muted-foreground italic">Inga poster</p>
-                      ) : (
-                        <div className="space-y-2">
-                          {dayEntries.map((e) => (
-                            <div key={e.id} className="flex items-center justify-between gap-3 bg-muted/30 rounded-md px-3 py-2">
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-medium text-sm truncate">{e.project?.name}</span>
-                                  <StatusBadge status={e.status} />
-                                </div>
-                                {e.description && (
-                                  <p className="text-xs text-muted-foreground truncate">{e.description}</p>
-                                )}
-                              </div>
-                              <span className="mono text-sm font-medium">{Number(e.hours).toFixed(2)} h</span>
-                              {e.status !== 'approved' && (
-                                <div className="flex gap-1">
-                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(e)}>
-                                    <Pencil className="h-3 w-3" />
-                                  </Button>
-                                  {e.status === 'draft' && (
-                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(e.id)}>
-                                      <Trash2 className="h-3 w-3 text-destructive" />
-                                    </Button>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b">
+                      <th className="text-left font-medium text-muted-foreground p-2 min-w-[180px]">Projekt</th>
+                      <th className="text-left font-medium text-muted-foreground p-2 min-w-[140px]">Aktivitet</th>
+                      {days.map(d => (
+                        <th key={d.toISOString()} className="text-center font-medium text-muted-foreground p-2 min-w-[72px]">
+                          <div className="capitalize">{format(d, 'EEE', { locale: sv })}</div>
+                          <div className="text-xs font-normal">{format(d, 'd/M', { locale: sv })}</div>
+                        </th>
+                      ))}
+                      <th className="text-right font-medium text-muted-foreground p-2 min-w-[72px]">Summa</th>
+                      <th className="w-10"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.length === 0 ? (
+                      <tr>
+                        <td colSpan={11} className="text-center text-muted-foreground py-10">
+                          Inga rader än. Klicka <strong>Lägg till rad</strong> eller <strong>Kopiera förra veckan</strong>.
+                        </td>
+                      </tr>
+                    ) : rows.map(row => {
+                      const rowTotal = days.reduce((s, d) => s + Number(row.cells[fmt(d)]?.hours ?? 0), 0);
+                      const rowLocked = Object.values(row.cells).some(e => e?.status === 'approved');
+                      return (
+                        <tr key={row.key} className="border-b hover:bg-muted/30">
+                          <td className="p-2 align-middle font-medium">{projectLabel(row.project_id)}</td>
+                          <td className="p-2 align-middle text-muted-foreground">{activityLabel(row.activity_id)}</td>
+                          {days.map(d => {
+                            const date = fmt(d);
+                            const cell = row.cells[date];
+                            const locked = cell?.status === 'approved';
+                            return (
+                              <td key={date} className="p-1 align-middle">
+                                <CellInput
+                                  value={cell ? Number(cell.hours) : 0}
+                                  status={cell?.status}
+                                  disabled={locked}
+                                  onCommit={(v) => setCellValue(row, date, v)}
+                                />
+                              </td>
+                            );
+                          })}
+                          <td className="p-2 text-right mono font-semibold">{rowTotal.toFixed(2)}</td>
+                          <td className="p-1 text-center">
+                            {!rowLocked && (
+                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => removeRow(row)}>
+                                <Trash2 className="h-3 w-3 text-destructive" />
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  {rows.length > 0 && (
+                    <tfoot>
+                      <tr className="border-t bg-muted/40 font-semibold">
+                        <td className="p-2" colSpan={2}>Dagstotal</td>
+                        {days.map(d => (
+                          <td key={d.toISOString()} className="p-2 text-center mono">
+                            {(totals.perDay[fmt(d)] ?? 0).toFixed(2)}
+                          </td>
+                        ))}
+                        <td className="p-2 text-right mono">{totals.week.toFixed(2)}</td>
+                        <td></td>
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
+                {saving && (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
+                    <Loader2 className="h-3 w-3 animate-spin" /> Sparar…
+                  </div>
+                )}
               </div>
             )}
           </CardContent>
         </Card>
       </div>
     </ProtectedPage>
+  );
+}
+
+function CellInput({
+  value, status, disabled, onCommit,
+}: {
+  value: number;
+  status?: string;
+  disabled?: boolean;
+  onCommit: (v: string) => void;
+}) {
+  const [local, setLocal] = useState(value === 0 ? '' : String(value));
+  useEffect(() => { setLocal(value === 0 ? '' : String(value)); }, [value]);
+
+  return (
+    <Input
+      type="text"
+      inputMode="decimal"
+      value={local}
+      disabled={disabled}
+      onChange={(e) => setLocal(e.target.value)}
+      onBlur={() => onCommit(local)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        if (e.key === 'Escape') setLocal(value === 0 ? '' : String(value));
+      }}
+      placeholder="0"
+      className={cn(
+        'h-9 text-center mono px-1',
+        status === 'submitted' && 'border-warning/40 bg-warning/5',
+        status === 'approved' && 'border-success/40 bg-success/5',
+      )}
+    />
   );
 }
