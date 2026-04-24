@@ -199,25 +199,14 @@ export default function TimePage() {
         cells: {},
       });
     }
+    // Preserve insertion order: saved rows first (in entries order), then extra rows in the order they were added.
+    // Blank/incomplete rows always go last so the user can fill them in.
     return result.sort((a, b) => {
-      // Blank rows go last
       const aHas = a.is_absence ? !!a.absence_reason_id : !!a.project_id;
       const bHas = b.is_absence ? !!b.absence_reason_id : !!b.project_id;
       if (!aHas && bHas) return 1;
       if (aHas && !bHas) return -1;
-      // Absence rows sort after regular projects
-      if (a.is_absence !== b.is_absence) return a.is_absence ? 1 : -1;
-      if (a.is_absence) {
-        const an = absenceReasons.find(x => x.id === a.absence_reason_id)?.name ?? '';
-        const bn = absenceReasons.find(x => x.id === b.absence_reason_id)?.name ?? '';
-        return an.localeCompare(bn);
-      }
-      const pa = projects.find(p => p.id === a.project_id)?.name ?? '';
-      const pb = projects.find(p => p.id === b.project_id)?.name ?? '';
-      if (pa !== pb) return pa.localeCompare(pb);
-      const aa = activities.find(x => x.id === a.activity_id)?.name ?? '';
-      const ab = activities.find(x => x.id === b.activity_id)?.name ?? '';
-      return aa.localeCompare(ab);
+      return 0;
     });
   }, [entries, extraRows, projects, activities, absenceReasons]);
 
