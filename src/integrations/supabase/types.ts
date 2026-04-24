@@ -274,6 +274,39 @@ export type Database = {
           },
         ]
       }
+      time_types: {
+        Row: {
+          active: boolean
+          billable: boolean
+          code: Database["public"]["Enums"]["time_type"]
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          billable?: boolean
+          code: Database["public"]["Enums"]["time_type"]
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          billable?: boolean
+          code?: Database["public"]["Enums"]["time_type"]
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       timesheet_comments: {
         Row: {
           author_id: string
