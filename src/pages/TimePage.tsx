@@ -499,6 +499,7 @@ export default function TimePage() {
                     <tr className="border-b">
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[180px]">Projekt</th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[140px]">Aktivitet</th>
+                      <th className="text-left font-medium text-muted-foreground p-2 min-w-[160px]">Tidstyp</th>
                       {days.map(d => (
                         <th key={d.toISOString()} className="text-center font-medium text-muted-foreground p-2 min-w-[72px]">
                           <div className="capitalize">{format(d, 'EEE', { locale: sv })}</div>
