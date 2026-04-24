@@ -42,12 +42,12 @@ export default function ActivitiesPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setActive(true);
+    setName(''); setDescription(''); setActive(true); setIsAbsence(false);
     setOpen(true);
   }
   function openEdit(a: Activity) {
     setEditing(a);
-    setName(a.name); setDescription(a.description ?? ''); setActive(a.active);
+    setName(a.name); setDescription(a.description ?? ''); setActive(a.active); setIsAbsence(a.is_absence);
     setOpen(true);
   }
 
