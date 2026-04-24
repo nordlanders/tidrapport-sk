@@ -661,9 +661,6 @@ export default function TimePage() {
               <Button variant="outline" onClick={saveAll} className="gap-2">
                 <Save className="h-4 w-4" /> Spara
               </Button>
-              <Button onClick={submitWeek} className="gap-2">
-                <Send className="h-4 w-4" /> Skicka in vecka
-              </Button>
             </div>
           </CardHeader>
           <CardContent>
