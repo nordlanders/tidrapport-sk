@@ -429,7 +429,7 @@ export default function TimePage() {
                     {rows.length === 0 ? (
                       <tr>
                         <td colSpan={11} className="text-center text-muted-foreground py-10">
-                          Inga rader än. Klicka <strong>Lägg till rad</strong> eller <strong>Kopiera förra veckan</strong>.
+                          Inga rader än. Klicka <strong>Lägg till rad</strong> för att börja.
                         </td>
                       </tr>
                     ) : rows.map(row => {
