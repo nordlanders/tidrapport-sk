@@ -470,6 +470,22 @@ export default function TimePage() {
   }
 
   async function submitWeek() {
+    // Flush any pending edit in the currently focused input (saves on blur)
+    const active = document.activeElement as HTMLElement | null;
+    if (active && 'blur' in active) active.blur();
+    // Wait for any in-flight saves to finish (max ~5s)
+    for (let i = 0; i < 50; i++) {
+      if (!saving && Object.keys(pending).length === 0) break;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    if (saving || Object.keys(pending).length > 0) {
+      toast({
+        title: 'Osparade ändringar',
+        description: 'Vänta tills alla ändringar är sparade innan du skickar in veckan.',
+        variant: 'destructive',
+      });
+      return;
+    }
     const draftIds = entries.filter(e => e.status === 'draft').map(e => e.id);
     if (draftIds.length === 0) {
       toast({ title: 'Inget att skicka', description: 'Inga utkast denna vecka.' });
@@ -883,13 +899,19 @@ export default function TimePage() {
                     </tfoot>
                   )}
                 </table>
-                {rows.length > 0 && (
-                  <div className="flex justify-end mt-4">
-                    <Button onClick={submitWeek} className="gap-2">
-                      <Send className="h-4 w-4" /> Skicka in vecka
-                    </Button>
-                  </div>
-                )}
+                {rows.length > 0 && (() => {
+                  const hasUnsaved = saving || Object.keys(pending).length > 0;
+                  return (
+                    <div className="flex justify-end items-center gap-3 mt-4">
+                      {hasUnsaved && (
+                        <span className="text-xs text-warning">Osparade ändringar – vänta tills sparning är klar.</span>
+                      )}
+                      <Button onClick={submitWeek} disabled={hasUnsaved} className="gap-2">
+                        <Send className="h-4 w-4" /> Skicka in vecka
+                      </Button>
+                    </div>
+                  );
+                })()}
                 {saving && (
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
                     <Loader2 className="h-3 w-3 animate-spin" /> Sparar…
