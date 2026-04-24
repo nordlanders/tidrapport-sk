@@ -27,8 +27,8 @@ import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
 import { cn } from '@/lib/utils';
 
-interface Project { id: string; name: string; customer: { name: string } | null; }
-interface Activity { id: string; name: string; }
+interface Project { id: string; name: string; is_absence: boolean; customer: { name: string } | null; }
+interface Activity { id: string; name: string; is_absence: boolean; }
 interface Entry {
   id: string; entry_date: string; hours: number;
   status: string; project_id: string; activity_id: string | null;
