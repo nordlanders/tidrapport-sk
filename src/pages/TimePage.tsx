@@ -228,6 +228,12 @@ export default function TimePage() {
     return { perDay, week };
   }, [rows, days, pending, pendingRemovals]);
 
+  // Förväntade timmar för veckan: 8 h × antalet arbetsdagar (mån–fre exkl. helgdagar)
+  const expectedWeekHours = useMemo(
+    () => days.reduce((sum, d) => sum + (isNonWorkingDay(d) ? 0 : 8), 0),
+    [days]
+  );
+
   function projectLabel(pid: string | null) {
     if (!pid) return '—';
     const p = projects.find(x => x.id === pid);
@@ -517,9 +523,9 @@ export default function TimePage() {
       toast({ title: 'Inget att skicka', description: 'Inga utkast denna vecka.' });
       return;
     }
-    if (totals.week < 40) {
+    if (totals.week < expectedWeekHours) {
       const ok = window.confirm(
-        `Veckan har endast ${totals.week.toFixed(2)} timmar (mindre än 40 h). Vill du ändå skicka in den?`
+        `Veckan har endast ${totals.week.toFixed(2)} timmar (mindre än ${expectedWeekHours} h). Vill du ändå skicka in den?`
       );
       if (!ok) return;
     }
@@ -722,9 +728,10 @@ export default function TimePage() {
                 Veckotabell
               </CardTitle>
               <CardDescription className="flex items-center gap-2 mt-1">
-                Totalt vecka: <span className={cn('mono font-semibold', totals.week < 40 ? 'text-warning' : 'text-foreground')}>{totals.week.toFixed(2)} h</span>
-                {totals.week < 40 && (
-                  <span className="text-xs text-warning">(under 40 h)</span>
+                Totalt vecka: <span className={cn('mono font-semibold', totals.week < expectedWeekHours ? 'text-warning' : 'text-foreground')}>{totals.week.toFixed(2)} h</span>
+                <span className="text-xs text-muted-foreground">av {expectedWeekHours} h</span>
+                {totals.week < expectedWeekHours && (
+                  <span className="text-xs text-warning">(under {expectedWeekHours} h)</span>
                 )}
                 {weekStatuses.size > 0 && (
                   <span className="flex gap-1 ml-2">
