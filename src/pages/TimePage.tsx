@@ -976,11 +976,14 @@ export default function TimePage() {
                   )}
                 </table>
                 {rows.length > 0 && (() => {
-                  const hasUnsaved = saving || Object.keys(pending).length > 0;
+                  const hasUnsaved = saving || Object.keys(pending).length > 0 || pendingRemovals.size > 0;
+                  const unsavedMsg = pendingRemovals.size > 0 && !saving && Object.keys(pending).length === 0
+                    ? `${pendingRemovals.size} rad(er) markerade för borttagning – tryck Spara för att slutföra.`
+                    : 'Osparade ändringar – vänta tills sparning är klar.';
                   return (
                     <div className="flex justify-end items-center gap-3 mt-4">
                       {hasUnsaved && (
-                        <span className="text-xs text-warning">Osparade ändringar – vänta tills sparning är klar.</span>
+                        <span className="text-xs text-warning">{unsavedMsg}</span>
                       )}
                       <Button onClick={submitWeek} disabled={hasUnsaved} className="gap-2">
                         <Send className="h-4 w-4" /> Skicka in vecka
