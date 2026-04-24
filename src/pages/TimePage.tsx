@@ -35,17 +35,28 @@ interface Entry {
 }
 
 interface Row {
-  key: string;                  // `${project_id}::${activity_id ?? 'none'}`
-  project_id: string;
+  key: string;                      // unique row key
+  local_id?: string;                // present for unsaved/blank rows
+  project_id: string | null;
   activity_id: string | null;
   // map of date 'yyyy-MM-dd' -> entry
   cells: Record<string, Entry | undefined>;
 }
 
+interface ExtraRow {
+  local_id: string;
+  project_id: string | null;
+  activity_id: string | null;
+}
+
 const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 
-function rowKey(projectId: string, activityId: string | null) {
-  return `${projectId}::${activityId ?? 'none'}`;
+function rowKey(projectId: string | null, activityId: string | null) {
+  return `${projectId ?? '∅'}::${activityId ?? 'none'}`;
+}
+
+function newLocalId() {
+  return `local-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export default function TimePage() {
