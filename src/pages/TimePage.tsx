@@ -513,7 +513,7 @@ export default function TimePage() {
                   <tbody>
                     {rows.length === 0 ? (
                       <tr>
-                        <td colSpan={11} className="text-center text-muted-foreground py-10">
+                        <td colSpan={12} className="text-center text-muted-foreground py-10">
                           Inga rader än. Klicka <strong>Lägg till rad</strong> för att börja.
                         </td>
                       </tr>
