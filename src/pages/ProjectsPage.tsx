@@ -182,6 +182,15 @@ export default function ProjectsPage() {
                     </div>
                     <Switch id="p-public" checked={isPublic} onCheckedChange={setIsPublic} />
                   </div>
+                  <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="p-absence">Används för frånvaro</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Markera om projektet enbart används för frånvaroregistrering (t.ex. semester, VAB).
+                      </p>
+                    </div>
+                    <Switch id="p-absence" checked={isAbsence} onCheckedChange={setIsAbsence} />
+                  </div>
                   {!isPublic && (
                     <div className="space-y-2">
                       <Label>Medlemmar</Label>
