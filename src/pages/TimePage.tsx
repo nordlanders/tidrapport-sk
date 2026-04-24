@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays
+  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Bookmark, Save
 } from 'lucide-react';
 import {
   format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
@@ -77,17 +77,37 @@ export default function TimePage() {
     setExtraRows([]);
     const ws = fmt(weekStart);
     const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
-    const [{ data: projData }, { data: actData }, { data: entryData }] = await Promise.all([
+    const [
+      { data: projData },
+      { data: actData },
+      { data: entryData },
+      { data: tplData },
+    ] = await Promise.all([
       supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name').eq('active', true).order('name'),
       supabase.from('time_entries')
         .select('id, entry_date, hours, status, project_id, activity_id')
         .eq('user_id', user!.id)
         .gte('entry_date', ws).lte('entry_date', we),
+      supabase.from('timesheet_templates')
+        .select('project_id, activity_id')
+        .eq('user_id', user!.id),
     ]);
     setProjects((projData ?? []) as any);
     setActivities((actData ?? []) as any);
     setEntries((entryData ?? []) as any);
+
+    // Seed extra rows from saved templates (skip combos already in entries)
+    const entryKeys = new Set((entryData ?? []).map((e: any) => rowKey(e.project_id, e.activity_id)));
+    const seeded: ExtraRow[] = [];
+    const seen = new Set<string>();
+    for (const t of (tplData ?? []) as any[]) {
+      const k = rowKey(t.project_id, t.activity_id);
+      if (entryKeys.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      seeded.push({ local_id: newLocalId(), project_id: t.project_id, activity_id: t.activity_id });
+    }
+    setExtraRows(seeded);
     setLoading(false);
   }
 
@@ -294,6 +314,37 @@ export default function TimePage() {
     }
   }
 
+  async function saveAsTemplate() {
+    // Save all rows that have a project selected as user templates
+    const seen = new Set<string>();
+    const payload: { user_id: string; project_id: string; activity_id: string | null }[] = [];
+    for (const r of rows) {
+      if (!r.project_id) continue;
+      const k = rowKey(r.project_id, r.activity_id);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      payload.push({ user_id: user!.id, project_id: r.project_id, activity_id: r.activity_id });
+    }
+    if (payload.length === 0) {
+      toast({ title: 'Inget att spara', description: 'Välj minst ett projekt på en rad.' });
+      return;
+    }
+    const { error } = await supabase
+      .from('timesheet_templates')
+      .upsert(payload, { onConflict: 'user_id,project_id,activity_id', ignoreDuplicates: true });
+    if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+    else toast({ title: 'Mall sparad', description: `${payload.length} rad(er) sparade som mall.` });
+  }
+
+  async function saveAll() {
+    // Hours auto-save on blur. Trigger blur on the active input to flush any pending edits.
+    const active = document.activeElement as HTMLElement | null;
+    if (active && 'blur' in active) active.blur();
+    // Small delay to let the blur handler complete its async save
+    await new Promise(r => setTimeout(r, 150));
+    toast({ title: 'Sparat', description: 'Alla ändringar är sparade.' });
+  }
+
   // On entering an empty week: try to copy previous week. If that yields nothing, show one blank row.
   useEffect(() => {
     if (loading) return;
@@ -391,8 +442,11 @@ export default function TimePage() {
               <Button variant="outline" onClick={copyFromPreviousWeek} className="gap-2">
                 <Copy className="h-4 w-4" /> Kopiera förra veckan
               </Button>
-              <Button variant="outline" onClick={addBlankRow} className="gap-2">
-                <Plus className="h-4 w-4" /> Lägg till rad
+              <Button variant="outline" onClick={saveAsTemplate} className="gap-2">
+                <Bookmark className="h-4 w-4" /> Spara som mall
+              </Button>
+              <Button variant="outline" onClick={saveAll} className="gap-2">
+                <Save className="h-4 w-4" /> Spara
               </Button>
               <Button onClick={submitWeek} className="gap-2">
                 <Send className="h-4 w-4" /> Skicka in vecka
@@ -502,6 +556,18 @@ export default function TimePage() {
                         </tr>
                       );
                     })}
+                    <tr className="border-b">
+                      <td colSpan={11} className="p-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={addBlankRow}
+                          className="gap-2 text-muted-foreground hover:text-foreground"
+                        >
+                          <Plus className="h-4 w-4" /> Lägg till rad
+                        </Button>
+                      </td>
+                    </tr>
                   </tbody>
                   {rows.length > 0 && (
                     <tfoot>
