@@ -160,7 +160,14 @@ export default function ActivitiesPage() {
                 <TableBody>
                   {items.map(a => (
                     <TableRow key={a.id}>
-                      <TableCell className="font-medium">{a.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <span className="inline-flex items-center gap-2">
+                          {a.name}
+                          {a.is_absence && (
+                            <span className="text-xs px-2 py-0.5 rounded-full border border-warning/40 text-warning">Frånvaro</span>
+                          )}
+                        </span>
+                      </TableCell>
                       <TableCell className="text-muted-foreground">{a.description ?? '—'}</TableCell>
                       <TableCell>
                         <span className={a.active ? 'text-success font-medium' : 'text-muted-foreground'}>
