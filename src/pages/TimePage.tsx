@@ -489,7 +489,7 @@ export default function TimePage() {
     }
   }
 
-  async function saveAsTemplate() {
+  async function saveTemplatesFromRows(): Promise<number> {
     // Save all rows that are fully selected as user templates
     const seen = new Set<string>();
     const payload: {
@@ -515,15 +515,12 @@ export default function TimePage() {
         time_type: r.time_type,
       });
     }
-    if (payload.length === 0) {
-      toast({ title: 'Inget att spara', description: 'Välj minst ett projekt eller frånvaroorsak på en rad.' });
-      return;
-    }
+    if (payload.length === 0) return 0;
     const { error } = await supabase
       .from('timesheet_templates')
       .upsert(payload, { ignoreDuplicates: true });
-    if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
-    else toast({ title: 'Mall sparad', description: `${payload.length} rad(er) sparade som mall.` });
+    if (error) throw error;
+    return payload.length;
   }
 
   async function saveAll() {
@@ -532,7 +529,17 @@ export default function TimePage() {
     if (active && 'blur' in active) active.blur();
     // Small delay to let the blur handler complete its async save
     await new Promise(r => setTimeout(r, 150));
-    toast({ title: 'Sparat', description: 'Alla ändringar är sparade.' });
+    try {
+      const tplCount = await saveTemplatesFromRows();
+      toast({
+        title: 'Sparat',
+        description: tplCount > 0
+          ? `Timmar sparade. ${tplCount} rad(er) sparade som mall.`
+          : 'Alla ändringar är sparade.',
+      });
+    } catch (e: any) {
+      toast({ title: 'Fel', description: e.message, variant: 'destructive' });
+    }
   }
 
   // On entering an empty week: try to copy previous week. If that yields nothing, show one blank row.
