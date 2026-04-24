@@ -77,17 +77,37 @@ export default function TimePage() {
     setExtraRows([]);
     const ws = fmt(weekStart);
     const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
-    const [{ data: projData }, { data: actData }, { data: entryData }] = await Promise.all([
+    const [
+      { data: projData },
+      { data: actData },
+      { data: entryData },
+      { data: tplData },
+    ] = await Promise.all([
       supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name').eq('active', true).order('name'),
       supabase.from('time_entries')
         .select('id, entry_date, hours, status, project_id, activity_id')
         .eq('user_id', user!.id)
         .gte('entry_date', ws).lte('entry_date', we),
+      supabase.from('timesheet_templates')
+        .select('project_id, activity_id')
+        .eq('user_id', user!.id),
     ]);
     setProjects((projData ?? []) as any);
     setActivities((actData ?? []) as any);
     setEntries((entryData ?? []) as any);
+
+    // Seed extra rows from saved templates (skip combos already in entries)
+    const entryKeys = new Set((entryData ?? []).map((e: any) => rowKey(e.project_id, e.activity_id)));
+    const seeded: ExtraRow[] = [];
+    const seen = new Set<string>();
+    for (const t of (tplData ?? []) as any[]) {
+      const k = rowKey(t.project_id, t.activity_id);
+      if (entryKeys.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      seeded.push({ local_id: newLocalId(), project_id: t.project_id, activity_id: t.activity_id });
+    }
+    setExtraRows(seeded);
     setLoading(false);
   }
 
