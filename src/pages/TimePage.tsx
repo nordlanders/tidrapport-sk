@@ -848,8 +848,16 @@ export default function TimePage() {
                         <td className="p-2" colSpan={3}>Dagstotal</td>
                         {days.map(d => {
                           const dt = totals.perDay[fmt(d)] ?? 0;
+                          const wknd = isWeekend(d);
                           return (
-                            <td key={d.toISOString()} className={`p-2 text-center mono ${dt > 16 ? 'text-destructive' : ''}`}>
+                            <td
+                              key={d.toISOString()}
+                              className={cn(
+                                'p-2 text-center mono',
+                                wknd && 'bg-accent/30',
+                                dt > 16 && 'text-destructive',
+                              )}
+                            >
                               {dt.toFixed(2)}
                             </td>
                           );
