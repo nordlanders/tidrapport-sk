@@ -438,10 +438,12 @@ export default function TimePage() {
                           <td className="p-2 align-middle font-medium">
                             {editableRow ? (
                               <Select
-                                value={row.project_id}
+                                value={row.project_id ?? undefined}
                                 onValueChange={(v) => changeRowProject(row, v)}
                               >
-                                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="h-9">
+                                  <SelectValue placeholder="Välj projekt" />
+                                </SelectTrigger>
                                 <SelectContent>
                                   {projects.map(p => (
                                     <SelectItem key={p.id} value={p.id}>
@@ -450,7 +452,7 @@ export default function TimePage() {
                                   ))}
                                 </SelectContent>
                               </Select>
-                            ) : projectLabel(row.project_id)}
+                            ) : projectLabel(row.project_id!)}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
                             {editableRow ? (
@@ -458,7 +460,9 @@ export default function TimePage() {
                                 value={row.activity_id ?? 'none'}
                                 onValueChange={(v) => changeRowActivity(row, v === 'none' ? null : v)}
                               >
-                                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="h-9">
+                                  <SelectValue placeholder="Välj aktivitet" />
+                                </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="none">— Ingen —</SelectItem>
                                   {activities.map(a => (
@@ -471,7 +475,7 @@ export default function TimePage() {
                           {days.map(d => {
                             const date = fmt(d);
                             const cell = row.cells[date];
-                            const locked = cell?.status === 'approved';
+                            const locked = cell?.status === 'approved' || !row.project_id;
                             return (
                               <td key={date} className="p-1 align-middle">
                                 <CellInput
