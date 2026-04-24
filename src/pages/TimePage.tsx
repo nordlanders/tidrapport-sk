@@ -260,7 +260,7 @@ export default function TimePage() {
     const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
     const { data, error } = await supabase
       .from('time_entries')
-      .select('project_id, activity_id')
+      .select('project_id, activity_id, time_type')
       .eq('user_id', user!.id)
       .gte('entry_date', prevStart).lte('entry_date', prevEnd);
     if (error) {
@@ -269,14 +269,15 @@ export default function TimePage() {
     }
     const seen = new Set<string>();
     const newOnes: ExtraRow[] = [];
-    for (const e of data ?? []) {
-      const k = rowKey(e.project_id, e.activity_id);
+    for (const e of (data ?? []) as any[]) {
+      const tt = (e.time_type ?? 'normal') as TimeType;
+      const k = rowKey(e.project_id, e.activity_id, tt);
       if (seen.has(k)) continue;
       seen.add(k);
       // skip rows already present this week
-      if (entries.some(x => rowKey(x.project_id, x.activity_id) === k)) continue;
-      if (extraRows.some(x => x.project_id && rowKey(x.project_id, x.activity_id) === k)) continue;
-      newOnes.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id });
+      if (entries.some(x => rowKey(x.project_id, x.activity_id, (x.time_type ?? 'normal') as TimeType) === k)) continue;
+      if (extraRows.some(x => x.project_id && rowKey(x.project_id, x.activity_id, x.time_type) === k)) continue;
+      newOnes.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id, time_type: tt });
     }
     if (newOnes.length === 0) {
       toast({ title: 'Inga nya rader', description: 'Förra veckans rader finns redan.' });
@@ -287,14 +288,14 @@ export default function TimePage() {
   }
 
   function addBlankRow() {
-    setExtraRows(prev => [...prev, { local_id: newLocalId(), project_id: null, activity_id: null }]);
+    setExtraRows(prev => [...prev, { local_id: newLocalId(), project_id: null, activity_id: null, time_type: 'normal' }]);
   }
 
-  function changeRowKey(row: Row, projectId: string | null, activityId: string | null) {
+  function changeRowKey(row: Row, projectId: string | null, activityId: string | null, timeType: TimeType) {
     // Validate dup only when both selected and another row already has the same combo
     if (projectId) {
-      const newKey = rowKey(projectId, activityId);
-      const dup = rows.some(r => r.key !== row.key && r.project_id && rowKey(r.project_id, r.activity_id) === newKey);
+      const newKey = rowKey(projectId, activityId, timeType);
+      const dup = rows.some(r => r.key !== row.key && r.project_id && rowKey(r.project_id, r.activity_id, r.time_type) === newKey);
       if (dup) {
         toast({ title: 'Raden finns redan', description: 'Den kombinationen är redan tillagd för veckan.', variant: 'destructive' });
         return;
@@ -303,7 +304,7 @@ export default function TimePage() {
     setExtraRows(prev => {
       const localId = row.local_id ?? newLocalId();
       const filtered = prev.filter(r => r.local_id !== localId);
-      return [...filtered, { local_id: localId, project_id: projectId, activity_id: activityId }];
+      return [...filtered, { local_id: localId, project_id: projectId, activity_id: activityId, time_type: timeType }];
     });
   }
 
@@ -315,11 +316,17 @@ export default function TimePage() {
     if (currentActivity && newProj && currentActivity.is_absence !== newProj.is_absence) {
       nextActivityId = null;
     }
-    changeRowKey(row, projectId, nextActivityId);
+    // Absence projects always use normal time type
+    const nextTimeType: TimeType = newProj?.is_absence ? 'normal' : row.time_type;
+    changeRowKey(row, projectId, nextActivityId, nextTimeType);
   }
 
   function changeRowActivity(row: Row, activityId: string | null) {
-    changeRowKey(row, row.project_id, activityId);
+    changeRowKey(row, row.project_id, activityId, row.time_type);
+  }
+
+  function changeRowTimeType(row: Row, timeType: TimeType) {
+    changeRowKey(row, row.project_id, row.activity_id, timeType);
   }
 
   async function submitWeek() {
