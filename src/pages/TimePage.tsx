@@ -95,6 +95,8 @@ export default function TimePage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [pending, setPending] = useState<Record<string, number>>({});
+  // Row keys marked for removal — committed to DB only when user clicks Spara
+  const [pendingRemovals, setPendingRemovals] = useState<Set<string>>(new Set());
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
