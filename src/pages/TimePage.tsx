@@ -551,6 +551,7 @@ export default function TimePage() {
       time_type: TimeType;
     }[] = [];
     for (const r of rows) {
+      if (pendingRemovals.has(r.key)) continue;
       const fullySelected = r.is_absence ? !!r.absence_reason_id : !!r.project_id;
       if (!fullySelected) continue;
       const k = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type);
