@@ -835,7 +835,9 @@ export default function TimePage() {
                           {days.map(d => {
                             const date = fmt(d);
                             const cell = row.cells[date];
-                            const rowReady = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
+                            const rowReady = row.is_absence
+                              ? !!row.absence_reason_id
+                              : (!!row.project_id && !!row.activity_id);
                             const locked = cell?.status === 'approved' || !rowReady;
                             const pendKey = `${row.key}::${date}`;
                             return (
