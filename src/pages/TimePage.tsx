@@ -442,8 +442,11 @@ export default function TimePage() {
               <Button variant="outline" onClick={copyFromPreviousWeek} className="gap-2">
                 <Copy className="h-4 w-4" /> Kopiera förra veckan
               </Button>
-              <Button variant="outline" onClick={addBlankRow} className="gap-2">
-                <Plus className="h-4 w-4" /> Lägg till rad
+              <Button variant="outline" onClick={saveAsTemplate} className="gap-2">
+                <Bookmark className="h-4 w-4" /> Spara som mall
+              </Button>
+              <Button variant="outline" onClick={saveAll} className="gap-2">
+                <Save className="h-4 w-4" /> Spara
               </Button>
               <Button onClick={submitWeek} className="gap-2">
                 <Send className="h-4 w-4" /> Skicka in vecka
