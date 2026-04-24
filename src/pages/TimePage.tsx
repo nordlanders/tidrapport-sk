@@ -490,7 +490,17 @@ export default function TimePage() {
       });
       return;
     }
-    const draftIds = entries.filter(e => e.status === 'draft').map(e => e.id);
+    const draftEntries = entries.filter(e => e.status === 'draft');
+    const missingActivity = draftEntries.some(e => !e.is_absence && !e.activity_id);
+    if (missingActivity) {
+      toast({
+        title: 'Aktivitet saknas',
+        description: 'Alla projekttimmar måste ha en vald aktivitet innan inskick.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const draftIds = draftEntries.map(e => e.id);
     if (draftIds.length === 0) {
       toast({ title: 'Inget att skicka', description: 'Inga utkast denna vecka.' });
       return;
