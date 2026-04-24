@@ -221,12 +221,18 @@ export default function TimePage() {
     const perDay: Record<string, number> = {};
     let week = 0;
     for (const d of days) perDay[fmt(d)] = 0;
-    for (const e of entries) {
-      perDay[e.entry_date] = (perDay[e.entry_date] ?? 0) + Number(e.hours);
-      week += Number(e.hours);
+    for (const r of rows) {
+      for (const d of days) {
+        const date = fmt(d);
+        const pendKey = `${r.key}::${date}`;
+        const cell = r.cells[date];
+        const v = pendKey in pending ? pending[pendKey] : (cell ? Number(cell.hours) : 0);
+        perDay[date] += v;
+        week += v;
+      }
     }
     return { perDay, week };
-  }, [entries, days]);
+  }, [rows, days, pending]);
 
   function projectLabel(pid: string | null) {
     if (!pid) return '—';
