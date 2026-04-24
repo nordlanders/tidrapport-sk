@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      activities: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       customers: {
         Row: {
           contact_email: string | null
@@ -137,6 +164,7 @@ export type Database = {
       }
       time_entries: {
         Row: {
+          activity_id: string | null
           created_at: string
           description: string | null
           end_time: string | null
@@ -152,6 +180,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          activity_id?: string | null
           created_at?: string
           description?: string | null
           end_time?: string | null
@@ -167,6 +196,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          activity_id?: string | null
           created_at?: string
           description?: string | null
           end_time?: string | null
@@ -182,6 +212,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "time_entries_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "time_entries_project_id_fkey"
             columns: ["project_id"]
