@@ -398,10 +398,43 @@ export default function TimePage() {
                     ) : rows.map(row => {
                       const rowTotal = days.reduce((s, d) => s + Number(row.cells[fmt(d)]?.hours ?? 0), 0);
                       const rowLocked = Object.values(row.cells).some(e => e?.status === 'approved');
+                      const hasAnyEntries = Object.values(row.cells).some(e => !!e);
+                      const editableRow = !hasAnyEntries && rowTotal === 0;
                       return (
                         <tr key={row.key} className="border-b hover:bg-muted/30">
-                          <td className="p-2 align-middle font-medium">{projectLabel(row.project_id)}</td>
-                          <td className="p-2 align-middle text-muted-foreground">{activityLabel(row.activity_id)}</td>
+                          <td className="p-2 align-middle font-medium">
+                            {editableRow ? (
+                              <Select
+                                value={row.project_id}
+                                onValueChange={(v) => changeRowProject(row, v)}
+                              >
+                                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  {projects.map(p => (
+                                    <SelectItem key={p.id} value={p.id}>
+                                      {p.name}{p.customer ? ` — ${p.customer.name}` : ''}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : projectLabel(row.project_id)}
+                          </td>
+                          <td className="p-2 align-middle text-muted-foreground">
+                            {editableRow ? (
+                              <Select
+                                value={row.activity_id ?? 'none'}
+                                onValueChange={(v) => changeRowActivity(row, v === 'none' ? null : v)}
+                              >
+                                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="none">— Ingen —</SelectItem>
+                                  {activities.map(a => (
+                                    <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : activityLabel(row.activity_id)}
+                          </td>
                           {days.map(d => {
                             const date = fmt(d);
                             const cell = row.cells[date];
