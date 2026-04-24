@@ -46,11 +46,29 @@ export default function ReportsPage() {
 
   async function load() {
     setLoading(true);
-    const { data } = await supabase.from('time_entries')
-      .select('id, entry_date, hours, status, description, user_id, project_id, project:projects(name, customer:customers(id, name)), user:profiles!time_entries_user_id_fkey(full_name, email)')
+    // Fetch entries without joining profiles (the FK on user_id points to auth.users,
+    // not public.profiles, so an embedded join would fail and make the table look empty).
+    const { data: rows, error } = await supabase.from('time_entries')
+      .select('id, entry_date, hours, status, description, user_id, project_id, project:projects(name, customer:customers(id, name))')
       .gte('entry_date', from).lte('entry_date', to)
       .order('entry_date');
-    setEntries((data ?? []) as any);
+    if (error) {
+      console.error('Failed to load report entries', error);
+      setEntries([]);
+      setLoading(false);
+      return;
+    }
+    const userIds = Array.from(new Set((rows ?? []).map((r: any) => r.user_id).filter(Boolean)));
+    let profilesById: Record<string, { full_name: string | null; email: string | null }> = {};
+    if (userIds.length > 0) {
+      const { data: profs } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', userIds);
+      profilesById = Object.fromEntries((profs ?? []).map((p: any) => [p.id, { full_name: p.full_name, email: p.email }]));
+    }
+    const enriched = (rows ?? []).map((r: any) => ({ ...r, user: profilesById[r.user_id] ?? null }));
+    setEntries(enriched as any);
     setLoading(false);
   }
 
