@@ -687,7 +687,12 @@ export default function TimePage() {
                         </td>
                       </tr>
                     ) : rows.map(row => {
-                      const rowTotal = days.reduce((s, d) => s + Number(row.cells[fmt(d)]?.hours ?? 0), 0);
+                      const rowTotal = days.reduce((s, d) => {
+                        const date = fmt(d);
+                        const pendKey = `${row.key}::${date}`;
+                        const v = pendKey in pending ? pending[pendKey] : Number(row.cells[date]?.hours ?? 0);
+                        return s + v;
+                      }, 0);
                       const rowLocked = Object.values(row.cells).some(e => e?.status === 'approved');
                       const hasAnyEntries = Object.values(row.cells).some(e => !!e);
                       const editableRow = !hasAnyEntries && rowTotal === 0;
