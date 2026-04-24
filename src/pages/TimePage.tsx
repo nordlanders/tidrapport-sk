@@ -817,11 +817,14 @@ export default function TimePage() {
                     <tfoot>
                       <tr className="border-t bg-muted/40 font-semibold">
                         <td className="p-2" colSpan={3}>Dagstotal</td>
-                        {days.map(d => (
-                          <td key={d.toISOString()} className="p-2 text-center mono">
-                            {(totals.perDay[fmt(d)] ?? 0).toFixed(2)}
-                          </td>
-                        ))}
+                        {days.map(d => {
+                          const dt = totals.perDay[fmt(d)] ?? 0;
+                          return (
+                            <td key={d.toISOString()} className={`p-2 text-center mono ${dt > 16 ? 'text-destructive' : ''}`}>
+                              {dt.toFixed(2)}
+                            </td>
+                          );
+                        })}
                         <td className="p-2 text-right mono">{totals.week.toFixed(2)}</td>
                         <td></td>
                       </tr>
