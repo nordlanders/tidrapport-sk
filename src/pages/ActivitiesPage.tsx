@@ -27,6 +27,7 @@ export default function ActivitiesPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [active, setActive] = useState(true);
+  const [isAbsence, setIsAbsence] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { load(); }, []);
