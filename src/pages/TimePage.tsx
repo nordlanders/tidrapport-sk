@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Save
+  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Save, Undo2
 } from 'lucide-react';
 import {
   format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
@@ -95,6 +95,8 @@ export default function TimePage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [pending, setPending] = useState<Record<string, number>>({});
+  // Row keys marked for removal — committed to DB only when user clicks Spara
+  const [pendingRemovals, setPendingRemovals] = useState<Set<string>>(new Set());
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -104,6 +106,7 @@ export default function TimePage() {
   async function load() {
     setLoading(true);
     setExtraRows([]);
+    setPendingRemovals(new Set());
     const ws = fmt(weekStart);
     const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
     const [
@@ -223,6 +226,7 @@ export default function TimePage() {
     let week = 0;
     for (const d of days) perDay[fmt(d)] = 0;
     for (const r of rows) {
+      if (pendingRemovals.has(r.key)) continue;
       for (const d of days) {
         const date = fmt(d);
         const pendKey = `${r.key}::${date}`;
@@ -233,7 +237,7 @@ export default function TimePage() {
       }
     }
     return { perDay, week };
-  }, [rows, days, pending]);
+  }, [rows, days, pending, pendingRemovals]);
 
   function projectLabel(pid: string | null) {
     if (!pid) return '—';
@@ -345,19 +349,35 @@ export default function TimePage() {
     }
   }
 
-  async function removeRow(row: Row) {
-    const ids = Object.values(row.cells).filter(e => e && e.status === 'draft').map(e => e!.id);
-    if (ids.length === 0) {
-      // local-only blank or empty extra row
+  function removeRow(row: Row) {
+    const draftIds = Object.values(row.cells).filter(e => e && e.status === 'draft').map(e => e!.id);
+    if (draftIds.length === 0) {
+      // local-only blank or empty extra row — remove immediately, nothing to commit
       setExtraRows(prev => prev.filter(r => r.local_id !== row.local_id));
       return;
     }
-    if (!confirm('Ta bort hela raden för denna vecka? Endast utkast tas bort.')) return;
-    const { error } = await supabase.from('time_entries').delete().in('id', ids);
-    if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
-    else {
-      load();
-    }
+    // Mark the row as pending removal — actual delete happens on Spara
+    setPendingRemovals(prev => {
+      const next = new Set(prev);
+      next.add(row.key);
+      return next;
+    });
+    // Drop any pending edits for this row
+    setPending(prev => {
+      const next: Record<string, number> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (!k.startsWith(`${row.key}::`)) next[k] = v;
+      }
+      return next;
+    });
+  }
+
+  function undoRemoveRow(rowKey: string) {
+    setPendingRemovals(prev => {
+      const next = new Set(prev);
+      next.delete(rowKey);
+      return next;
+    });
   }
 
   async function copyFromPreviousWeek() {
@@ -531,6 +551,7 @@ export default function TimePage() {
       time_type: TimeType;
     }[] = [];
     for (const r of rows) {
+      if (pendingRemovals.has(r.key)) continue;
       const fullySelected = r.is_absence ? !!r.absence_reason_id : !!r.project_id;
       if (!fullySelected) continue;
       const k = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type);
@@ -553,6 +574,28 @@ export default function TimePage() {
     return payload.length;
   }
 
+  async function commitPendingRemovals(): Promise<number> {
+    if (pendingRemovals.size === 0) return 0;
+    // Collect all draft entry IDs from rows marked for removal
+    const ids: string[] = [];
+    const localIdsToDrop: string[] = [];
+    for (const r of rows) {
+      if (!pendingRemovals.has(r.key)) continue;
+      for (const cell of Object.values(r.cells)) {
+        if (cell && cell.status === 'draft') ids.push(cell.id);
+      }
+      if (r.local_id) localIdsToDrop.push(r.local_id);
+    }
+    if (ids.length > 0) {
+      const { error } = await supabase.from('time_entries').delete().in('id', ids);
+      if (error) throw error;
+    }
+    if (localIdsToDrop.length > 0) {
+      setExtraRows(prev => prev.filter(r => !localIdsToDrop.includes(r.local_id)));
+    }
+    return pendingRemovals.size;
+  }
+
   async function saveAll() {
     // Hours auto-save on blur. Trigger blur on the active input to flush any pending edits.
     const active = document.activeElement as HTMLElement | null;
@@ -560,13 +603,16 @@ export default function TimePage() {
     // Small delay to let the blur handler complete its async save
     await new Promise(r => setTimeout(r, 150));
     try {
+      const removedCount = await commitPendingRemovals();
       const tplCount = await saveTemplatesFromRows();
+      const parts: string[] = [];
+      if (removedCount > 0) parts.push(`${removedCount} rad(er) borttagna`);
+      if (tplCount > 0) parts.push(`${tplCount} rad(er) sparade som mall`);
       toast({
         title: 'Sparat',
-        description: tplCount > 0
-          ? `Timmar sparade. ${tplCount} rad(er) sparade som mall.`
-          : 'Alla ändringar är sparade.',
+        description: parts.length > 0 ? `Timmar sparade. ${parts.join('. ')}.` : 'Alla ändringar är sparade.',
       });
+      if (removedCount > 0) await load();
     } catch (e: any) {
       toast({ title: 'Fel', description: e.message, variant: 'destructive' });
     }
@@ -753,8 +799,9 @@ export default function TimePage() {
                       const rowLocked = Object.values(row.cells).some(e => e?.status === 'approved');
                       const hasAnyEntries = Object.values(row.cells).some(e => !!e);
                       const editableRow = !hasAnyEntries && rowTotal === 0;
+                      const markedForRemoval = pendingRemovals.has(row.key);
                       return (
-                        <tr key={row.key} className="border-b hover:bg-muted/30">
+                        <tr key={row.key} className={cn('border-b hover:bg-muted/30', markedForRemoval && 'opacity-50 line-through bg-destructive/5')}>
                           <td className="p-2 align-middle font-medium">
                             {editableRow ? (
                               <Select
@@ -851,7 +898,7 @@ export default function TimePage() {
                             const rowReady = row.is_absence
                               ? !!row.absence_reason_id
                               : (!!row.project_id && !!row.activity_id);
-                            const locked = cell?.status === 'approved' || !rowReady;
+                            const locked = cell?.status === 'approved' || !rowReady || markedForRemoval;
                             const pendKey = `${row.key}::${date}`;
                             return (
                               <td key={date} className={cn('p-1 align-middle', isNonWorkingDay(d) && 'bg-muted/60')}>
@@ -870,7 +917,17 @@ export default function TimePage() {
                           })}
                           <td className="p-2 text-right mono font-semibold">{rowTotal.toFixed(2)}</td>
                           <td className="p-1 text-center">
-                            {!rowLocked && (
+                            {markedForRemoval ? (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7"
+                                onClick={() => undoRemoveRow(row.key)}
+                                title="Ångra borttagning"
+                              >
+                                <Undo2 className="h-3 w-3" />
+                              </Button>
+                            ) : !rowLocked && (
                               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => removeRow(row)}>
                                 <Trash2 className="h-3 w-3 text-destructive" />
                               </Button>
@@ -919,11 +976,14 @@ export default function TimePage() {
                   )}
                 </table>
                 {rows.length > 0 && (() => {
-                  const hasUnsaved = saving || Object.keys(pending).length > 0;
+                  const hasUnsaved = saving || Object.keys(pending).length > 0 || pendingRemovals.size > 0;
+                  const unsavedMsg = pendingRemovals.size > 0 && !saving && Object.keys(pending).length === 0
+                    ? `${pendingRemovals.size} rad(er) markerade för borttagning – tryck Spara för att slutföra.`
+                    : 'Osparade ändringar – vänta tills sparning är klar.';
                   return (
                     <div className="flex justify-end items-center gap-3 mt-4">
                       {hasUnsaved && (
-                        <span className="text-xs text-warning">Osparade ändringar – vänta tills sparning är klar.</span>
+                        <span className="text-xs text-warning">{unsavedMsg}</span>
                       )}
                       <Button onClick={submitWeek} disabled={hasUnsaved} className="gap-2">
                         <Send className="h-4 w-4" /> Skicka in vecka
