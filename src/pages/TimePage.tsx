@@ -569,6 +569,30 @@ export default function TimePage() {
                               );
                             })() : activityLabel(row.activity_id)}
                           </td>
+                          <td className="p-2 align-middle text-muted-foreground">
+                            {(() => {
+                              const selectedProject = projects.find(p => p.id === row.project_id);
+                              const isAbsenceProject = !!selectedProject?.is_absence;
+                              // Locked for absence projects (always normaltid) and for rows with non-draft entries
+                              const ttDisabled = isAbsenceProject || rowLocked || !editableRow;
+                              return (
+                                <Select
+                                  value={row.time_type}
+                                  onValueChange={(v) => changeRowTimeType(row, v as TimeType)}
+                                  disabled={ttDisabled}
+                                >
+                                  <SelectTrigger className="h-9">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="normal">{TIME_TYPE_LABELS.normal}</SelectItem>
+                                    <SelectItem value="overtime_simple">{TIME_TYPE_LABELS.overtime_simple}</SelectItem>
+                                    <SelectItem value="overtime_qualified">{TIME_TYPE_LABELS.overtime_qualified}</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              );
+                            })()}
+                          </td>
                           {days.map(d => {
                             const date = fmt(d);
                             const cell = row.cells[date];
