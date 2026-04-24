@@ -10,11 +10,15 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger
 } from '@/components/ui/dialog';
 import {
+  Popover, PopoverContent, PopoverTrigger
+} from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy
+  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, Calendar as CalendarIcon
 } from 'lucide-react';
 import {
   format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
@@ -302,9 +306,29 @@ export default function TimePage() {
             <Button variant="outline" size="icon" onClick={() => setWeekStart(addWeeks(weekStart, -1))}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <div className="px-4 py-2 border rounded-md bg-muted/30 text-sm font-medium min-w-[220px] text-center">
-              v.{format(weekStart, 'w', { locale: sv })} • {format(weekStart, 'd MMM', { locale: sv })} – {format(endOfWeek(weekStart, { weekStartsOn: 1 }), 'd MMM yyyy', { locale: sv })}
-            </div>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="px-4 py-2 text-sm font-medium min-w-[220px] justify-center gap-2"
+                >
+                  <CalendarIcon className="h-4 w-4 opacity-70" />
+                  v.{format(weekStart, 'w', { locale: sv })} • {format(weekStart, 'd MMM', { locale: sv })} – {format(endOfWeek(weekStart, { weekStartsOn: 1 }), 'd MMM yyyy', { locale: sv })}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="center">
+                <Calendar
+                  mode="single"
+                  selected={weekStart}
+                  onSelect={(d) => d && setWeekStart(startOfWeek(d, { weekStartsOn: 1 }))}
+                  weekStartsOn={1}
+                  showWeekNumber
+                  locale={sv}
+                  initialFocus
+                  className={cn('p-3 pointer-events-auto')}
+                />
+              </PopoverContent>
+            </Popover>
             <Button variant="outline" size="icon" onClick={() => setWeekStart(addWeeks(weekStart, 1))}>
               <ChevronRight className="h-4 w-4" />
             </Button>
