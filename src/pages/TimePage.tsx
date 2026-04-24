@@ -263,6 +263,8 @@ export default function TimePage() {
   function changeRowActivity(row: Row, activityId: string | null) {
     changeRowKey(row, row.project_id, activityId);
   }
+
+  async function submitWeek() {
     const draftIds = entries.filter(e => e.status === 'draft').map(e => e.id);
     if (draftIds.length === 0) {
       toast({ title: 'Inget att skicka', description: 'Inga utkast denna vecka.' });
