@@ -320,6 +320,10 @@ export default function TimePage() {
             toast({ title: 'Välj projekt först', variant: 'destructive' });
             return;
           }
+          if (!row.activity_id) {
+            toast({ title: 'Välj aktivitet först', description: 'Aktivitet är obligatorisk för projekt.', variant: 'destructive' });
+            return;
+          }
           const { error } = await supabase.from('time_entries').insert({
             user_id: user!.id,
             project_id: row.project_id,
@@ -486,7 +490,17 @@ export default function TimePage() {
       });
       return;
     }
-    const draftIds = entries.filter(e => e.status === 'draft').map(e => e.id);
+    const draftEntries = entries.filter(e => e.status === 'draft');
+    const missingActivity = draftEntries.some(e => !e.is_absence && !e.activity_id);
+    if (missingActivity) {
+      toast({
+        title: 'Aktivitet saknas',
+        description: 'Alla projekttimmar måste ha en vald aktivitet innan inskick.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const draftIds = draftEntries.map(e => e.id);
     if (draftIds.length === 0) {
       toast({ title: 'Inget att skicka', description: 'Inga utkast denna vecka.' });
       return;
@@ -787,16 +801,19 @@ export default function TimePage() {
                                 </Select>
                               ) : (
                                 <Select
-                                  value={row.activity_id ?? 'none'}
-                                  onValueChange={(v) => changeRowActivity(row, v === 'none' ? null : v)}
+                                  value={row.activity_id ?? undefined}
+                                  onValueChange={(v) => changeRowActivity(row, v)}
                                   disabled={!row.project_id}
                                 >
                                   <SelectTrigger className="h-9">
                                     <SelectValue placeholder="Välj aktivitet" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="none">— Ingen —</SelectItem>
-                                    {activities.map(a => (
+                                    {activities.length === 0 ? (
+                                      <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                                        Inga aktiviteter. Be admin lägga till.
+                                      </div>
+                                    ) : activities.map(a => (
                                       <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
                                     ))}
                                   </SelectContent>
@@ -831,7 +848,9 @@ export default function TimePage() {
                           {days.map(d => {
                             const date = fmt(d);
                             const cell = row.cells[date];
-                            const rowReady = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
+                            const rowReady = row.is_absence
+                              ? !!row.absence_reason_id
+                              : (!!row.project_id && !!row.activity_id);
                             const locked = cell?.status === 'approved' || !rowReady;
                             const pendKey = `${row.key}::${date}`;
                             return (
