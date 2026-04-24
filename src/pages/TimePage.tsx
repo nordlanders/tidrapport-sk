@@ -204,15 +204,14 @@ export default function TimePage() {
   async function removeRow(row: Row) {
     const ids = Object.values(row.cells).filter(e => e && e.status === 'draft').map(e => e!.id);
     if (ids.length === 0) {
-      // just remove from extra
-      setExtraRows(prev => prev.filter(r => rowKey(r.project_id, r.activity_id) !== row.key));
+      // local-only blank or empty extra row
+      setExtraRows(prev => prev.filter(r => r.local_id !== row.local_id));
       return;
     }
     if (!confirm('Ta bort hela raden för denna vecka? Endast utkast tas bort.')) return;
     const { error } = await supabase.from('time_entries').delete().in('id', ids);
     if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
     else {
-      setExtraRows(prev => prev.filter(r => rowKey(r.project_id, r.activity_id) !== row.key));
       load();
     }
   }
@@ -230,15 +229,15 @@ export default function TimePage() {
       return;
     }
     const seen = new Set<string>();
-    const newOnes: { project_id: string; activity_id: string | null }[] = [];
+    const newOnes: ExtraRow[] = [];
     for (const e of data ?? []) {
       const k = rowKey(e.project_id, e.activity_id);
       if (seen.has(k)) continue;
       seen.add(k);
       // skip rows already present this week
       if (entries.some(x => rowKey(x.project_id, x.activity_id) === k)) continue;
-      if (extraRows.some(x => rowKey(x.project_id, x.activity_id) === k)) continue;
-      newOnes.push({ project_id: e.project_id, activity_id: e.activity_id });
+      if (extraRows.some(x => x.project_id && rowKey(x.project_id, x.activity_id) === k)) continue;
+      newOnes.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id });
     }
     if (newOnes.length === 0) {
       toast({ title: 'Inga nya rader', description: 'Förra veckans rader finns redan.' });
@@ -248,34 +247,24 @@ export default function TimePage() {
     toast({ title: 'Rader kopierade', description: `${newOnes.length} rad(er) tillagda från förra veckan.` });
   }
 
-  function addRow() {
-    if (!newProjectId) {
-      toast({ title: 'Välj projekt', variant: 'destructive' });
-      return;
-    }
-    const aid = newActivityId === 'none' ? null : newActivityId;
-    const k = rowKey(newProjectId, aid);
-    if (rows.some(r => r.key === k)) {
-      toast({ title: 'Raden finns redan' });
-      setAddOpen(false);
-      return;
-    }
-    setExtraRows(prev => [...prev, { project_id: newProjectId, activity_id: aid }]);
-    setAddOpen(false);
-    setNewProjectId('');
-    setNewActivityId('none');
+  function addBlankRow() {
+    setExtraRows(prev => [...prev, { local_id: newLocalId(), project_id: null, activity_id: null }]);
   }
 
-  function changeRowKey(row: Row, newProjectId: string, newActivityId: string | null) {
-    const newKey = rowKey(newProjectId, newActivityId);
-    if (newKey === row.key) return;
-    if (rows.some(r => r.key === newKey)) {
-      toast({ title: 'Raden finns redan', description: 'Den kombinationen är redan tillagd för veckan.', variant: 'destructive' });
-      return;
+  function changeRowKey(row: Row, projectId: string | null, activityId: string | null) {
+    // Validate dup only when both selected and another row already has the same combo
+    if (projectId) {
+      const newKey = rowKey(projectId, activityId);
+      const dup = rows.some(r => r.key !== row.key && r.project_id && rowKey(r.project_id, r.activity_id) === newKey);
+      if (dup) {
+        toast({ title: 'Raden finns redan', description: 'Den kombinationen är redan tillagd för veckan.', variant: 'destructive' });
+        return;
+      }
     }
     setExtraRows(prev => {
-      const filtered = prev.filter(r => rowKey(r.project_id, r.activity_id) !== row.key);
-      return [...filtered, { project_id: newProjectId, activity_id: newActivityId }];
+      const localId = row.local_id ?? newLocalId();
+      const filtered = prev.filter(r => r.local_id !== localId);
+      return [...filtered, { local_id: localId, project_id: projectId, activity_id: activityId }];
     });
   }
 
