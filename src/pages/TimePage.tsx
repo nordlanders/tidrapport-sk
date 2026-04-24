@@ -100,6 +100,10 @@ export default function TimePage() {
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // User-defined ordering of row keys (drag and drop). Resets when the week changes.
+  const [rowOrder, setRowOrder] = useState<string[]>([]);
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null);
 
   useEffect(() => { if (user) load(); }, [user, weekStart]);
 
