@@ -671,10 +671,12 @@ export default function TimePage() {
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[140px]">Aktivitet</th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[160px]">Tidstyp</th>
                       {days.map(d => {
-                        const wknd = isWeekend(d);
+                        const wknd = isNonWorkingDay(d);
+                        const holidayName = getSwedishHolidayName(d);
                         return (
                           <th
                             key={d.toISOString()}
+                            title={holidayName ?? undefined}
                             className={cn(
                               'text-center font-medium p-2 min-w-[72px] text-muted-foreground',
                               wknd && 'bg-muted',
@@ -682,6 +684,11 @@ export default function TimePage() {
                           >
                             <div className="capitalize">{format(d, 'EEE', { locale: sv })}</div>
                             <div className="text-xs font-normal">{format(d, 'd/M', { locale: sv })}</div>
+                            {holidayName && (
+                              <div className="text-[10px] font-normal text-muted-foreground truncate max-w-[80px]" title={holidayName}>
+                                {holidayName}
+                              </div>
+                            )}
                           </th>
                         );
                       })}
