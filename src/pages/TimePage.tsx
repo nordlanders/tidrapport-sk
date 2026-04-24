@@ -917,7 +917,17 @@ export default function TimePage() {
                           })}
                           <td className="p-2 text-right mono font-semibold">{rowTotal.toFixed(2)}</td>
                           <td className="p-1 text-center">
-                            {!rowLocked && (
+                            {markedForRemoval ? (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7"
+                                onClick={() => undoRemoveRow(row.key)}
+                                title="Ångra borttagning"
+                              >
+                                <Undo2 className="h-3 w-3" />
+                              </Button>
+                            ) : !rowLocked && (
                               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => removeRow(row)}>
                                 <Trash2 className="h-3 w-3 text-destructive" />
                               </Button>
