@@ -35,19 +35,23 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; is_absence: boolean; customer: { name: string } | null; }
-interface Activity { id: string; name: string; is_absence: boolean; }
+interface Project { id: string; name: string; customer: { name: string } | null; }
+interface Activity { id: string; name: string; }
+interface AbsenceReason { id: string; name: string; }
 interface Entry {
   id: string; entry_date: string; hours: number;
-  status: string; project_id: string; activity_id: string | null;
+  status: string; project_id: string | null; activity_id: string | null;
+  absence_reason_id: string | null; is_absence: boolean;
   time_type: TimeType;
 }
 
 interface Row {
   key: string;                      // unique row key
   local_id?: string;                // present for unsaved/blank rows
+  is_absence: boolean;
   project_id: string | null;
   activity_id: string | null;
+  absence_reason_id: string | null;
   time_type: TimeType;
   // map of date 'yyyy-MM-dd' -> entry
   cells: Record<string, Entry | undefined>;
@@ -55,14 +59,25 @@ interface Row {
 
 interface ExtraRow {
   local_id: string;
+  is_absence: boolean;
   project_id: string | null;
   activity_id: string | null;
+  absence_reason_id: string | null;
   time_type: TimeType;
 }
 
+const ABSENCE_PROJECT_VALUE = '__absence__';
+
 const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 
-function rowKey(projectId: string | null, activityId: string | null, timeType: TimeType = 'normal') {
+function rowKey(
+  isAbsence: boolean,
+  projectId: string | null,
+  activityId: string | null,
+  absenceReasonId: string | null,
+  timeType: TimeType = 'normal',
+) {
+  if (isAbsence) return `abs::${absenceReasonId ?? 'none'}`;
   return `${projectId ?? '∅'}::${activityId ?? 'none'}::${timeType}`;
 }
 
