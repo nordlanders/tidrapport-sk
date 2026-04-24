@@ -100,7 +100,7 @@ export default function ProjectsPage() {
         if (error) throw error;
         projectId = data!.id;
       }
-      if (memberIds.length) {
+      if (!isPublic && memberIds.length) {
         await supabase.from('project_members').insert(memberIds.map(uid => ({ project_id: projectId, user_id: uid })));
       }
       toast({ title: editing ? 'Projekt uppdaterat' : 'Projekt skapat' });
