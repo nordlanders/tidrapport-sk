@@ -293,7 +293,14 @@ export default function TimePage() {
   }
 
   function changeRowProject(row: Row, projectId: string) {
-    changeRowKey(row, projectId, row.activity_id);
+    const newProj = projects.find(p => p.id === projectId);
+    const currentActivity = activities.find(a => a.id === row.activity_id);
+    let nextActivityId = row.activity_id;
+    // Reset activity if it no longer matches the project's absence/non-absence type
+    if (currentActivity && newProj && currentActivity.is_absence !== newProj.is_absence) {
+      nextActivityId = null;
+    }
+    changeRowKey(row, projectId, nextActivityId);
   }
 
   function changeRowActivity(row: Row, activityId: string | null) {
