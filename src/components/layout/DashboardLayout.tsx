@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Clock, Settings, Users, LogOut, Menu, X, BarChart3, Home,
-  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ClipboardList, ListChecks
+  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ClipboardList, ListChecks, CalendarOff
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -36,6 +36,7 @@ const adminNavItems = [
   { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' },
   { href: '/admin/customers', icon: Building2, label: 'Kunder' },
   { href: '/admin/activities', icon: ListChecks, label: 'Aktiviteter' },
+  { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
   { href: '/admin/users', icon: Users, label: 'Användare' },
 ];
 
