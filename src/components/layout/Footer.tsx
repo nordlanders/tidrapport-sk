@@ -1,4 +1,4 @@
-import { Clock } from 'lucide-react';
+import { Zap } from 'lucide-react';
 
 export default function Footer() {
   return (
@@ -9,16 +9,17 @@ export default function Footer() {
             <div className="relative">
               <div className="absolute inset-0 bg-primary/20 blur-md rounded-full" />
               <div className="relative p-1.5 rounded-md bg-gradient-to-br from-primary via-primary/80 to-accent border border-primary/30 shadow-md shadow-primary/20">
-                <Clock className="h-3 w-3 text-primary-foreground" />
+                <Zap className="h-3 w-3 text-primary-foreground" />
               </div>
             </div>
             <span className="font-medium tracking-wide text-xs">
-              <span className="text-foreground">Tidrapport</span>
+              <span className="text-foreground">DigIT</span>
+              <span className="text-primary ml-1">Black Op's</span>
             </span>
           </div>
           <span className="hidden sm:inline text-muted-foreground/50">•</span>
           <span className="text-[10px] sm:text-xs">
-            Tidrapportering för team © {new Date().getFullYear()}
+            Designed and Engineered by DigIT Black Op's 2026
           </span>
         </div>
       </div>
