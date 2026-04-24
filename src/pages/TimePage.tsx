@@ -206,14 +206,20 @@ export default function TimePage() {
     }
     // Preserve insertion order: saved rows first (in entries order), then extra rows in the order they were added.
     // Blank/incomplete rows always go last so the user can fill them in.
+    // If the user has manually reordered rows, respect that order first.
+    const orderIndex = new Map<string, number>();
+    rowOrder.forEach((k, i) => orderIndex.set(k, i));
     return result.sort((a, b) => {
       const aHas = a.is_absence ? !!a.absence_reason_id : !!a.project_id;
       const bHas = b.is_absence ? !!b.absence_reason_id : !!b.project_id;
       if (!aHas && bHas) return 1;
       if (aHas && !bHas) return -1;
+      const ai = orderIndex.has(a.key) ? orderIndex.get(a.key)! : Number.MAX_SAFE_INTEGER;
+      const bi = orderIndex.has(b.key) ? orderIndex.get(b.key)! : Number.MAX_SAFE_INTEGER;
+      if (ai !== bi) return ai - bi;
       return 0;
     });
-  }, [entries, extraRows, projects, activities, absenceReasons]);
+  }, [entries, extraRows, projects, activities, absenceReasons, rowOrder]);
 
   const totals = useMemo(() => {
     const perDay: Record<string, number> = {};
