@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  Clock, Settings, Users, LogOut, Menu, X, BarChart3, Home,
+  Clock, Settings, Users, LogOut, Menu, X, BarChart3,
   ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ClipboardList, ListChecks, CalendarOff
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -18,8 +18,7 @@ import { cn } from '@/lib/utils';
 interface DashboardLayoutProps { children: ReactNode; }
 
 const mainNavItems = [
-  { href: '/', icon: Home, label: 'Hem' },
-  { href: '/time', icon: Clock, label: 'Tidregistrering' },
+  { href: '/', icon: Clock, label: 'Tidregistrering' },
   { href: '/my-reports', icon: ClipboardList, label: 'Mina rapporter' },
 ];
 
