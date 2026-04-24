@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Bookmark, Save
+  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Save
 } from 'lucide-react';
 import {
   format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
