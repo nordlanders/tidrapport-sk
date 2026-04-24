@@ -513,22 +513,37 @@ export default function TimePage() {
         const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
         const { data } = await supabase
           .from('time_entries')
-          .select('project_id, activity_id, time_type')
+          .select('project_id, activity_id, absence_reason_id, is_absence, time_type')
           .eq('user_id', user!.id)
           .gte('entry_date', prevStart).lte('entry_date', prevEnd);
         const seen = new Set<string>();
         const copied: ExtraRow[] = [];
         for (const e of (data ?? []) as any[]) {
           const tt = (e.time_type ?? 'normal') as TimeType;
-          const k = rowKey(e.project_id, e.activity_id, tt);
+          const isAbs = !!e.is_absence;
+          const k = rowKey(isAbs, e.project_id, e.activity_id, e.absence_reason_id, tt);
           if (seen.has(k)) continue;
           seen.add(k);
-          copied.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id, time_type: tt });
+          copied.push({
+            local_id: newLocalId(),
+            is_absence: isAbs,
+            project_id: e.project_id,
+            activity_id: e.activity_id,
+            absence_reason_id: e.absence_reason_id,
+            time_type: tt,
+          });
         }
         if (copied.length > 0) {
           setExtraRows(copied);
         } else {
-          setExtraRows([{ local_id: newLocalId(), project_id: null, activity_id: null, time_type: 'normal' }]);
+          setExtraRows([{
+            local_id: newLocalId(),
+            is_absence: false,
+            project_id: null,
+            activity_id: null,
+            absence_reason_id: null,
+            time_type: 'normal',
+          }]);
         }
       })();
     }
