@@ -799,8 +799,9 @@ export default function TimePage() {
                       const rowLocked = Object.values(row.cells).some(e => e?.status === 'approved');
                       const hasAnyEntries = Object.values(row.cells).some(e => !!e);
                       const editableRow = !hasAnyEntries && rowTotal === 0;
+                      const markedForRemoval = pendingRemovals.has(row.key);
                       return (
-                        <tr key={row.key} className="border-b hover:bg-muted/30">
+                        <tr key={row.key} className={cn('border-b hover:bg-muted/30', markedForRemoval && 'opacity-50 line-through bg-destructive/5')}>
                           <td className="p-2 align-middle font-medium">
                             {editableRow ? (
                               <Select
