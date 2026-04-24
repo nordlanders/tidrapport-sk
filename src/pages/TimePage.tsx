@@ -851,7 +851,7 @@ export default function TimePage() {
                               key={d.toISOString()}
                               className={cn(
                                 'p-2 text-center mono',
-                                wknd && 'bg-accent/30',
+                                wknd && 'bg-muted',
                                 dt > 16 && 'text-destructive',
                               )}
                             >
