@@ -791,16 +791,19 @@ export default function TimePage() {
                                 </Select>
                               ) : (
                                 <Select
-                                  value={row.activity_id ?? 'none'}
-                                  onValueChange={(v) => changeRowActivity(row, v === 'none' ? null : v)}
+                                  value={row.activity_id ?? undefined}
+                                  onValueChange={(v) => changeRowActivity(row, v)}
                                   disabled={!row.project_id}
                                 >
                                   <SelectTrigger className="h-9">
                                     <SelectValue placeholder="Välj aktivitet" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="none">— Ingen —</SelectItem>
-                                    {activities.map(a => (
+                                    {activities.length === 0 ? (
+                                      <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                                        Inga aktiviteter. Be admin lägga till.
+                                      </div>
+                                    ) : activities.map(a => (
                                       <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
                                     ))}
                                   </SelectContent>
