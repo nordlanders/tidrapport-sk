@@ -65,13 +65,10 @@ export default function TimePage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [extraRows, setExtraRows] = useState<{ project_id: string; activity_id: string | null }[]>([]);
+  const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
-  const [newProjectId, setNewProjectId] = useState('');
-  const [newActivityId, setNewActivityId] = useState<string>('none');
 
   useEffect(() => { if (user) load(); }, [user, weekStart]);
 
