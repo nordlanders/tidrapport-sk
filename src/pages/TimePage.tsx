@@ -785,13 +785,18 @@ export default function TimePage() {
                             const cell = row.cells[date];
                             const rowReady = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
                             const locked = cell?.status === 'approved' || !rowReady;
+                            const pendKey = `${row.key}::${date}`;
                             return (
                               <td key={date} className="p-1 align-middle">
                                 <CellInput
                                   value={cell ? Number(cell.hours) : 0}
                                   status={cell?.status}
                                   disabled={locked}
-                                  onCommit={(v) => setCellValue(row, date, v)}
+                                  onLive={(n) => setPending(p => ({ ...p, [pendKey]: n }))}
+                                  onCommit={(v) => {
+                                    setPending(p => { const c = { ...p }; delete c[pendKey]; return c; });
+                                    setCellValue(row, date, v);
+                                  }}
                                 />
                               </td>
                             );
