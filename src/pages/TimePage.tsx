@@ -804,7 +804,7 @@ export default function TimePage() {
                             const locked = cell?.status === 'approved' || !rowReady;
                             const pendKey = `${row.key}::${date}`;
                             return (
-                              <td key={date} className="p-1 align-middle">
+                              <td key={date} className={cn('p-1 align-middle', isWeekend(d) && 'bg-accent/20')}>
                                 <CellInput
                                   value={cell ? Number(cell.hours) : 0}
                                   status={cell?.status}
