@@ -226,6 +226,7 @@ export default function TimePage() {
     let week = 0;
     for (const d of days) perDay[fmt(d)] = 0;
     for (const r of rows) {
+      if (pendingRemovals.has(r.key)) continue;
       for (const d of days) {
         const date = fmt(d);
         const pendKey = `${r.key}::${date}`;
@@ -236,7 +237,7 @@ export default function TimePage() {
       }
     }
     return { perDay, week };
-  }, [rows, days, pending]);
+  }, [rows, days, pending, pendingRemovals]);
 
   function projectLabel(pid: string | null) {
     if (!pid) return '—';
