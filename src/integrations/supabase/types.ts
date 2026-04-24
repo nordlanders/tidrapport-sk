@@ -20,6 +20,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          is_absence: boolean
           name: string
           updated_at: string
         }
@@ -28,6 +29,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_absence?: boolean
           name: string
           updated_at?: string
         }
@@ -36,6 +38,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_absence?: boolean
           name?: string
           updated_at?: string
         }
@@ -131,6 +134,7 @@ export type Database = {
           customer_id: string | null
           description: string | null
           id: string
+          is_absence: boolean
           is_public: boolean
           name: string
           updated_at: string
@@ -141,6 +145,7 @@ export type Database = {
           customer_id?: string | null
           description?: string | null
           id?: string
+          is_absence?: boolean
           is_public?: boolean
           name: string
           updated_at?: string
@@ -151,6 +156,7 @@ export type Database = {
           customer_id?: string | null
           description?: string | null
           id?: string
+          is_absence?: boolean
           is_public?: boolean
           name?: string
           updated_at?: string

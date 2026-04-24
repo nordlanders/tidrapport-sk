@@ -27,8 +27,8 @@ import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
 import { cn } from '@/lib/utils';
 
-interface Project { id: string; name: string; customer: { name: string } | null; }
-interface Activity { id: string; name: string; }
+interface Project { id: string; name: string; is_absence: boolean; customer: { name: string } | null; }
+interface Activity { id: string; name: string; is_absence: boolean; }
 interface Entry {
   id: string; entry_date: string; hours: number;
   status: string; project_id: string; activity_id: string | null;
@@ -83,8 +83,8 @@ export default function TimePage() {
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
-      supabase.from('activities').select('id, name').eq('active', true).order('name'),
+      supabase.from('projects').select('id, name, is_absence, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('activities').select('id, name, is_absence').eq('active', true).order('name'),
       supabase.from('time_entries')
         .select('id, entry_date, hours, status, project_id, activity_id')
         .eq('user_id', user!.id)
@@ -293,7 +293,14 @@ export default function TimePage() {
   }
 
   function changeRowProject(row: Row, projectId: string) {
-    changeRowKey(row, projectId, row.activity_id);
+    const newProj = projects.find(p => p.id === projectId);
+    const currentActivity = activities.find(a => a.id === row.activity_id);
+    let nextActivityId = row.activity_id;
+    // Reset activity if it no longer matches the project's absence/non-absence type
+    if (currentActivity && newProj && currentActivity.is_absence !== newProj.is_absence) {
+      nextActivityId = null;
+    }
+    changeRowKey(row, projectId, nextActivityId);
   }
 
   function changeRowActivity(row: Row, activityId: string | null) {
@@ -513,22 +520,30 @@ export default function TimePage() {
                             ) : projectLabel(row.project_id!)}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
-                            {editableRow ? (
-                              <Select
-                                value={row.activity_id ?? 'none'}
-                                onValueChange={(v) => changeRowActivity(row, v === 'none' ? null : v)}
-                              >
-                                <SelectTrigger className="h-9">
-                                  <SelectValue placeholder="Välj aktivitet" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="none">— Ingen —</SelectItem>
-                                  {activities.map(a => (
-                                    <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            ) : activityLabel(row.activity_id)}
+                            {editableRow ? (() => {
+                              const selectedProject = projects.find(p => p.id === row.project_id);
+                              const isAbsenceProject = !!selectedProject?.is_absence;
+                              const filteredActivities = isAbsenceProject
+                                ? activities.filter(a => a.is_absence)
+                                : activities.filter(a => !a.is_absence);
+                              return (
+                                <Select
+                                  value={row.activity_id ?? 'none'}
+                                  onValueChange={(v) => changeRowActivity(row, v === 'none' ? null : v)}
+                                  disabled={!row.project_id}
+                                >
+                                  <SelectTrigger className="h-9">
+                                    <SelectValue placeholder={isAbsenceProject ? 'Välj orsak' : 'Välj aktivitet'} />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {!isAbsenceProject && <SelectItem value="none">— Ingen —</SelectItem>}
+                                    {filteredActivities.map(a => (
+                                      <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              );
+                            })() : activityLabel(row.activity_id)}
                           </td>
                           {days.map(d => {
                             const date = fmt(d);

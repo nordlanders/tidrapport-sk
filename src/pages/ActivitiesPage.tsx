@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Pencil, Trash2, ListChecks } from 'lucide-react';
 
 interface Activity {
-  id: string; name: string; description: string | null; active: boolean;
+  id: string; name: string; description: string | null; active: boolean; is_absence: boolean;
 }
 
 export default function ActivitiesPage() {
@@ -27,6 +27,7 @@ export default function ActivitiesPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [active, setActive] = useState(true);
+  const [isAbsence, setIsAbsence] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { load(); }, []);
@@ -41,12 +42,12 @@ export default function ActivitiesPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setActive(true);
+    setName(''); setDescription(''); setActive(true); setIsAbsence(false);
     setOpen(true);
   }
   function openEdit(a: Activity) {
     setEditing(a);
-    setName(a.name); setDescription(a.description ?? ''); setActive(a.active);
+    setName(a.name); setDescription(a.description ?? ''); setActive(a.active); setIsAbsence(a.is_absence);
     setOpen(true);
   }
 
@@ -54,7 +55,7 @@ export default function ActivitiesPage() {
     if (!name.trim()) { toast({ title: 'Namn krävs', variant: 'destructive' }); return; }
     setSaving(true);
     try {
-      const payload = { name: name.trim(), description: description.trim() || null, active };
+      const payload = { name: name.trim(), description: description.trim() || null, active, is_absence: isAbsence };
       if (editing) {
         const { error } = await supabase.from('activities').update(payload).eq('id', editing.id);
         if (error) throw error;
@@ -112,6 +113,15 @@ export default function ActivitiesPage() {
                   <Label htmlFor="act-active">Aktiv</Label>
                   <Switch id="act-active" checked={active} onCheckedChange={setActive} />
                 </div>
+                <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="act-absence">Används för frånvaro</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Markera om aktiviteten är en frånvaroorsak (t.ex. Semester, VAB, Sjukdom).
+                    </p>
+                  </div>
+                  <Switch id="act-absence" checked={isAbsence} onCheckedChange={setIsAbsence} />
+                </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setOpen(false)}>Avbryt</Button>
@@ -150,7 +160,14 @@ export default function ActivitiesPage() {
                 <TableBody>
                   {items.map(a => (
                     <TableRow key={a.id}>
-                      <TableCell className="font-medium">{a.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <span className="inline-flex items-center gap-2">
+                          {a.name}
+                          {a.is_absence && (
+                            <span className="text-xs px-2 py-0.5 rounded-full border border-warning/40 text-warning">Frånvaro</span>
+                          )}
+                        </span>
+                      </TableCell>
                       <TableCell className="text-muted-foreground">{a.description ?? '—'}</TableCell>
                       <TableCell>
                         <span className={a.active ? 'text-success font-medium' : 'text-muted-foreground'}>
