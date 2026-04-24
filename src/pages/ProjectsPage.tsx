@@ -236,6 +236,7 @@ export default function ProjectsPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold">{p.name}</h3>
                         {!p.active && <Badge variant="secondary">Inaktiv</Badge>}
+                        {p.is_absence && <Badge variant="outline" className="border-warning/40 text-warning">Frånvaro</Badge>}
                         {p.is_public && <Badge>Öppet för alla</Badge>}
                         {p.customer && <Badge variant="outline">{p.customer.name}</Badge>}
                       </div>
