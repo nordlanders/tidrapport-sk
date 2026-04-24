@@ -114,8 +114,35 @@ export default function ProjectsPage() {
   async function remove(p: Project) {
     if (!confirm(`Ta bort projektet "${p.name}"?`)) return;
     const { error } = await supabase.from('projects').delete().eq('id', p.id);
-    if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
-    else { toast({ title: 'Borttaget' }); load(); }
+    if (!error) {
+      toast({ title: 'Borttaget' });
+      load();
+      return;
+    }
+    // Foreign key violation – projektet har kopplade tidrapporter
+    const isFkError =
+      (error as any).code === '23503' ||
+      /foreign key/i.test(error.message) ||
+      /time_entries/i.test(error.message);
+    if (isFkError) {
+      const inactivate = confirm(
+        `Projektet "${p.name}" kan inte tas bort eftersom det finns tidrapporter kopplade till det.\n\nVill du istället inaktivera projektet så att det inte längre går att rapportera tid på?`
+      );
+      if (inactivate) {
+        const { error: updErr } = await supabase
+          .from('projects')
+          .update({ active: false })
+          .eq('id', p.id);
+        if (updErr) {
+          toast({ title: 'Fel', description: updErr.message, variant: 'destructive' });
+        } else {
+          toast({ title: 'Projektet inaktiverat' });
+          load();
+        }
+      }
+      return;
+    }
+    toast({ title: 'Fel', description: error.message, variant: 'destructive' });
   }
 
   return (
