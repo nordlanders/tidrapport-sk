@@ -228,6 +228,7 @@ export default function TimePage() {
           activity_id: row.activity_id,
           entry_date: date,
           hours: num,
+          time_type: row.time_type,
         });
         if (error) throw error;
       }
