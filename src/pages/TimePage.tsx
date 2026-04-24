@@ -366,50 +366,9 @@ export default function TimePage() {
               <Button variant="outline" onClick={copyFromPreviousWeek} className="gap-2">
                 <Copy className="h-4 w-4" /> Kopiera förra veckan
               </Button>
-              <Dialog open={addOpen} onOpenChange={setAddOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" className="gap-2">
-                    <Plus className="h-4 w-4" /> Lägg till rad
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[480px]">
-                  <DialogHeader>
-                    <DialogTitle>Lägg till rad</DialogTitle>
-                    <DialogDescription>Välj projekt och aktivitet för raden.</DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4 py-2">
-                    <div className="space-y-2">
-                      <Label>Projekt</Label>
-                      <Select value={newProjectId} onValueChange={setNewProjectId}>
-                        <SelectTrigger><SelectValue placeholder="Välj projekt" /></SelectTrigger>
-                        <SelectContent>
-                          {projects.map(p => (
-                            <SelectItem key={p.id} value={p.id}>
-                              {p.name}{p.customer ? ` — ${p.customer.name}` : ''}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Aktivitet</Label>
-                      <Select value={newActivityId} onValueChange={setNewActivityId}>
-                        <SelectTrigger><SelectValue placeholder="Välj aktivitet" /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">— Ingen —</SelectItem>
-                          {activities.map(a => (
-                            <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => setAddOpen(false)}>Avbryt</Button>
-                    <Button onClick={addRow}>Lägg till</Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+              <Button variant="outline" onClick={addBlankRow} className="gap-2">
+                <Plus className="h-4 w-4" /> Lägg till rad
+              </Button>
               <Button onClick={submitWeek} className="gap-2">
                 <Send className="h-4 w-4" /> Skicka in vecka
               </Button>
