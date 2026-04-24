@@ -809,7 +809,7 @@ export default function TimePage() {
                             const locked = cell?.status === 'approved' || !rowReady;
                             const pendKey = `${row.key}::${date}`;
                             return (
-                              <td key={date} className={cn('p-1 align-middle', isWeekend(d) && 'bg-muted/60')}>
+                              <td key={date} className={cn('p-1 align-middle', isNonWorkingDay(d) && 'bg-muted/60')}>
                                 <CellInput
                                   value={cell ? Number(cell.hours) : 0}
                                   status={cell?.status}
@@ -853,7 +853,7 @@ export default function TimePage() {
                         <td className="p-2" colSpan={3}>Dagstotal</td>
                         {days.map(d => {
                           const dt = totals.perDay[fmt(d)] ?? 0;
-                          const wknd = isWeekend(d);
+                          const wknd = isNonWorkingDay(d);
                           return (
                             <td
                               key={d.toISOString()}
