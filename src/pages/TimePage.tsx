@@ -470,6 +470,22 @@ export default function TimePage() {
   }
 
   async function submitWeek() {
+    // Flush any pending edit in the currently focused input (saves on blur)
+    const active = document.activeElement as HTMLElement | null;
+    if (active && 'blur' in active) active.blur();
+    // Wait for any in-flight saves to finish (max ~5s)
+    for (let i = 0; i < 50; i++) {
+      if (!saving && Object.keys(pending).length === 0) break;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    if (saving || Object.keys(pending).length > 0) {
+      toast({
+        title: 'Osparade ändringar',
+        description: 'Vänta tills alla ändringar är sparade innan du skickar in veckan.',
+        variant: 'destructive',
+      });
+      return;
+    }
     const draftIds = entries.filter(e => e.status === 'draft').map(e => e.id);
     if (draftIds.length === 0) {
       toast({ title: 'Inget att skicka', description: 'Inga utkast denna vecka.' });
