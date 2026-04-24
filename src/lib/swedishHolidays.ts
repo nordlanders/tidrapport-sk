@@ -59,8 +59,11 @@ function buildYear(year: number): Map<string, string> {
     [new Date(year, 5, 6), 'Sveriges nationaldag'],
     [midsummerDay(year), 'Midsommardagen'],
     [allSaintsDay(year), 'Alla helgons dag'],
+    [addDays(midsummerDay(year), -1), 'Midsommarafton'],
+    [new Date(year, 11, 24), 'Julafton'],
     [new Date(year, 11, 25), 'Juldagen'],
     [new Date(year, 11, 26), 'Annandag jul'],
+    [new Date(year, 11, 31), 'Nyårsafton'],
   ];
   const map = new Map<string, string>();
   for (const [d, name] of items) {
