@@ -35,19 +35,23 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; is_absence: boolean; customer: { name: string } | null; }
-interface Activity { id: string; name: string; is_absence: boolean; }
+interface Project { id: string; name: string; customer: { name: string } | null; }
+interface Activity { id: string; name: string; }
+interface AbsenceReason { id: string; name: string; }
 interface Entry {
   id: string; entry_date: string; hours: number;
-  status: string; project_id: string; activity_id: string | null;
+  status: string; project_id: string | null; activity_id: string | null;
+  absence_reason_id: string | null; is_absence: boolean;
   time_type: TimeType;
 }
 
 interface Row {
   key: string;                      // unique row key
   local_id?: string;                // present for unsaved/blank rows
+  is_absence: boolean;
   project_id: string | null;
   activity_id: string | null;
+  absence_reason_id: string | null;
   time_type: TimeType;
   // map of date 'yyyy-MM-dd' -> entry
   cells: Record<string, Entry | undefined>;
@@ -55,14 +59,25 @@ interface Row {
 
 interface ExtraRow {
   local_id: string;
+  is_absence: boolean;
   project_id: string | null;
   activity_id: string | null;
+  absence_reason_id: string | null;
   time_type: TimeType;
 }
 
+const ABSENCE_PROJECT_VALUE = '__absence__';
+
 const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 
-function rowKey(projectId: string | null, activityId: string | null, timeType: TimeType = 'normal') {
+function rowKey(
+  isAbsence: boolean,
+  projectId: string | null,
+  activityId: string | null,
+  absenceReasonId: string | null,
+  timeType: TimeType = 'normal',
+) {
+  if (isAbsence) return `abs::${absenceReasonId ?? 'none'}`;
   return `${projectId ?? '∅'}::${activityId ?? 'none'}::${timeType}`;
 }
 
@@ -75,6 +90,7 @@ export default function TimePage() {
   const { toast } = useToast();
   const [projects, setProjects] = useState<Project[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
@@ -91,33 +107,46 @@ export default function TimePage() {
     const [
       { data: projData },
       { data: actData },
+      { data: absData },
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('projects').select('id, name, is_absence, customer:customers(name)').eq('active', true).order('name'),
-      supabase.from('activities').select('id, name, is_absence').eq('active', true).order('name'),
+      supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('activities').select('id, name').eq('active', true).order('name'),
+      supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
       supabase.from('time_entries')
-        .select('id, entry_date, hours, status, project_id, activity_id, time_type')
+        .select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type')
         .eq('user_id', user!.id)
         .gte('entry_date', ws).lte('entry_date', we),
       supabase.from('timesheet_templates')
-        .select('project_id, activity_id, time_type')
+        .select('project_id, activity_id, absence_reason_id, is_absence, time_type')
         .eq('user_id', user!.id),
     ]);
     setProjects((projData ?? []) as any);
     setActivities((actData ?? []) as any);
+    setAbsenceReasons((absData ?? []) as any);
     setEntries((entryData ?? []) as any);
 
     // Seed extra rows from saved templates (skip combos already in entries)
-    const entryKeys = new Set((entryData ?? []).map((e: any) => rowKey(e.project_id, e.activity_id, e.time_type ?? 'normal')));
+    const entryKeys = new Set((entryData ?? []).map((e: any) =>
+      rowKey(!!e.is_absence, e.project_id, e.activity_id, e.absence_reason_id, e.time_type ?? 'normal')
+    ));
     const seeded: ExtraRow[] = [];
     const seen = new Set<string>();
     for (const t of (tplData ?? []) as any[]) {
       const tt = (t.time_type ?? 'normal') as TimeType;
-      const k = rowKey(t.project_id, t.activity_id, tt);
+      const isAbs = !!t.is_absence;
+      const k = rowKey(isAbs, t.project_id, t.activity_id, t.absence_reason_id, tt);
       if (entryKeys.has(k) || seen.has(k)) continue;
       seen.add(k);
-      seeded.push({ local_id: newLocalId(), project_id: t.project_id, activity_id: t.activity_id, time_type: tt });
+      seeded.push({
+        local_id: newLocalId(),
+        is_absence: isAbs,
+        project_id: t.project_id,
+        activity_id: t.activity_id,
+        absence_reason_id: t.absence_reason_id,
+        time_type: tt,
+      });
     }
     setExtraRows(seeded);
     setLoading(false);
@@ -130,12 +159,21 @@ export default function TimePage() {
 
   const rows = useMemo<Row[]>(() => {
     const map = new Map<string, Row>();
-    // Entries are keyed by project::activity::time_type (saved data)
+    // Entries are keyed by their unique combination (saved data)
     for (const e of entries) {
       const tt = (e.time_type ?? 'normal') as TimeType;
-      const key = rowKey(e.project_id, e.activity_id, tt);
+      const isAbs = !!e.is_absence;
+      const key = rowKey(isAbs, e.project_id, e.activity_id, e.absence_reason_id, tt);
       if (!map.has(key)) {
-        map.set(key, { key, project_id: e.project_id, activity_id: e.activity_id, time_type: tt, cells: {} });
+        map.set(key, {
+          key,
+          is_absence: isAbs,
+          project_id: e.project_id,
+          activity_id: e.activity_id,
+          absence_reason_id: e.absence_reason_id,
+          time_type: tt,
+          cells: {},
+        });
       }
       map.get(key)!.cells[e.entry_date] = e;
     }
@@ -143,20 +181,32 @@ export default function TimePage() {
     // Extra rows (incl. blank drafts) are keyed by their local_id so dropdowns are stable
     for (const r of extraRows) {
       // Skip if this combination is already represented by saved entries
-      if (r.project_id && map.has(rowKey(r.project_id, r.activity_id, r.time_type))) continue;
+      const fullKey = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type);
+      if ((r.project_id || r.absence_reason_id) && map.has(fullKey)) continue;
       result.push({
         key: r.local_id,
         local_id: r.local_id,
+        is_absence: r.is_absence,
         project_id: r.project_id,
         activity_id: r.activity_id,
+        absence_reason_id: r.absence_reason_id,
         time_type: r.time_type,
         cells: {},
       });
     }
     return result.sort((a, b) => {
       // Blank rows go last
-      if (!a.project_id && b.project_id) return 1;
-      if (a.project_id && !b.project_id) return -1;
+      const aHas = a.is_absence ? !!a.absence_reason_id : !!a.project_id;
+      const bHas = b.is_absence ? !!b.absence_reason_id : !!b.project_id;
+      if (!aHas && bHas) return 1;
+      if (aHas && !bHas) return -1;
+      // Absence rows sort after regular projects
+      if (a.is_absence !== b.is_absence) return a.is_absence ? 1 : -1;
+      if (a.is_absence) {
+        const an = absenceReasons.find(x => x.id === a.absence_reason_id)?.name ?? '';
+        const bn = absenceReasons.find(x => x.id === b.absence_reason_id)?.name ?? '';
+        return an.localeCompare(bn);
+      }
       const pa = projects.find(p => p.id === a.project_id)?.name ?? '';
       const pb = projects.find(p => p.id === b.project_id)?.name ?? '';
       if (pa !== pb) return pa.localeCompare(pb);
@@ -164,7 +214,7 @@ export default function TimePage() {
       const ab = activities.find(x => x.id === b.activity_id)?.name ?? '';
       return aa.localeCompare(ab);
     });
-  }, [entries, extraRows, projects, activities]);
+  }, [entries, extraRows, projects, activities, absenceReasons]);
 
   const totals = useMemo(() => {
     const perDay: Record<string, number> = {};
@@ -177,7 +227,8 @@ export default function TimePage() {
     return { perDay, week };
   }, [entries, days]);
 
-  function projectLabel(pid: string) {
+  function projectLabel(pid: string | null) {
+    if (!pid) return '—';
     const p = projects.find(x => x.id === pid);
     if (!p) return '—';
     return p.customer ? `${p.name} · ${p.customer.name}` : p.name;
@@ -186,6 +237,11 @@ export default function TimePage() {
   function activityLabel(aid: string | null) {
     if (!aid) return '—';
     return activities.find(x => x.id === aid)?.name ?? '—';
+  }
+
+  function absenceReasonLabel(rid: string | null) {
+    if (!rid) return '—';
+    return absenceReasons.find(x => x.id === rid)?.name ?? '—';
   }
 
   async function setCellValue(row: Row, date: string, raw: string) {
@@ -218,19 +274,39 @@ export default function TimePage() {
         const { error } = await supabase.from('time_entries').update({ hours: num }).eq('id', existing.id);
         if (error) throw error;
       } else {
-        if (!row.project_id) {
-          toast({ title: 'Välj projekt först', variant: 'destructive' });
-          return;
+        if (row.is_absence) {
+          if (!row.absence_reason_id) {
+            toast({ title: 'Välj frånvaroorsak först', variant: 'destructive' });
+            return;
+          }
+          const { error } = await supabase.from('time_entries').insert({
+            user_id: user!.id,
+            project_id: null,
+            activity_id: null,
+            absence_reason_id: row.absence_reason_id,
+            is_absence: true,
+            entry_date: date,
+            hours: num,
+            time_type: 'normal',
+          });
+          if (error) throw error;
+        } else {
+          if (!row.project_id) {
+            toast({ title: 'Välj projekt först', variant: 'destructive' });
+            return;
+          }
+          const { error } = await supabase.from('time_entries').insert({
+            user_id: user!.id,
+            project_id: row.project_id,
+            activity_id: row.activity_id,
+            absence_reason_id: null,
+            is_absence: false,
+            entry_date: date,
+            hours: num,
+            time_type: row.time_type,
+          });
+          if (error) throw error;
         }
-        const { error } = await supabase.from('time_entries').insert({
-          user_id: user!.id,
-          project_id: row.project_id,
-          activity_id: row.activity_id,
-          entry_date: date,
-          hours: num,
-          time_type: row.time_type,
-        });
-        if (error) throw error;
       }
       await load();
     } catch (e: any) {
@@ -260,7 +336,7 @@ export default function TimePage() {
     const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
     const { data, error } = await supabase
       .from('time_entries')
-      .select('project_id, activity_id, time_type')
+      .select('project_id, activity_id, absence_reason_id, is_absence, time_type')
       .eq('user_id', user!.id)
       .gte('entry_date', prevStart).lte('entry_date', prevEnd);
     if (error) {
@@ -271,13 +347,21 @@ export default function TimePage() {
     const newOnes: ExtraRow[] = [];
     for (const e of (data ?? []) as any[]) {
       const tt = (e.time_type ?? 'normal') as TimeType;
-      const k = rowKey(e.project_id, e.activity_id, tt);
+      const isAbs = !!e.is_absence;
+      const k = rowKey(isAbs, e.project_id, e.activity_id, e.absence_reason_id, tt);
       if (seen.has(k)) continue;
       seen.add(k);
       // skip rows already present this week
-      if (entries.some(x => rowKey(x.project_id, x.activity_id, (x.time_type ?? 'normal') as TimeType) === k)) continue;
-      if (extraRows.some(x => x.project_id && rowKey(x.project_id, x.activity_id, x.time_type) === k)) continue;
-      newOnes.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id, time_type: tt });
+      if (entries.some(x => rowKey(!!x.is_absence, x.project_id, x.activity_id, x.absence_reason_id, (x.time_type ?? 'normal') as TimeType) === k)) continue;
+      if (extraRows.some(x => rowKey(x.is_absence, x.project_id, x.activity_id, x.absence_reason_id, x.time_type) === k)) continue;
+      newOnes.push({
+        local_id: newLocalId(),
+        is_absence: isAbs,
+        project_id: e.project_id,
+        activity_id: e.activity_id,
+        absence_reason_id: e.absence_reason_id,
+        time_type: tt,
+      });
     }
     if (newOnes.length === 0) {
       toast({ title: 'Inga nya rader', description: 'Förra veckans rader finns redan.' });
@@ -288,45 +372,76 @@ export default function TimePage() {
   }
 
   function addBlankRow() {
-    setExtraRows(prev => [...prev, { local_id: newLocalId(), project_id: null, activity_id: null, time_type: 'normal' }]);
+    setExtraRows(prev => [...prev, {
+      local_id: newLocalId(),
+      is_absence: false,
+      project_id: null,
+      activity_id: null,
+      absence_reason_id: null,
+      time_type: 'normal',
+    }]);
   }
 
-  function changeRowKey(row: Row, projectId: string | null, activityId: string | null, timeType: TimeType) {
-    // Validate dup only when both selected and another row already has the same combo
-    if (projectId) {
-      const newKey = rowKey(projectId, activityId, timeType);
-      const dup = rows.some(r => r.key !== row.key && r.project_id && rowKey(r.project_id, r.activity_id, r.time_type) === newKey);
+  function updateRow(row: Row, patch: Partial<ExtraRow>) {
+    const next: ExtraRow = {
+      local_id: row.local_id ?? newLocalId(),
+      is_absence: row.is_absence,
+      project_id: row.project_id,
+      activity_id: row.activity_id,
+      absence_reason_id: row.absence_reason_id,
+      time_type: row.time_type,
+      ...patch,
+    };
+    // Validate dup only when fully selected
+    const fullySelected = next.is_absence ? !!next.absence_reason_id : !!next.project_id;
+    if (fullySelected) {
+      const newKey = rowKey(next.is_absence, next.project_id, next.activity_id, next.absence_reason_id, next.time_type);
+      const dup = rows.some(r =>
+        r.key !== row.key &&
+        (r.is_absence ? !!r.absence_reason_id : !!r.project_id) &&
+        rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type) === newKey
+      );
       if (dup) {
         toast({ title: 'Raden finns redan', description: 'Den kombinationen är redan tillagd för veckan.', variant: 'destructive' });
         return;
       }
     }
     setExtraRows(prev => {
-      const localId = row.local_id ?? newLocalId();
-      const filtered = prev.filter(r => r.local_id !== localId);
-      return [...filtered, { local_id: localId, project_id: projectId, activity_id: activityId, time_type: timeType }];
+      const filtered = prev.filter(r => r.local_id !== next.local_id);
+      return [...filtered, next];
     });
   }
 
-  function changeRowProject(row: Row, projectId: string) {
-    const newProj = projects.find(p => p.id === projectId);
-    const currentActivity = activities.find(a => a.id === row.activity_id);
-    let nextActivityId = row.activity_id;
-    // Reset activity if it no longer matches the project's absence/non-absence type
-    if (currentActivity && newProj && currentActivity.is_absence !== newProj.is_absence) {
-      nextActivityId = null;
+  function changeRowProject(row: Row, value: string) {
+    if (value === ABSENCE_PROJECT_VALUE) {
+      // Switch to absence row
+      updateRow(row, {
+        is_absence: true,
+        project_id: null,
+        activity_id: null,
+        absence_reason_id: null,
+        time_type: 'normal',
+      });
+      return;
     }
-    // Absence projects always use normal time type
-    const nextTimeType: TimeType = newProj?.is_absence ? 'normal' : row.time_type;
-    changeRowKey(row, projectId, nextActivityId, nextTimeType);
+    updateRow(row, {
+      is_absence: false,
+      project_id: value,
+      activity_id: row.is_absence ? null : row.activity_id,
+      absence_reason_id: null,
+    });
   }
 
   function changeRowActivity(row: Row, activityId: string | null) {
-    changeRowKey(row, row.project_id, activityId, row.time_type);
+    updateRow(row, { activity_id: activityId });
+  }
+
+  function changeRowAbsenceReason(row: Row, reasonId: string) {
+    updateRow(row, { absence_reason_id: reasonId });
   }
 
   function changeRowTimeType(row: Row, timeType: TimeType) {
-    changeRowKey(row, row.project_id, row.activity_id, timeType);
+    updateRow(row, { time_type: timeType });
   }
 
   async function submitWeek() {
@@ -344,18 +459,33 @@ export default function TimePage() {
   }
 
   async function saveAsTemplate() {
-    // Save all rows that have a project selected as user templates
+    // Save all rows that are fully selected as user templates
     const seen = new Set<string>();
-    const payload: { user_id: string; project_id: string; activity_id: string | null; time_type: TimeType }[] = [];
+    const payload: {
+      user_id: string;
+      project_id: string | null;
+      activity_id: string | null;
+      absence_reason_id: string | null;
+      is_absence: boolean;
+      time_type: TimeType;
+    }[] = [];
     for (const r of rows) {
-      if (!r.project_id) continue;
-      const k = rowKey(r.project_id, r.activity_id, r.time_type);
+      const fullySelected = r.is_absence ? !!r.absence_reason_id : !!r.project_id;
+      if (!fullySelected) continue;
+      const k = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type);
       if (seen.has(k)) continue;
       seen.add(k);
-      payload.push({ user_id: user!.id, project_id: r.project_id, activity_id: r.activity_id, time_type: r.time_type });
+      payload.push({
+        user_id: user!.id,
+        project_id: r.project_id,
+        activity_id: r.activity_id,
+        absence_reason_id: r.absence_reason_id,
+        is_absence: r.is_absence,
+        time_type: r.time_type,
+      });
     }
     if (payload.length === 0) {
-      toast({ title: 'Inget att spara', description: 'Välj minst ett projekt på en rad.' });
+      toast({ title: 'Inget att spara', description: 'Välj minst ett projekt eller frånvaroorsak på en rad.' });
       return;
     }
     const { error } = await supabase
@@ -383,22 +513,37 @@ export default function TimePage() {
         const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
         const { data } = await supabase
           .from('time_entries')
-          .select('project_id, activity_id, time_type')
+          .select('project_id, activity_id, absence_reason_id, is_absence, time_type')
           .eq('user_id', user!.id)
           .gte('entry_date', prevStart).lte('entry_date', prevEnd);
         const seen = new Set<string>();
         const copied: ExtraRow[] = [];
         for (const e of (data ?? []) as any[]) {
           const tt = (e.time_type ?? 'normal') as TimeType;
-          const k = rowKey(e.project_id, e.activity_id, tt);
+          const isAbs = !!e.is_absence;
+          const k = rowKey(isAbs, e.project_id, e.activity_id, e.absence_reason_id, tt);
           if (seen.has(k)) continue;
           seen.add(k);
-          copied.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id, time_type: tt });
+          copied.push({
+            local_id: newLocalId(),
+            is_absence: isAbs,
+            project_id: e.project_id,
+            activity_id: e.activity_id,
+            absence_reason_id: e.absence_reason_id,
+            time_type: tt,
+          });
         }
         if (copied.length > 0) {
           setExtraRows(copied);
         } else {
-          setExtraRows([{ local_id: newLocalId(), project_id: null, activity_id: null, time_type: 'normal' }]);
+          setExtraRows([{
+            local_id: newLocalId(),
+            is_absence: false,
+            project_id: null,
+            activity_id: null,
+            absence_reason_id: null,
+            time_type: 'normal',
+          }]);
         }
       })();
     }
@@ -527,13 +672,19 @@ export default function TimePage() {
                           <td className="p-2 align-middle font-medium">
                             {editableRow ? (
                               <Select
-                                value={row.project_id ?? undefined}
+                                value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
                                 onValueChange={(v) => changeRowProject(row, v)}
                               >
                                 <SelectTrigger className="h-9">
                                   <SelectValue placeholder="Välj projekt" />
                                 </SelectTrigger>
                                 <SelectContent>
+                                  <SelectItem value={ABSENCE_PROJECT_VALUE}>
+                                    <span className="inline-flex items-center gap-2">
+                                      Frånvaro
+                                      <span className="text-xs px-1.5 py-0.5 rounded border border-warning/40 text-warning">special</span>
+                                    </span>
+                                  </SelectItem>
                                   {projects.map(p => (
                                     <SelectItem key={p.id} value={p.id}>
                                       {p.name}{p.customer ? ` — ${p.customer.name}` : ''}
@@ -541,40 +692,58 @@ export default function TimePage() {
                                   ))}
                                 </SelectContent>
                               </Select>
-                            ) : projectLabel(row.project_id!)}
+                            ) : row.is_absence ? (
+                              <span className="inline-flex items-center gap-2">
+                                Frånvaro
+                                <span className="text-xs px-1.5 py-0.5 rounded border border-warning/40 text-warning">special</span>
+                              </span>
+                            ) : projectLabel(row.project_id)}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
-                            {editableRow ? (() => {
-                              const selectedProject = projects.find(p => p.id === row.project_id);
-                              const isAbsenceProject = !!selectedProject?.is_absence;
-                              const filteredActivities = isAbsenceProject
-                                ? activities.filter(a => a.is_absence)
-                                : activities.filter(a => !a.is_absence);
-                              return (
+                            {editableRow ? (
+                              row.is_absence ? (
+                                <Select
+                                  value={row.absence_reason_id ?? undefined}
+                                  onValueChange={(v) => changeRowAbsenceReason(row, v)}
+                                >
+                                  <SelectTrigger className="h-9">
+                                    <SelectValue placeholder="Välj orsak" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {absenceReasons.length === 0 ? (
+                                      <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                                        Inga frånvaroorsaker. Be admin lägga till.
+                                      </div>
+                                    ) : absenceReasons.map(r => (
+                                      <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : (
                                 <Select
                                   value={row.activity_id ?? 'none'}
                                   onValueChange={(v) => changeRowActivity(row, v === 'none' ? null : v)}
                                   disabled={!row.project_id}
                                 >
                                   <SelectTrigger className="h-9">
-                                    <SelectValue placeholder={isAbsenceProject ? 'Välj orsak' : 'Välj aktivitet'} />
+                                    <SelectValue placeholder="Välj aktivitet" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {!isAbsenceProject && <SelectItem value="none">— Ingen —</SelectItem>}
-                                    {filteredActivities.map(a => (
+                                    <SelectItem value="none">— Ingen —</SelectItem>
+                                    {activities.map(a => (
                                       <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
                                     ))}
                                   </SelectContent>
                                 </Select>
-                              );
-                            })() : activityLabel(row.activity_id)}
+                              )
+                            ) : row.is_absence
+                              ? absenceReasonLabel(row.absence_reason_id)
+                              : activityLabel(row.activity_id)}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
                             {(() => {
-                              const selectedProject = projects.find(p => p.id === row.project_id);
-                              const isAbsenceProject = !!selectedProject?.is_absence;
-                              // Locked for absence projects (always normaltid) and for rows with non-draft entries
-                              const ttDisabled = isAbsenceProject || rowLocked || !editableRow;
+                              // Locked for absence rows (always normaltid) and for rows with non-draft entries
+                              const ttDisabled = row.is_absence || rowLocked || !editableRow;
                               return (
                                 <Select
                                   value={row.time_type}
@@ -596,7 +765,8 @@ export default function TimePage() {
                           {days.map(d => {
                             const date = fmt(d);
                             const cell = row.cells[date];
-                            const locked = cell?.status === 'approved' || !row.project_id;
+                            const rowReady = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
+                            const locked = cell?.status === 'approved' || !rowReady;
                             return (
                               <td key={date} className="p-1 align-middle">
                                 <CellInput

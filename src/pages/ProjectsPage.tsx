@@ -23,7 +23,6 @@ interface User { id: string; full_name: string | null; email: string; }
 interface Project {
   id: string; name: string; description: string | null; customer_id: string | null; active: boolean;
   is_public: boolean;
-  is_absence: boolean;
   customer: { name: string } | null;
   members: { user_id: string }[];
 }
@@ -43,7 +42,6 @@ export default function ProjectsPage() {
   const [customerId, setCustomerId] = useState<string>('none');
   const [active, setActive] = useState(true);
   const [isPublic, setIsPublic] = useState(false);
-  const [isAbsence, setIsAbsence] = useState(false);
   const [memberIds, setMemberIds] = useState<string[]>([]);
 
   useEffect(() => { load(); }, []);
@@ -52,7 +50,7 @@ export default function ProjectsPage() {
     setLoading(true);
     const [{ data: pData }, { data: cData }, { data: uData }] = await Promise.all([
       supabase.from('projects')
-        .select('id, name, description, customer_id, active, is_public, is_absence, customer:customers(name), members:project_members(user_id)')
+        .select('id, name, description, customer_id, active, is_public, customer:customers(name), members:project_members(user_id)')
         .order('name'),
       supabase.from('customers').select('id, name').order('name'),
       supabase.from('profiles').select('id, full_name, email').order('full_name'),
@@ -65,7 +63,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setIsAbsence(false); setMemberIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setMemberIds([]);
     setDialogOpen(true);
   }
 
@@ -76,7 +74,6 @@ export default function ProjectsPage() {
     setCustomerId(p.customer_id ?? 'none');
     setActive(p.active);
     setIsPublic(p.is_public);
-    setIsAbsence(p.is_absence);
     setMemberIds(p.members.map(m => m.user_id));
     setDialogOpen(true);
   }
@@ -91,7 +88,6 @@ export default function ProjectsPage() {
         customer_id: customerId === 'none' ? null : customerId,
         active,
         is_public: isPublic,
-        is_absence: isAbsence,
       };
       let projectId: string;
       if (editing) {
@@ -182,15 +178,6 @@ export default function ProjectsPage() {
                     </div>
                     <Switch id="p-public" checked={isPublic} onCheckedChange={setIsPublic} />
                   </div>
-                  <div className="flex items-center justify-between gap-4 rounded-md border p-3">
-                    <div className="space-y-0.5">
-                      <Label htmlFor="p-absence">Används för frånvaro</Label>
-                      <p className="text-xs text-muted-foreground">
-                        Markera om projektet enbart används för frånvaroregistrering (t.ex. semester, VAB).
-                      </p>
-                    </div>
-                    <Switch id="p-absence" checked={isAbsence} onCheckedChange={setIsAbsence} />
-                  </div>
                   {!isPublic && (
                     <div className="space-y-2">
                       <Label>Medlemmar</Label>
@@ -236,7 +223,6 @@ export default function ProjectsPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold">{p.name}</h3>
                         {!p.active && <Badge variant="secondary">Inaktiv</Badge>}
-                        {p.is_absence && <Badge variant="outline" className="border-warning/40 text-warning">Frånvaro</Badge>}
                         {p.is_public && <Badge>Öppet för alla</Badge>}
                         {p.customer && <Badge variant="outline">{p.customer.name}</Badge>}
                       </div>

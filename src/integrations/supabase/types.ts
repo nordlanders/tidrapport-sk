@@ -14,13 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
-      activities: {
+      absence_reasons: {
         Row: {
           active: boolean
           created_at: string
           description: string | null
           id: string
-          is_absence: boolean
           name: string
           updated_at: string
         }
@@ -29,7 +28,6 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          is_absence?: boolean
           name: string
           updated_at?: string
         }
@@ -38,7 +36,33 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          is_absence?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      activities: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
           name?: string
           updated_at?: string
         }
@@ -134,7 +158,6 @@ export type Database = {
           customer_id: string | null
           description: string | null
           id: string
-          is_absence: boolean
           is_public: boolean
           name: string
           updated_at: string
@@ -145,7 +168,6 @@ export type Database = {
           customer_id?: string | null
           description?: string | null
           id?: string
-          is_absence?: boolean
           is_public?: boolean
           name: string
           updated_at?: string
@@ -156,7 +178,6 @@ export type Database = {
           customer_id?: string | null
           description?: string | null
           id?: string
-          is_absence?: boolean
           is_public?: boolean
           name?: string
           updated_at?: string
@@ -173,6 +194,7 @@ export type Database = {
       }
       time_entries: {
         Row: {
+          absence_reason_id: string | null
           activity_id: string | null
           created_at: string
           description: string | null
@@ -180,7 +202,8 @@ export type Database = {
           entry_date: string
           hours: number
           id: string
-          project_id: string
+          is_absence: boolean
+          project_id: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           start_time: string | null
@@ -190,6 +213,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          absence_reason_id?: string | null
           activity_id?: string | null
           created_at?: string
           description?: string | null
@@ -197,7 +221,8 @@ export type Database = {
           entry_date: string
           hours: number
           id?: string
-          project_id: string
+          is_absence?: boolean
+          project_id?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           start_time?: string | null
@@ -207,6 +232,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          absence_reason_id?: string | null
           activity_id?: string | null
           created_at?: string
           description?: string | null
@@ -214,7 +240,8 @@ export type Database = {
           entry_date?: string
           hours?: number
           id?: string
-          project_id?: string
+          is_absence?: boolean
+          project_id?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           start_time?: string | null
@@ -224,6 +251,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "time_entries_absence_reason_id_fkey"
+            columns: ["absence_reason_id"]
+            isOneToOne: false
+            referencedRelation: "absence_reasons"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "time_entries_activity_id_fkey"
             columns: ["activity_id"]
@@ -274,33 +308,46 @@ export type Database = {
       }
       timesheet_templates: {
         Row: {
+          absence_reason_id: string | null
           activity_id: string | null
           created_at: string
           id: string
-          project_id: string
+          is_absence: boolean
+          project_id: string | null
           time_type: Database["public"]["Enums"]["time_type"]
           updated_at: string
           user_id: string
         }
         Insert: {
+          absence_reason_id?: string | null
           activity_id?: string | null
           created_at?: string
           id?: string
-          project_id: string
+          is_absence?: boolean
+          project_id?: string | null
           time_type?: Database["public"]["Enums"]["time_type"]
           updated_at?: string
           user_id: string
         }
         Update: {
+          absence_reason_id?: string | null
           activity_id?: string | null
           created_at?: string
           id?: string
-          project_id?: string
+          is_absence?: boolean
+          project_id?: string | null
           time_type?: Database["public"]["Enums"]["time_type"]
           updated_at?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "timesheet_templates_absence_reason_id_fkey"
+            columns: ["absence_reason_id"]
+            isOneToOne: false
+            referencedRelation: "absence_reasons"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "timesheet_templates_activity_id_fkey"
             columns: ["activity_id"]
