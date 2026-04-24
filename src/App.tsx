@@ -38,6 +38,7 @@ const App = () => (
             <Route path="/admin/users" element={<UsersPage />} />
             <Route path="/admin/activities" element={<ActivitiesPage />} />
             <Route path="/admin/absence" element={<AbsencePage />} />
+            <Route path="/admin/time-types" element={<TimeTypesPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
