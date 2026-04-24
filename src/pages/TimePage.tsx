@@ -251,10 +251,27 @@ export default function TimePage() {
       toast({ title: 'Ogiltigt värde', variant: 'destructive' });
       return;
     }
+    if (num > 16) {
+      toast({ title: 'För många timmar', description: 'Max 16 timmar per post.', variant: 'destructive' });
+      return;
+    }
     const existing = row.cells[date];
     // No change?
     if (existing && Number(existing.hours) === num) return;
     if (!existing && num === 0) return;
+
+    // Validate daily total <= 16h across all rows
+    const currentDayTotal = totals.perDay[date] ?? 0;
+    const previousCellHours = existing ? Number(existing.hours) : 0;
+    const newDayTotal = currentDayTotal - previousCellHours + num;
+    if (newDayTotal > 16) {
+      toast({
+        title: 'Max 16 timmar per dag',
+        description: `Dagstotalen skulle bli ${newDayTotal.toFixed(2)} h.`,
+        variant: 'destructive',
+      });
+      return;
+    }
 
     setSaving(true);
     try {
