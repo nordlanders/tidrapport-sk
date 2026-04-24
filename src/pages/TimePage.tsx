@@ -93,6 +93,7 @@ export default function TimePage() {
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
+  const [pending, setPending] = useState<Record<string, number>>({});
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -220,12 +221,18 @@ export default function TimePage() {
     const perDay: Record<string, number> = {};
     let week = 0;
     for (const d of days) perDay[fmt(d)] = 0;
-    for (const e of entries) {
-      perDay[e.entry_date] = (perDay[e.entry_date] ?? 0) + Number(e.hours);
-      week += Number(e.hours);
+    for (const r of rows) {
+      for (const d of days) {
+        const date = fmt(d);
+        const pendKey = `${r.key}::${date}`;
+        const cell = r.cells[date];
+        const v = pendKey in pending ? pending[pendKey] : (cell ? Number(cell.hours) : 0);
+        perDay[date] += v;
+        week += v;
+      }
     }
     return { perDay, week };
-  }, [entries, days]);
+  }, [rows, days, pending]);
 
   function projectLabel(pid: string | null) {
     if (!pid) return '—';
@@ -680,7 +687,12 @@ export default function TimePage() {
                         </td>
                       </tr>
                     ) : rows.map(row => {
-                      const rowTotal = days.reduce((s, d) => s + Number(row.cells[fmt(d)]?.hours ?? 0), 0);
+                      const rowTotal = days.reduce((s, d) => {
+                        const date = fmt(d);
+                        const pendKey = `${row.key}::${date}`;
+                        const v = pendKey in pending ? pending[pendKey] : Number(row.cells[date]?.hours ?? 0);
+                        return s + v;
+                      }, 0);
                       const rowLocked = Object.values(row.cells).some(e => e?.status === 'approved');
                       const hasAnyEntries = Object.values(row.cells).some(e => !!e);
                       const editableRow = !hasAnyEntries && rowTotal === 0;
@@ -778,13 +790,18 @@ export default function TimePage() {
                             const cell = row.cells[date];
                             const rowReady = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
                             const locked = cell?.status === 'approved' || !rowReady;
+                            const pendKey = `${row.key}::${date}`;
                             return (
                               <td key={date} className="p-1 align-middle">
                                 <CellInput
                                   value={cell ? Number(cell.hours) : 0}
                                   status={cell?.status}
                                   disabled={locked}
-                                  onCommit={(v) => setCellValue(row, date, v)}
+                                  onLive={(n) => setPending(p => ({ ...p, [pendKey]: n }))}
+                                  onCommit={(v) => {
+                                    setPending(p => { const c = { ...p }; delete c[pendKey]; return c; });
+                                    setCellValue(row, date, v);
+                                  }}
                                 />
                               </td>
                             );
@@ -846,12 +863,13 @@ export default function TimePage() {
 }
 
 function CellInput({
-  value, status, disabled, onCommit,
+  value, status, disabled, onCommit, onLive,
 }: {
   value: number;
   status?: string;
   disabled?: boolean;
   onCommit: (v: string) => void;
+  onLive?: (n: number) => void;
 }) {
   const [local, setLocal] = useState(value === 0 ? '' : String(value));
   useEffect(() => { setLocal(value === 0 ? '' : String(value)); }, [value]);
@@ -862,7 +880,14 @@ function CellInput({
       inputMode="decimal"
       value={local}
       disabled={disabled}
-      onChange={(e) => setLocal(e.target.value)}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setLocal(raw);
+        if (onLive) {
+          const n = Number(raw.trim().replace(',', '.'));
+          onLive(Number.isFinite(n) && n >= 0 ? n : 0);
+        }
+      }}
       onBlur={() => onCommit(local)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
