@@ -320,6 +320,10 @@ export default function TimePage() {
             toast({ title: 'Välj projekt först', variant: 'destructive' });
             return;
           }
+          if (!row.activity_id) {
+            toast({ title: 'Välj aktivitet först', description: 'Aktivitet är obligatorisk för projekt.', variant: 'destructive' });
+            return;
+          }
           const { error } = await supabase.from('time_entries').insert({
             user_id: user!.id,
             project_id: row.project_id,
