@@ -120,12 +120,14 @@ export default function TimePage() {
       { data: projData },
       { data: actData },
       { data: absData },
+      { data: ttData },
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
       supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name').eq('active', true).order('name'),
       supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
+      supabase.from('time_types').select('code, name, billable, sort_order').eq('active', true).order('sort_order').order('name'),
       supabase.from('time_entries')
         .select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type')
         .eq('user_id', user!.id)
@@ -137,6 +139,7 @@ export default function TimePage() {
     setProjects((projData ?? []) as any);
     setActivities((actData ?? []) as any);
     setAbsenceReasons((absData ?? []) as any);
+    setTimeTypes((ttData ?? []) as any);
     setEntries((entryData ?? []) as any);
 
     // Seed extra rows from saved templates (skip combos already in entries)
