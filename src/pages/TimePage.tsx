@@ -39,6 +39,7 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
 interface Project { id: string; name: string; customer: { name: string } | null; }
 interface Activity { id: string; name: string; }
 interface AbsenceReason { id: string; name: string; }
+interface TimeTypeOption { code: TimeType; name: string; billable: boolean; sort_order: number; }
 interface Entry {
   id: string; entry_date: string; hours: number;
   status: string; project_id: string | null; activity_id: string | null;
