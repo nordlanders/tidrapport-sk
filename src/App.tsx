@@ -14,6 +14,7 @@ import CustomersPage from "./pages/CustomersPage";
 import UsersPage from "./pages/UsersPage";
 import ActivitiesPage from "./pages/ActivitiesPage";
 import AbsencePage from "./pages/AbsencePage";
+import TimeTypesPage from "./pages/TimeTypesPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
