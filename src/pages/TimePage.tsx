@@ -290,11 +290,32 @@ export default function TimePage() {
     }
   }
 
-  // Auto-load previous week's rows on entering an empty week
+  // On entering an empty week: try to copy previous week. If that yields nothing, show one blank row.
   useEffect(() => {
     if (loading) return;
     if (entries.length === 0 && extraRows.length === 0 && projects.length > 0) {
-      copyFromPreviousWeek();
+      (async () => {
+        const prevStart = fmt(subWeeks(weekStart, 1));
+        const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
+        const { data } = await supabase
+          .from('time_entries')
+          .select('project_id, activity_id')
+          .eq('user_id', user!.id)
+          .gte('entry_date', prevStart).lte('entry_date', prevEnd);
+        const seen = new Set<string>();
+        const copied: ExtraRow[] = [];
+        for (const e of data ?? []) {
+          const k = rowKey(e.project_id, e.activity_id);
+          if (seen.has(k)) continue;
+          seen.add(k);
+          copied.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id });
+        }
+        if (copied.length > 0) {
+          setExtraRows(copied);
+        } else {
+          setExtraRows([{ local_id: newLocalId(), project_id: null, activity_id: null }]);
+        }
+      })();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading]);
