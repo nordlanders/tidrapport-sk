@@ -348,19 +348,35 @@ export default function TimePage() {
     }
   }
 
-  async function removeRow(row: Row) {
-    const ids = Object.values(row.cells).filter(e => e && e.status === 'draft').map(e => e!.id);
-    if (ids.length === 0) {
-      // local-only blank or empty extra row
+  function removeRow(row: Row) {
+    const draftIds = Object.values(row.cells).filter(e => e && e.status === 'draft').map(e => e!.id);
+    if (draftIds.length === 0) {
+      // local-only blank or empty extra row — remove immediately, nothing to commit
       setExtraRows(prev => prev.filter(r => r.local_id !== row.local_id));
       return;
     }
-    if (!confirm('Ta bort hela raden för denna vecka? Endast utkast tas bort.')) return;
-    const { error } = await supabase.from('time_entries').delete().in('id', ids);
-    if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
-    else {
-      load();
-    }
+    // Mark the row as pending removal — actual delete happens on Spara
+    setPendingRemovals(prev => {
+      const next = new Set(prev);
+      next.add(row.key);
+      return next;
+    });
+    // Drop any pending edits for this row
+    setPending(prev => {
+      const next: Record<string, number> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (!k.startsWith(`${row.key}::`)) next[k] = v;
+      }
+      return next;
+    });
+  }
+
+  function undoRemoveRow(rowKey: string) {
+    setPendingRemovals(prev => {
+      const next = new Set(prev);
+      next.delete(rowKey);
+      return next;
+    });
   }
 
   async function copyFromPreviousWeek() {
