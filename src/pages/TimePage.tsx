@@ -35,17 +35,28 @@ interface Entry {
 }
 
 interface Row {
-  key: string;                  // `${project_id}::${activity_id ?? 'none'}`
-  project_id: string;
+  key: string;                      // unique row key
+  local_id?: string;                // present for unsaved/blank rows
+  project_id: string | null;
   activity_id: string | null;
   // map of date 'yyyy-MM-dd' -> entry
   cells: Record<string, Entry | undefined>;
 }
 
+interface ExtraRow {
+  local_id: string;
+  project_id: string | null;
+  activity_id: string | null;
+}
+
 const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 
-function rowKey(projectId: string, activityId: string | null) {
-  return `${projectId}::${activityId ?? 'none'}`;
+function rowKey(projectId: string | null, activityId: string | null) {
+  return `${projectId ?? '∅'}::${activityId ?? 'none'}`;
+}
+
+function newLocalId() {
+  return `local-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export default function TimePage() {
@@ -54,13 +65,10 @@ export default function TimePage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [extraRows, setExtraRows] = useState<{ project_id: string; activity_id: string | null }[]>([]);
+  const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
-  const [newProjectId, setNewProjectId] = useState('');
-  const [newActivityId, setNewActivityId] = useState<string>('none');
 
   useEffect(() => { if (user) load(); }, [user, weekStart]);
 
@@ -90,6 +98,7 @@ export default function TimePage() {
 
   const rows = useMemo<Row[]>(() => {
     const map = new Map<string, Row>();
+    // Entries are always keyed by project::activity (saved data)
     for (const e of entries) {
       const key = rowKey(e.project_id, e.activity_id);
       if (!map.has(key)) {
@@ -97,13 +106,23 @@ export default function TimePage() {
       }
       map.get(key)!.cells[e.entry_date] = e;
     }
+    const result = Array.from(map.values());
+    // Extra rows (incl. blank drafts) are keyed by their local_id so dropdowns are stable
     for (const r of extraRows) {
-      const key = rowKey(r.project_id, r.activity_id);
-      if (!map.has(key)) {
-        map.set(key, { key, project_id: r.project_id, activity_id: r.activity_id, cells: {} });
-      }
+      // Skip if this combination is already represented by saved entries
+      if (r.project_id && map.has(rowKey(r.project_id, r.activity_id))) continue;
+      result.push({
+        key: r.local_id,
+        local_id: r.local_id,
+        project_id: r.project_id,
+        activity_id: r.activity_id,
+        cells: {},
+      });
     }
-    return Array.from(map.values()).sort((a, b) => {
+    return result.sort((a, b) => {
+      // Blank rows go last
+      if (!a.project_id && b.project_id) return 1;
+      if (a.project_id && !b.project_id) return -1;
       const pa = projects.find(p => p.id === a.project_id)?.name ?? '';
       const pb = projects.find(p => p.id === b.project_id)?.name ?? '';
       if (pa !== pb) return pa.localeCompare(pb);
@@ -165,6 +184,10 @@ export default function TimePage() {
         const { error } = await supabase.from('time_entries').update({ hours: num }).eq('id', existing.id);
         if (error) throw error;
       } else {
+        if (!row.project_id) {
+          toast({ title: 'Välj projekt först', variant: 'destructive' });
+          return;
+        }
         const { error } = await supabase.from('time_entries').insert({
           user_id: user!.id,
           project_id: row.project_id,
@@ -185,15 +208,14 @@ export default function TimePage() {
   async function removeRow(row: Row) {
     const ids = Object.values(row.cells).filter(e => e && e.status === 'draft').map(e => e!.id);
     if (ids.length === 0) {
-      // just remove from extra
-      setExtraRows(prev => prev.filter(r => rowKey(r.project_id, r.activity_id) !== row.key));
+      // local-only blank or empty extra row
+      setExtraRows(prev => prev.filter(r => r.local_id !== row.local_id));
       return;
     }
     if (!confirm('Ta bort hela raden för denna vecka? Endast utkast tas bort.')) return;
     const { error } = await supabase.from('time_entries').delete().in('id', ids);
     if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
     else {
-      setExtraRows(prev => prev.filter(r => rowKey(r.project_id, r.activity_id) !== row.key));
       load();
     }
   }
@@ -211,15 +233,15 @@ export default function TimePage() {
       return;
     }
     const seen = new Set<string>();
-    const newOnes: { project_id: string; activity_id: string | null }[] = [];
+    const newOnes: ExtraRow[] = [];
     for (const e of data ?? []) {
       const k = rowKey(e.project_id, e.activity_id);
       if (seen.has(k)) continue;
       seen.add(k);
       // skip rows already present this week
       if (entries.some(x => rowKey(x.project_id, x.activity_id) === k)) continue;
-      if (extraRows.some(x => rowKey(x.project_id, x.activity_id) === k)) continue;
-      newOnes.push({ project_id: e.project_id, activity_id: e.activity_id });
+      if (extraRows.some(x => x.project_id && rowKey(x.project_id, x.activity_id) === k)) continue;
+      newOnes.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id });
     }
     if (newOnes.length === 0) {
       toast({ title: 'Inga nya rader', description: 'Förra veckans rader finns redan.' });
@@ -229,34 +251,24 @@ export default function TimePage() {
     toast({ title: 'Rader kopierade', description: `${newOnes.length} rad(er) tillagda från förra veckan.` });
   }
 
-  function addRow() {
-    if (!newProjectId) {
-      toast({ title: 'Välj projekt', variant: 'destructive' });
-      return;
-    }
-    const aid = newActivityId === 'none' ? null : newActivityId;
-    const k = rowKey(newProjectId, aid);
-    if (rows.some(r => r.key === k)) {
-      toast({ title: 'Raden finns redan' });
-      setAddOpen(false);
-      return;
-    }
-    setExtraRows(prev => [...prev, { project_id: newProjectId, activity_id: aid }]);
-    setAddOpen(false);
-    setNewProjectId('');
-    setNewActivityId('none');
+  function addBlankRow() {
+    setExtraRows(prev => [...prev, { local_id: newLocalId(), project_id: null, activity_id: null }]);
   }
 
-  function changeRowKey(row: Row, newProjectId: string, newActivityId: string | null) {
-    const newKey = rowKey(newProjectId, newActivityId);
-    if (newKey === row.key) return;
-    if (rows.some(r => r.key === newKey)) {
-      toast({ title: 'Raden finns redan', description: 'Den kombinationen är redan tillagd för veckan.', variant: 'destructive' });
-      return;
+  function changeRowKey(row: Row, projectId: string | null, activityId: string | null) {
+    // Validate dup only when both selected and another row already has the same combo
+    if (projectId) {
+      const newKey = rowKey(projectId, activityId);
+      const dup = rows.some(r => r.key !== row.key && r.project_id && rowKey(r.project_id, r.activity_id) === newKey);
+      if (dup) {
+        toast({ title: 'Raden finns redan', description: 'Den kombinationen är redan tillagd för veckan.', variant: 'destructive' });
+        return;
+      }
     }
     setExtraRows(prev => {
-      const filtered = prev.filter(r => rowKey(r.project_id, r.activity_id) !== row.key);
-      return [...filtered, { project_id: newProjectId, activity_id: newActivityId }];
+      const localId = row.local_id ?? newLocalId();
+      const filtered = prev.filter(r => r.local_id !== localId);
+      return [...filtered, { local_id: localId, project_id: projectId, activity_id: activityId }];
     });
   }
 
@@ -282,11 +294,32 @@ export default function TimePage() {
     }
   }
 
-  // Auto-load previous week's rows on entering an empty week
+  // On entering an empty week: try to copy previous week. If that yields nothing, show one blank row.
   useEffect(() => {
     if (loading) return;
     if (entries.length === 0 && extraRows.length === 0 && projects.length > 0) {
-      copyFromPreviousWeek();
+      (async () => {
+        const prevStart = fmt(subWeeks(weekStart, 1));
+        const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
+        const { data } = await supabase
+          .from('time_entries')
+          .select('project_id, activity_id')
+          .eq('user_id', user!.id)
+          .gte('entry_date', prevStart).lte('entry_date', prevEnd);
+        const seen = new Set<string>();
+        const copied: ExtraRow[] = [];
+        for (const e of data ?? []) {
+          const k = rowKey(e.project_id, e.activity_id);
+          if (seen.has(k)) continue;
+          seen.add(k);
+          copied.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id });
+        }
+        if (copied.length > 0) {
+          setExtraRows(copied);
+        } else {
+          setExtraRows([{ local_id: newLocalId(), project_id: null, activity_id: null }]);
+        }
+      })();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading]);
@@ -358,50 +391,9 @@ export default function TimePage() {
               <Button variant="outline" onClick={copyFromPreviousWeek} className="gap-2">
                 <Copy className="h-4 w-4" /> Kopiera förra veckan
               </Button>
-              <Dialog open={addOpen} onOpenChange={setAddOpen}>
-                <DialogTrigger asChild>
-                  <Button variant="outline" className="gap-2">
-                    <Plus className="h-4 w-4" /> Lägg till rad
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[480px]">
-                  <DialogHeader>
-                    <DialogTitle>Lägg till rad</DialogTitle>
-                    <DialogDescription>Välj projekt och aktivitet för raden.</DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4 py-2">
-                    <div className="space-y-2">
-                      <Label>Projekt</Label>
-                      <Select value={newProjectId} onValueChange={setNewProjectId}>
-                        <SelectTrigger><SelectValue placeholder="Välj projekt" /></SelectTrigger>
-                        <SelectContent>
-                          {projects.map(p => (
-                            <SelectItem key={p.id} value={p.id}>
-                              {p.name}{p.customer ? ` — ${p.customer.name}` : ''}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Aktivitet</Label>
-                      <Select value={newActivityId} onValueChange={setNewActivityId}>
-                        <SelectTrigger><SelectValue placeholder="Välj aktivitet" /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">— Ingen —</SelectItem>
-                          {activities.map(a => (
-                            <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <Button variant="outline" onClick={() => setAddOpen(false)}>Avbryt</Button>
-                    <Button onClick={addRow}>Lägg till</Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+              <Button variant="outline" onClick={addBlankRow} className="gap-2">
+                <Plus className="h-4 w-4" /> Lägg till rad
+              </Button>
               <Button onClick={submitWeek} className="gap-2">
                 <Send className="h-4 w-4" /> Skicka in vecka
               </Button>
@@ -437,7 +429,7 @@ export default function TimePage() {
                     {rows.length === 0 ? (
                       <tr>
                         <td colSpan={11} className="text-center text-muted-foreground py-10">
-                          Inga rader än. Klicka <strong>Lägg till rad</strong> eller <strong>Kopiera förra veckan</strong>.
+                          Inga rader än. Klicka <strong>Lägg till rad</strong> för att börja.
                         </td>
                       </tr>
                     ) : rows.map(row => {
@@ -450,10 +442,12 @@ export default function TimePage() {
                           <td className="p-2 align-middle font-medium">
                             {editableRow ? (
                               <Select
-                                value={row.project_id}
+                                value={row.project_id ?? undefined}
                                 onValueChange={(v) => changeRowProject(row, v)}
                               >
-                                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="h-9">
+                                  <SelectValue placeholder="Välj projekt" />
+                                </SelectTrigger>
                                 <SelectContent>
                                   {projects.map(p => (
                                     <SelectItem key={p.id} value={p.id}>
@@ -462,7 +456,7 @@ export default function TimePage() {
                                   ))}
                                 </SelectContent>
                               </Select>
-                            ) : projectLabel(row.project_id)}
+                            ) : projectLabel(row.project_id!)}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
                             {editableRow ? (
@@ -470,7 +464,9 @@ export default function TimePage() {
                                 value={row.activity_id ?? 'none'}
                                 onValueChange={(v) => changeRowActivity(row, v === 'none' ? null : v)}
                               >
-                                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                                <SelectTrigger className="h-9">
+                                  <SelectValue placeholder="Välj aktivitet" />
+                                </SelectTrigger>
                                 <SelectContent>
                                   <SelectItem value="none">— Ingen —</SelectItem>
                                   {activities.map(a => (
@@ -483,7 +479,7 @@ export default function TimePage() {
                           {days.map(d => {
                             const date = fmt(d);
                             const cell = row.cells[date];
-                            const locked = cell?.status === 'approved';
+                            const locked = cell?.status === 'approved' || !row.project_id;
                             return (
                               <td key={date} className="p-1 align-middle">
                                 <CellInput
