@@ -475,6 +475,12 @@ export default function TimePage() {
       toast({ title: 'Inget att skicka', description: 'Inga utkast denna vecka.' });
       return;
     }
+    if (totals.week < 40) {
+      const ok = window.confirm(
+        `Veckan har endast ${totals.week.toFixed(2)} timmar (mindre än 40 h). Vill du ändå skicka in den?`
+      );
+      if (!ok) return;
+    }
     const { error } = await supabase.from('time_entries').update({ status: 'submitted' }).in('id', draftIds);
     if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
     else {
