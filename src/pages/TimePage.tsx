@@ -346,13 +346,13 @@ export default function TimePage() {
   async function saveAsTemplate() {
     // Save all rows that have a project selected as user templates
     const seen = new Set<string>();
-    const payload: { user_id: string; project_id: string; activity_id: string | null }[] = [];
+    const payload: { user_id: string; project_id: string; activity_id: string | null; time_type: TimeType }[] = [];
     for (const r of rows) {
       if (!r.project_id) continue;
-      const k = rowKey(r.project_id, r.activity_id);
+      const k = rowKey(r.project_id, r.activity_id, r.time_type);
       if (seen.has(k)) continue;
       seen.add(k);
-      payload.push({ user_id: user!.id, project_id: r.project_id, activity_id: r.activity_id });
+      payload.push({ user_id: user!.id, project_id: r.project_id, activity_id: r.activity_id, time_type: r.time_type });
     }
     if (payload.length === 0) {
       toast({ title: 'Inget att spara', description: 'Välj minst ett projekt på en rad.' });
@@ -360,7 +360,7 @@ export default function TimePage() {
     }
     const { error } = await supabase
       .from('timesheet_templates')
-      .upsert(payload, { onConflict: 'user_id,project_id,activity_id', ignoreDuplicates: true });
+      .upsert(payload, { ignoreDuplicates: true });
     if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
     else toast({ title: 'Mall sparad', description: `${payload.length} rad(er) sparade som mall.` });
   }
@@ -383,21 +383,22 @@ export default function TimePage() {
         const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
         const { data } = await supabase
           .from('time_entries')
-          .select('project_id, activity_id')
+          .select('project_id, activity_id, time_type')
           .eq('user_id', user!.id)
           .gte('entry_date', prevStart).lte('entry_date', prevEnd);
         const seen = new Set<string>();
         const copied: ExtraRow[] = [];
-        for (const e of data ?? []) {
-          const k = rowKey(e.project_id, e.activity_id);
+        for (const e of (data ?? []) as any[]) {
+          const tt = (e.time_type ?? 'normal') as TimeType;
+          const k = rowKey(e.project_id, e.activity_id, tt);
           if (seen.has(k)) continue;
           seen.add(k);
-          copied.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id });
+          copied.push({ local_id: newLocalId(), project_id: e.project_id, activity_id: e.activity_id, time_type: tt });
         }
         if (copied.length > 0) {
           setExtraRows(copied);
         } else {
-          setExtraRows([{ local_id: newLocalId(), project_id: null, activity_id: null }]);
+          setExtraRows([{ local_id: newLocalId(), project_id: null, activity_id: null, time_type: 'normal' }]);
         }
       })();
     }
