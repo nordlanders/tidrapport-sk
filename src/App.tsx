@@ -13,6 +13,7 @@ import ApprovalsPage from "./pages/ApprovalsPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import CustomersPage from "./pages/CustomersPage";
 import UsersPage from "./pages/UsersPage";
+import ActivitiesPage from "./pages/ActivitiesPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/admin/projects" element={<ProjectsPage />} />
             <Route path="/admin/customers" element={<CustomersPage />} />
             <Route path="/admin/users" element={<UsersPage />} />
+            <Route path="/admin/activities" element={<ActivitiesPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
