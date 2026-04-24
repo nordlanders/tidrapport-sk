@@ -21,8 +21,9 @@ import {
   Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Bookmark, Save
 } from 'lucide-react';
 import {
-  format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks, isWeekend
+  format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
 } from 'date-fns';
+import { isNonWorkingDay, getSwedishHolidayName } from '@/lib/swedishHolidays';
 import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
 import { cn } from '@/lib/utils';
