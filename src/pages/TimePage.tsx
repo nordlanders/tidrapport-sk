@@ -672,13 +672,19 @@ export default function TimePage() {
                           <td className="p-2 align-middle font-medium">
                             {editableRow ? (
                               <Select
-                                value={row.project_id ?? undefined}
+                                value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
                                 onValueChange={(v) => changeRowProject(row, v)}
                               >
                                 <SelectTrigger className="h-9">
                                   <SelectValue placeholder="Välj projekt" />
                                 </SelectTrigger>
                                 <SelectContent>
+                                  <SelectItem value={ABSENCE_PROJECT_VALUE}>
+                                    <span className="inline-flex items-center gap-2">
+                                      Frånvaro
+                                      <span className="text-xs px-1.5 py-0.5 rounded border border-warning/40 text-warning">special</span>
+                                    </span>
+                                  </SelectItem>
                                   {projects.map(p => (
                                     <SelectItem key={p.id} value={p.id}>
                                       {p.name}{p.customer ? ` — ${p.customer.name}` : ''}
@@ -686,40 +692,58 @@ export default function TimePage() {
                                   ))}
                                 </SelectContent>
                               </Select>
-                            ) : projectLabel(row.project_id!)}
+                            ) : row.is_absence ? (
+                              <span className="inline-flex items-center gap-2">
+                                Frånvaro
+                                <span className="text-xs px-1.5 py-0.5 rounded border border-warning/40 text-warning">special</span>
+                              </span>
+                            ) : projectLabel(row.project_id)}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
-                            {editableRow ? (() => {
-                              const selectedProject = projects.find(p => p.id === row.project_id);
-                              const isAbsenceProject = !!selectedProject?.is_absence;
-                              const filteredActivities = isAbsenceProject
-                                ? activities.filter(a => a.is_absence)
-                                : activities.filter(a => !a.is_absence);
-                              return (
+                            {editableRow ? (
+                              row.is_absence ? (
+                                <Select
+                                  value={row.absence_reason_id ?? undefined}
+                                  onValueChange={(v) => changeRowAbsenceReason(row, v)}
+                                >
+                                  <SelectTrigger className="h-9">
+                                    <SelectValue placeholder="Välj orsak" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {absenceReasons.length === 0 ? (
+                                      <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                                        Inga frånvaroorsaker. Be admin lägga till.
+                                      </div>
+                                    ) : absenceReasons.map(r => (
+                                      <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : (
                                 <Select
                                   value={row.activity_id ?? 'none'}
                                   onValueChange={(v) => changeRowActivity(row, v === 'none' ? null : v)}
                                   disabled={!row.project_id}
                                 >
                                   <SelectTrigger className="h-9">
-                                    <SelectValue placeholder={isAbsenceProject ? 'Välj orsak' : 'Välj aktivitet'} />
+                                    <SelectValue placeholder="Välj aktivitet" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {!isAbsenceProject && <SelectItem value="none">— Ingen —</SelectItem>}
-                                    {filteredActivities.map(a => (
+                                    <SelectItem value="none">— Ingen —</SelectItem>
+                                    {activities.map(a => (
                                       <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
                                     ))}
                                   </SelectContent>
                                 </Select>
-                              );
-                            })() : activityLabel(row.activity_id)}
+                              )
+                            ) : row.is_absence
+                              ? absenceReasonLabel(row.absence_reason_id)
+                              : activityLabel(row.activity_id)}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
                             {(() => {
-                              const selectedProject = projects.find(p => p.id === row.project_id);
-                              const isAbsenceProject = !!selectedProject?.is_absence;
-                              // Locked for absence projects (always normaltid) and for rows with non-draft entries
-                              const ttDisabled = isAbsenceProject || rowLocked || !editableRow;
+                              // Locked for absence rows (always normaltid) and for rows with non-draft entries
+                              const ttDisabled = row.is_absence || rowLocked || !editableRow;
                               return (
                                 <Select
                                   value={row.time_type}
