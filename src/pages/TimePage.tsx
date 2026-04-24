@@ -567,11 +567,22 @@ export default function TimePage() {
       });
     }
     if (payload.length === 0) return 0;
-    const { error } = await supabase
+    // Fetch existing templates for this user and skip duplicates (no unique constraint to upsert against)
+    const { data: existing, error: fetchErr } = await supabase
       .from('timesheet_templates')
-      .upsert(payload, { ignoreDuplicates: true });
+      .select('project_id,activity_id,absence_reason_id,is_absence,time_type')
+      .eq('user_id', user!.id);
+    if (fetchErr) throw fetchErr;
+    const existingKeys = new Set(
+      (existing ?? []).map(t => rowKey(t.is_absence, t.project_id, t.activity_id, t.absence_reason_id, t.time_type as TimeType))
+    );
+    const toInsert = payload.filter(p =>
+      !existingKeys.has(rowKey(p.is_absence, p.project_id, p.activity_id, p.absence_reason_id, p.time_type))
+    );
+    if (toInsert.length === 0) return 0;
+    const { error } = await supabase.from('timesheet_templates').insert(toInsert);
     if (error) throw error;
-    return payload.length;
+    return toInsert.length;
   }
 
   async function commitPendingRemovals(): Promise<number> {
