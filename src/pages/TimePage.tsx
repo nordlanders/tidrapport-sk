@@ -243,7 +243,26 @@ export default function TimePage() {
     setNewActivityId('none');
   }
 
-  async function submitWeek() {
+  function changeRowKey(row: Row, newProjectId: string, newActivityId: string | null) {
+    const newKey = rowKey(newProjectId, newActivityId);
+    if (newKey === row.key) return;
+    if (rows.some(r => r.key === newKey)) {
+      toast({ title: 'Raden finns redan', description: 'Den kombinationen är redan tillagd för veckan.', variant: 'destructive' });
+      return;
+    }
+    setExtraRows(prev => {
+      const filtered = prev.filter(r => rowKey(r.project_id, r.activity_id) !== row.key);
+      return [...filtered, { project_id: newProjectId, activity_id: newActivityId }];
+    });
+  }
+
+  function changeRowProject(row: Row, projectId: string) {
+    changeRowKey(row, projectId, row.activity_id);
+  }
+
+  function changeRowActivity(row: Row, activityId: string | null) {
+    changeRowKey(row, row.project_id, activityId);
+  }
     const draftIds = entries.filter(e => e.status === 'draft').map(e => e.id);
     if (draftIds.length === 0) {
       toast({ title: 'Inget att skicka', description: 'Inga utkast denna vecka.' });
