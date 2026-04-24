@@ -262,6 +262,22 @@ export default function TimePage() {
     return absenceReasons.find(x => x.id === rid)?.name ?? '—';
   }
 
+  // --- Drag and drop reordering of rows ---
+  function reorderRows(fromKey: string, toKey: string) {
+    if (fromKey === toKey) return;
+    const currentKeys = rows.map(r => r.key);
+    const base = rowOrder.length > 0
+      ? [...rowOrder.filter(k => currentKeys.includes(k)), ...currentKeys.filter(k => !rowOrder.includes(k))]
+      : currentKeys;
+    const fromIdx = base.indexOf(fromKey);
+    const toIdx = base.indexOf(toKey);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const next = [...base];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    setRowOrder(next);
+  }
+
   async function setCellValue(row: Row, date: string, raw: string) {
     const val = raw.trim().replace(',', '.');
     const num = val === '' ? 0 : Number(val);
