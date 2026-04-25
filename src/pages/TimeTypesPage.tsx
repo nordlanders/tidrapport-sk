@@ -206,10 +206,10 @@ export default function TimeTypesPage() {
                       <TableCell className="font-medium">{t.name}</TableCell>
                       <TableCell className="text-muted-foreground">{t.sort_order}</TableCell>
                       <TableCell>
-                        <Switch checked={t.billable} onCheckedChange={(v) => toggleBillable(t, v)} />
+                        {t.billable ? 'Ja' : 'Nej'}
                       </TableCell>
                       <TableCell>
-                        <Switch checked={t.active} onCheckedChange={(v) => toggleActive(t, v)} />
+                        {t.active ? 'Ja' : 'Nej'}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(t)}>
