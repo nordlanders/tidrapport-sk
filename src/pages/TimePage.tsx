@@ -893,7 +893,10 @@ export default function TimePage() {
                               <GripVertical className="h-4 w-4" />
                             </button>
                           </td>
-                          <td className="p-2 align-middle font-medium">
+                          <td className={cn(
+                            'p-2 align-middle font-medium',
+                            row.is_absence && 'bg-accent/40',
+                          )}>
                             {editableRow ? (
                               <Select
                                 value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
@@ -903,9 +906,7 @@ export default function TimePage() {
                                   <SelectValue placeholder="Välj projekt" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value={ABSENCE_PROJECT_VALUE}>
-                                    <span className="italic">Frånvaro</span>
-                                  </SelectItem>
+                                  <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
                                   {projects.map(p => (
                                     <SelectItem key={p.id} value={p.id}>
                                       {p.name}{p.customer ? ` — ${p.customer.name}` : ''}
@@ -914,10 +915,13 @@ export default function TimePage() {
                                 </SelectContent>
                               </Select>
                             ) : row.is_absence ? (
-                              <span className="italic">Frånvaro</span>
+                              <span>Frånvaro</span>
                             ) : projectLabel(row.project_id)}
                           </td>
-                          <td className="p-2 align-middle text-muted-foreground">
+                          <td className={cn(
+                            'p-2 align-middle text-muted-foreground',
+                            row.is_absence && 'bg-accent/40',
+                          )}>
                             {editableRow ? (
                               row.is_absence ? (
                                 <Select
