@@ -666,6 +666,7 @@ export default function TimePage() {
         description: parts.length > 0 ? `Timmar sparade. ${parts.join('. ')}.` : 'Alla ändringar är sparade.',
       });
       if (removedCount > 0) await load();
+      setDirty(false);
     } catch (e: any) {
       toast({ title: 'Fel', description: e.message, variant: 'destructive' });
     }
