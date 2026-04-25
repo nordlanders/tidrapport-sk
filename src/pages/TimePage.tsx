@@ -895,7 +895,7 @@ export default function TimePage() {
                           </td>
                           <td className={cn(
                             'p-2 align-middle font-medium',
-                            row.is_absence && 'bg-accent/40',
+                            row.is_absence && 'bg-muted/70',
                           )}>
                             {editableRow ? (
                               <Select
@@ -920,7 +920,7 @@ export default function TimePage() {
                           </td>
                           <td className={cn(
                             'p-2 align-middle text-muted-foreground',
-                            row.is_absence && 'bg-accent/40',
+                            row.is_absence && 'bg-muted/70',
                           )}>
                             {editableRow ? (
                               row.is_absence ? (
