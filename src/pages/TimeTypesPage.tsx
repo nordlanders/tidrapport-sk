@@ -160,6 +160,20 @@ export default function TimeTypesPage() {
                     onChange={(e) => setSortOrder(Number(e.target.value))}
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="tt-factor">Faktor</Label>
+                  <select
+                    id="tt-factor"
+                    value={factor}
+                    onChange={(e) => setFactor(Number(e.target.value))}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    {FACTOR_OPTIONS.map(f => (
+                      <option key={f} value={f}>{f.toFixed(1).replace('.', ',')}</option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-muted-foreground">Multiplikator för timmarna (t.ex. 1,5 för övertid).</p>
+                </div>
                 <div className="flex items-center justify-between">
                   <div>
                     <Label htmlFor="tt-billable">Debiterbar</Label>
@@ -202,6 +216,7 @@ export default function TimeTypesPage() {
                   <TableRow>
                     <TableHead>Namn</TableHead>
                     <TableHead>Ordning</TableHead>
+                    <TableHead>Faktor</TableHead>
                     <TableHead>Debiterbar</TableHead>
                     <TableHead>Aktiv</TableHead>
                     <TableHead className="w-24 text-right">Åtgärd</TableHead>
@@ -212,6 +227,9 @@ export default function TimeTypesPage() {
                     <TableRow key={t.id}>
                       <TableCell className="font-medium">{t.name}</TableCell>
                       <TableCell className="text-muted-foreground">{t.sort_order}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {Number(t.factor).toFixed(1).replace('.', ',')}
+                      </TableCell>
                       <TableCell>
                         {t.billable ? 'Ja' : 'Nej'}
                       </TableCell>
