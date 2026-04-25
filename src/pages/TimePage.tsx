@@ -951,8 +951,13 @@ export default function TimePage() {
                                   onValueChange={(v) => changeRowActivity(row, v)}
                                   disabled={!row.project_id}
                                 >
-                                  <SelectTrigger className="h-9">
-                                    <SelectValue placeholder="Välj aktivitet" />
+                                  <SelectTrigger
+                                    className={cn(
+                                      "h-9",
+                                      row.project_id && !row.activity_id && "border-destructive ring-1 ring-destructive/40"
+                                    )}
+                                  >
+                                    <SelectValue placeholder="Välj aktivitet *" />
                                   </SelectTrigger>
                                   <SelectContent>
                                     {activities.length === 0 ? (
