@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/table';
 import { BarChart3, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, LabelList
 } from 'recharts';
 import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
 import { sv } from 'date-fns/locale';
@@ -304,7 +304,14 @@ export default function ReportsPage() {
                         <YAxis />
                         <Tooltip />
                         <Legend />
-                        <Bar dataKey="hours" name="Timmar" fill="hsl(var(--primary))" />
+                        <Bar dataKey="hours" name="Timmar" fill="hsl(var(--primary))">
+                          <LabelList
+                            dataKey="hours"
+                            position="top"
+                            className="fill-foreground text-xs font-medium"
+                            formatter={(v: number) => v.toFixed(1)}
+                          />
+                        </Bar>
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
