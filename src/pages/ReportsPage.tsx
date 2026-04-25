@@ -16,7 +16,7 @@ import { BarChart3, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, LabelList
 } from 'recharts';
-import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
+import { format, parseISO, startOfMonth, endOfMonth, endOfWeek, subWeeks } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -37,10 +37,15 @@ export default function ReportsPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [from, setFrom] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
-  const [to, setTo] = useState(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
+  // Default tom-datum: sista dagen (söndag) i föregående kalendervecka
+  const [to, setTo] = useState(
+    format(endOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 1 }), 'yyyy-MM-dd')
+  );
   const [projectFilter, setProjectFilter] = useState('all');
   const [customerFilter, setCustomerFilter] = useState('all');
   const [userFilter, setUserFilter] = useState('all');
+  // Status att visa: 'approved' (default), 'submitted', 'draft' eller 'all'
+  const [statusFilter, setStatusFilter] = useState<'approved' | 'submitted' | 'draft' | 'all'>('approved');
 
   useEffect(() => { load(); }, [from, to]);
 
@@ -75,8 +80,9 @@ export default function ReportsPage() {
   const filtered = useMemo(() => entries.filter(e =>
     (projectFilter === 'all' || e.project_id === projectFilter) &&
     (customerFilter === 'all' || e.project?.customer?.id === customerFilter) &&
-    (userFilter === 'all' || e.user_id === userFilter)
-  ), [entries, projectFilter, customerFilter, userFilter]);
+    (userFilter === 'all' || e.user_id === userFilter) &&
+    (statusFilter === 'all' || e.status === statusFilter)
+  ), [entries, projectFilter, customerFilter, userFilter, statusFilter]);
 
   const projects = useMemo(() => {
     const map = new Map<string, string>();
