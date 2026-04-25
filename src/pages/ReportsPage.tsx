@@ -23,7 +23,9 @@ import autoTable from 'jspdf-autotable';
 
 interface Entry {
   id: string; entry_date: string; hours: number; status: string; description: string | null;
-  user_id: string; project_id: string;
+  user_id: string; project_id: string | null;
+  is_absence: boolean;
+  absence_reason: { id: string; name: string } | null;
   project: { name: string; customer: { id: string; name: string } | null } | null;
   user: { full_name: string | null; email: string } | null;
 }
@@ -54,7 +56,7 @@ export default function ReportsPage() {
     // Fetch entries without joining profiles (the FK on user_id points to auth.users,
     // not public.profiles, so an embedded join would fail and make the table look empty).
     const { data: rows, error } = await supabase.from('time_entries')
-      .select('id, entry_date, hours, status, description, user_id, project_id, project:projects(name, customer:customers(id, name))')
+      .select('id, entry_date, hours, status, description, user_id, project_id, is_absence, absence_reason:absence_reasons(id, name), project:projects(name, customer:customers(id, name))')
       .gte('entry_date', from).lte('entry_date', to)
       .order('entry_date');
     if (error) {
@@ -151,8 +153,10 @@ export default function ReportsPage() {
   }, [filtered]);
 
   function exportCSV() {
+    // Endast projektrelaterad tid (frånvaro exkluderas)
+    const projectRows = filtered.filter(e => !e.is_absence);
     const headers = ['Datum', 'Användare', 'Kund', 'Projekt', 'Timmar', 'Status', 'Beskrivning'];
-    const rows = filtered.map(e => [
+    const rows = projectRows.map(e => [
       e.entry_date,
       e.user?.full_name || e.user?.email || '',
       e.project?.customer?.name || '',
@@ -161,11 +165,31 @@ export default function ReportsPage() {
       e.status,
       (e.description || '').replace(/\n/g, ' '),
     ]);
-    const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+    downloadCSV([headers, ...rows], `tidrapport_${from}_${to}.csv`);
+  }
+
+  function exportCSVWithAbsence() {
+    const headers = ['Datum', 'Användare', 'Typ', 'Kund', 'Projekt', 'Frånvaroorsak', 'Timmar', 'Status', 'Beskrivning'];
+    const rows = filtered.map(e => [
+      e.entry_date,
+      e.user?.full_name || e.user?.email || '',
+      e.is_absence ? 'Frånvaro' : 'Projekt',
+      e.is_absence ? '' : (e.project?.customer?.name || ''),
+      e.is_absence ? '' : (e.project?.name || ''),
+      e.is_absence ? (e.absence_reason?.name || '') : '',
+      Number(e.hours).toFixed(2),
+      e.status,
+      (e.description || '').replace(/\n/g, ' '),
+    ]);
+    downloadCSV([headers, ...rows], `tidrapport_inkl_franvaro_${from}_${to}.csv`);
+  }
+
+  function downloadCSV(rows: (string | number)[][], filename: string) {
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `tidrapport_${from}_${to}.csv`;
+    a.href = url; a.download = filename;
     a.click(); URL.revokeObjectURL(url);
   }
 
