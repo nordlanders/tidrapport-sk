@@ -16,7 +16,7 @@ import { BarChart3, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, LabelList
 } from 'recharts';
-import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
+import { format, parseISO, startOfMonth, endOfMonth, endOfWeek, subWeeks } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -37,10 +37,15 @@ export default function ReportsPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [from, setFrom] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
-  const [to, setTo] = useState(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
+  // Default tom-datum: sista dagen (söndag) i föregående kalendervecka
+  const [to, setTo] = useState(
+    format(endOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 1 }), 'yyyy-MM-dd')
+  );
   const [projectFilter, setProjectFilter] = useState('all');
   const [customerFilter, setCustomerFilter] = useState('all');
   const [userFilter, setUserFilter] = useState('all');
+  // Status att visa: 'approved' (default), 'submitted', 'draft' eller 'all'
+  const [statusFilter, setStatusFilter] = useState<'approved' | 'submitted' | 'draft' | 'all'>('approved');
 
   useEffect(() => { load(); }, [from, to]);
 
@@ -75,8 +80,9 @@ export default function ReportsPage() {
   const filtered = useMemo(() => entries.filter(e =>
     (projectFilter === 'all' || e.project_id === projectFilter) &&
     (customerFilter === 'all' || e.project?.customer?.id === customerFilter) &&
-    (userFilter === 'all' || e.user_id === userFilter)
-  ), [entries, projectFilter, customerFilter, userFilter]);
+    (userFilter === 'all' || e.user_id === userFilter) &&
+    (statusFilter === 'all' || e.status === statusFilter)
+  ), [entries, projectFilter, customerFilter, userFilter, statusFilter]);
 
   const projects = useMemo(() => {
     const map = new Map<string, string>();
@@ -222,7 +228,7 @@ export default function ReportsPage() {
             <CardDescription>Begränsa data till specifik period, projekt, kund eller användare</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
               <div className="space-y-1">
                 <Label>Från</Label>
                 <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -230,6 +236,18 @@ export default function ReportsPage() {
               <div className="space-y-1">
                 <Label>Till</Label>
                 <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label>Status</Label>
+                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="approved">Godkända</SelectItem>
+                    <SelectItem value="submitted">Inskickade</SelectItem>
+                    <SelectItem value="draft">Inmatade (ej inskickade)</SelectItem>
+                    <SelectItem value="all">Alla statusar</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-1">
                 <Label>Projekt</Label>
