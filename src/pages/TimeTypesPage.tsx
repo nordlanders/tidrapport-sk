@@ -59,11 +59,8 @@ export default function TimeTypesPage() {
 
   function openCreate() {
     setEditing(null);
-    // Default to first code that isn't already used
-    const used = new Set(items.map(i => i.code));
-    const next = CODE_OPTIONS.find(o => !used.has(o.value))?.value ?? 'normal';
-    setCode(next);
-    setName(CODE_OPTIONS.find(o => o.value === next)?.label ?? '');
+    setCode('normal');
+    setName('');
     setBillable(true);
     setActive(true);
     setSortOrder(items.length + 1);
@@ -150,7 +147,7 @@ export default function TimeTypesPage() {
               </DialogHeader>
               <div className="space-y-4 py-2">
                 <div className="space-y-2">
-                  <Label htmlFor="tt-code">Kod</Label>
+                  <Label htmlFor="tt-code">Typ</Label>
                   <select
                     id="tt-code"
                     value={code}
@@ -159,16 +156,18 @@ export default function TimeTypesPage() {
                     className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
                     {CODE_OPTIONS.map(o => (
-                      <option key={o.value} value={o.value}>{o.label} ({o.value})</option>
+                      <option key={o.value} value={o.value}>{o.label}</option>
                     ))}
                   </select>
-                  <p className="text-xs text-muted-foreground">
-                    Koden kan inte ändras efteråt eftersom befintliga tidrapporter refererar till den.
-                  </p>
+                  {editing && (
+                    <p className="text-xs text-muted-foreground">
+                      Typen kan inte ändras efteråt eftersom befintliga tidrapporter refererar till den.
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="tt-name">Namn (visas för användare)</Label>
-                  <Input id="tt-name" value={name} onChange={(e) => setName(e.target.value)} />
+                  <Input id="tt-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="t.ex. Normaltid - debiterbar" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="tt-sort">Sorteringsordning</Label>
