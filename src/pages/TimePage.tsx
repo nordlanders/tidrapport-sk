@@ -397,12 +397,14 @@ export default function TimePage() {
 
   function removeRow(row: Row) {
     const draftIds = Object.values(row.cells).filter(e => e && e.status === 'draft').map(e => e!.id);
-    if (draftIds.length === 0) {
-      // local-only blank or empty extra row — remove immediately, nothing to commit
+    const fullySelected = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
+    if (draftIds.length === 0 && !fullySelected) {
+      // local-only blank row — remove immediately, nothing to commit
       setExtraRows(prev => prev.filter(r => r.local_id !== row.local_id));
       return;
     }
-    // Mark the row as pending removal — actual delete happens on Spara
+    // Mark the row as pending removal — actual delete happens on Spara.
+    // This also covers saved template rows without hours, so they don't reappear after reload.
     setPendingRemovals(prev => {
       const next = new Set(prev);
       next.add(row.key);
@@ -417,6 +419,22 @@ export default function TimePage() {
       }
       return next;
     });
+  }
+
+  async function deleteTemplateForRow(row: Row) {
+    let query = supabase
+      .from('timesheet_templates')
+      .delete()
+      .eq('user_id', user!.id)
+      .eq('is_absence', row.is_absence)
+      .eq('time_type', row.time_type);
+
+    query = row.project_id ? query.eq('project_id', row.project_id) : query.is('project_id', null);
+    query = row.activity_id ? query.eq('activity_id', row.activity_id) : query.is('activity_id', null);
+    query = row.absence_reason_id ? query.eq('absence_reason_id', row.absence_reason_id) : query.is('absence_reason_id', null);
+
+    const { error } = await query;
+    if (error) throw error;
   }
 
   function undoRemoveRow(rowKey: string) {
@@ -650,6 +668,8 @@ export default function TimePage() {
       const { error } = await supabase.from('time_entries').delete().in('id', ids);
       if (error) throw error;
     }
+    const rowsToRemove = rows.filter(r => pendingRemovals.has(r.key));
+    await Promise.all(rowsToRemove.map(deleteTemplateForRow));
     if (localIdsToDrop.length > 0) {
       setExtraRows(prev => prev.filter(r => !localIdsToDrop.includes(r.local_id)));
     }
