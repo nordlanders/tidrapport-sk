@@ -22,7 +22,10 @@ interface TimeTypeRow {
   billable: boolean;
   active: boolean;
   sort_order: number;
+  factor: number;
 }
+
+const FACTOR_OPTIONS = [1.0, 1.5, 2.0];
 
 export default function TimeTypesPage() {
   const { toast } = useToast();
@@ -35,6 +38,7 @@ export default function TimeTypesPage() {
   const [billable, setBillable] = useState(true);
   const [active, setActive] = useState(true);
   const [sortOrder, setSortOrder] = useState<number>(0);
+  const [factor, setFactor] = useState<number>(1.0);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { load(); }, []);
@@ -58,6 +62,7 @@ export default function TimeTypesPage() {
     setBillable(true);
     setActive(true);
     setSortOrder(items.length + 1);
+    setFactor(1.0);
     setOpen(true);
   }
   function openEdit(t: TimeTypeRow) {
@@ -67,6 +72,7 @@ export default function TimeTypesPage() {
     setBillable(t.billable);
     setActive(t.active);
     setSortOrder(t.sort_order);
+    setFactor(Number(t.factor) || 1.0);
     setOpen(true);
   }
 
@@ -80,6 +86,7 @@ export default function TimeTypesPage() {
         billable,
         active,
         sort_order: Number.isFinite(sortOrder) ? sortOrder : 0,
+        factor: Number.isFinite(factor) ? factor : 1.0,
       };
       if (editing) {
         const { error } = await supabase.from('time_types').update(payload).eq('id', editing.id);
