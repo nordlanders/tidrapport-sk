@@ -1044,18 +1044,6 @@ export default function TimePage() {
                         </tr>
                       );
                     })}
-                    <tr className="border-b">
-                      <td colSpan={13} className="p-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={addBlankRow}
-                          className="gap-2 text-muted-foreground hover:text-foreground"
-                        >
-                          <Plus className="h-4 w-4" /> Lägg till rad
-                        </Button>
-                      </td>
-                    </tr>
                   </tbody>
                   {rows.length > 0 && (
                     <tfoot>
@@ -1083,22 +1071,43 @@ export default function TimePage() {
                     </tfoot>
                   )}
                 </table>
-                {rows.length > 0 && (() => {
+                {rows.length > 0 ? (() => {
                   const hasUnsaved = saving || Object.keys(pending).length > 0 || pendingRemovals.size > 0;
                   const unsavedMsg = pendingRemovals.size > 0 && !saving && Object.keys(pending).length === 0
                     ? `${pendingRemovals.size} rad(er) markerade för borttagning – tryck Spara för att slutföra.`
                     : 'Osparade ändringar – vänta tills sparning är klar.';
                   return (
-                    <div className="flex justify-end items-center gap-3 mt-4">
-                      {hasUnsaved && (
-                        <span className="text-xs text-warning">{unsavedMsg}</span>
-                      )}
-                      <Button onClick={submitWeek} disabled={hasUnsaved} className="gap-2">
-                        <Send className="h-4 w-4" /> Skicka in vecka
+                    <div className="flex justify-between items-center gap-3 mt-4">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={addBlankRow}
+                        className="gap-2 text-muted-foreground hover:text-foreground"
+                      >
+                        <Plus className="h-4 w-4" /> Lägg till rad
                       </Button>
+                      <div className="flex items-center gap-3">
+                        {hasUnsaved && (
+                          <span className="text-xs text-warning">{unsavedMsg}</span>
+                        )}
+                        <Button onClick={submitWeek} disabled={hasUnsaved} className="gap-2">
+                          <Send className="h-4 w-4" /> Skicka in vecka
+                        </Button>
+                      </div>
                     </div>
                   );
-                })()}
+                })() : (
+                  <div className="flex justify-start mt-4">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={addBlankRow}
+                      className="gap-2 text-muted-foreground hover:text-foreground"
+                    >
+                      <Plus className="h-4 w-4" /> Lägg till rad
+                    </Button>
+                  </div>
+                )}
                 {saving && (
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mt-2">
                     <Loader2 className="h-3 w-3 animate-spin" /> Sparar…
