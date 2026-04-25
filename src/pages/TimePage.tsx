@@ -323,6 +323,7 @@ export default function TimePage() {
     }
 
     setSaving(true);
+    setDirty(true);
     try {
       if (existing && num === 0) {
         // delete (only allowed if draft)
@@ -402,6 +403,7 @@ export default function TimePage() {
       next.add(row.key);
       return next;
     });
+    setDirty(true);
     // Drop any pending edits for this row
     setPending(prev => {
       const next: Record<string, number> = {};
