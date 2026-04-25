@@ -219,7 +219,7 @@ export default function TimeTypesPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Namn</TableHead>
-                    <TableHead>Kod</TableHead>
+                    <TableHead>Typ</TableHead>
                     <TableHead>Ordning</TableHead>
                     <TableHead>Debiterbar</TableHead>
                     <TableHead>Aktiv</TableHead>
@@ -230,7 +230,9 @@ export default function TimeTypesPage() {
                   {items.map(t => (
                     <TableRow key={t.id}>
                       <TableCell className="font-medium">{t.name}</TableCell>
-                      <TableCell className="text-muted-foreground font-mono text-xs">{t.code}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {CODE_OPTIONS.find(o => o.value === t.code)?.label ?? t.code}
+                      </TableCell>
                       <TableCell className="text-muted-foreground">{t.sort_order}</TableCell>
                       <TableCell>
                         <Switch checked={t.billable} onCheckedChange={(v) => toggleBillable(t, v)} />
