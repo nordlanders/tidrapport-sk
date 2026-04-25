@@ -226,8 +226,13 @@ export default function TimePage() {
     return result.sort((a, b) => {
       const aHas = a.is_absence ? !!a.absence_reason_id : !!a.project_id;
       const bHas = b.is_absence ? !!b.absence_reason_id : !!b.project_id;
+      // Incomplete rows always go last
       if (!aHas && bHas) return 1;
       if (aHas && !bHas) return -1;
+      // Group: project rows first, absence rows after
+      if (aHas && bHas && a.is_absence !== b.is_absence) {
+        return a.is_absence ? 1 : -1;
+      }
       const ai = orderIndex.has(a.key) ? orderIndex.get(a.key)! : Number.MAX_SAFE_INTEGER;
       const bi = orderIndex.has(b.key) ? orderIndex.get(b.key)! : Number.MAX_SAFE_INTEGER;
       if (ai !== bi) return ai - bi;
