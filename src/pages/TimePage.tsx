@@ -24,6 +24,7 @@ import {
   format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
 } from 'date-fns';
 import { isNonWorkingDay, getSwedishHolidayName } from '@/lib/swedishHolidays';
+import { useBridgeDays } from '@/hooks/useBridgeDays';
 import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
 import { cn } from '@/lib/utils';
@@ -106,6 +107,11 @@ export default function TimePage() {
   const [rowOrder, setRowOrder] = useState<string[]>([]);
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
+  const { isBridgeDay, getBridgeDayName } = useBridgeDays();
+
+  // A day is "off" if it's a weekend, Swedish holiday or an admin-managed bridge day.
+  const isOffDay = (d: Date) => isNonWorkingDay(d) || isBridgeDay(d);
+  const offDayLabel = (d: Date) => getSwedishHolidayName(d) ?? getBridgeDayName(d);
 
   useEffect(() => { if (user) load(); }, [user, weekStart]);
 
@@ -246,8 +252,9 @@ export default function TimePage() {
 
   // Förväntade timmar för veckan: 8 h × antalet arbetsdagar (mån–fre exkl. helgdagar)
   const expectedWeekHours = useMemo(
-    () => days.reduce((sum, d) => sum + (isNonWorkingDay(d) ? 0 : 8), 0),
-    [days]
+    () => days.reduce((sum, d) => sum + (isOffDay(d) ? 0 : 8), 0),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [days, isBridgeDay]
   );
 
   function projectLabel(pid: string | null) {
@@ -800,8 +807,8 @@ export default function TimePage() {
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[140px]">Aktivitet</th>
                       <th className="text-left font-medium text-muted-foreground p-2 min-w-[160px]">Tidstyp</th>
                       {days.map(d => {
-                        const wknd = isNonWorkingDay(d);
-                        const holidayName = getSwedishHolidayName(d);
+                        const wknd = isOffDay(d);
+                        const holidayName = offDayLabel(d);
                         return (
                           <th
                             key={d.toISOString()}
@@ -992,7 +999,7 @@ export default function TimePage() {
                             const locked = cell?.status === 'approved' || !rowReady || markedForRemoval;
                             const pendKey = `${row.key}::${date}`;
                             return (
-                              <td key={date} className={cn('p-1 align-middle', isNonWorkingDay(d) && 'bg-muted/60')}>
+                              <td key={date} className={cn('p-1 align-middle', isOffDay(d) && 'bg-muted/60')}>
                                 <CellInput
                                   value={cell ? Number(cell.hours) : 0}
                                   status={cell?.status}
@@ -1054,7 +1061,7 @@ export default function TimePage() {
                         <td className="p-2" colSpan={4}>Total</td>
                         {days.map(d => {
                           const dt = totals.perDay[fmt(d)] ?? 0;
-                          const wknd = isNonWorkingDay(d);
+                          const wknd = isOffDay(d);
                           return (
                             <td
                               key={d.toISOString()}
