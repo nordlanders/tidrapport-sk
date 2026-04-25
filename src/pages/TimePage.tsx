@@ -637,8 +637,10 @@ export default function TimePage() {
     // Collect all draft entry IDs from rows marked for removal
     const ids: string[] = [];
     const localIdsToDrop: string[] = [];
+    const removedKeys: string[] = [];
     for (const r of rows) {
       if (!pendingRemovals.has(r.key)) continue;
+      removedKeys.push(r.key);
       for (const cell of Object.values(r.cells)) {
         if (cell && cell.status === 'draft') ids.push(cell.id);
       }
@@ -651,7 +653,14 @@ export default function TimePage() {
     if (localIdsToDrop.length > 0) {
       setExtraRows(prev => prev.filter(r => !localIdsToDrop.includes(r.local_id)));
     }
-    return pendingRemovals.size;
+    const count = pendingRemovals.size;
+    // Clear the pending removals so the markers go away
+    setPendingRemovals(prev => {
+      const next = new Set(prev);
+      for (const k of removedKeys) next.delete(k);
+      return next;
+    });
+    return count;
   }
 
   async function saveAll() {
