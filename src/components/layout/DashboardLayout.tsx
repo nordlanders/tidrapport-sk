@@ -19,7 +19,6 @@ interface DashboardLayoutProps { children: ReactNode; }
 
 const mainNavItems = [
   { href: '/', icon: Clock, label: 'Tidregistrering' },
-  { href: '/my-reports', icon: ClipboardList, label: 'Mina rapporter' },
 ];
 
 const reportNavItems = [
