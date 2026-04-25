@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Clock, Settings, Users, LogOut, Menu, X, BarChart3,
-  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ClipboardList, ListChecks, CalendarOff, Timer, CalendarX
+  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
