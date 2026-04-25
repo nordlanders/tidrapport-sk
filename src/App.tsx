@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/hooks/useAuth";
 import Auth from "./pages/Auth";
 import TimePage from "./pages/TimePage";
-import MyReportsPage from "./pages/MyReportsPage";
+
 import ReportsPage from "./pages/ReportsPage";
 import ApprovalsPage from "./pages/ApprovalsPage";
 import ProjectsPage from "./pages/ProjectsPage";
@@ -31,7 +31,7 @@ const App = () => (
             <Route path="/" element={<TimePage />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/time" element={<TimePage />} />
-            <Route path="/my-reports" element={<MyReportsPage />} />
+            
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/admin/approvals" element={<ApprovalsPage />} />
             <Route path="/admin/projects" element={<ProjectsPage />} />
