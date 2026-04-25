@@ -24,12 +24,6 @@ interface TimeTypeRow {
   sort_order: number;
 }
 
-const CODE_OPTIONS: { value: TimeTypeCode; label: string }[] = [
-  { value: 'normal', label: 'Normaltid' },
-  { value: 'overtime_simple', label: 'Övertid enkel' },
-  { value: 'overtime_qualified', label: 'Övertid kvalificerad' },
-];
-
 export default function TimeTypesPage() {
   const { toast } = useToast();
   const [items, setItems] = useState<TimeTypeRow[]>([]);
