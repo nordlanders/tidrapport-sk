@@ -379,7 +379,10 @@ export default function ReportsPage() {
                 </CardHeader>
                 <CardContent className="flex gap-3 flex-wrap">
                   <Button onClick={exportCSV} className="gap-2">
-                    <FileSpreadsheet className="h-4 w-4" /> Exportera CSV
+                    <FileSpreadsheet className="h-4 w-4" /> Exportera CSV (endast projekt)
+                  </Button>
+                  <Button onClick={exportCSVWithAbsence} variant="outline" className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Exportera CSV (inkl. frånvaro)
                   </Button>
                   <Button onClick={exportPDF} variant="outline" className="gap-2">
                     <FileText className="h-4 w-4" /> Exportera PDF
