@@ -1,0 +1,2 @@
+ALTER TABLE public.time_types
+ADD COLUMN IF NOT EXISTS factor numeric NOT NULL DEFAULT 1.0;

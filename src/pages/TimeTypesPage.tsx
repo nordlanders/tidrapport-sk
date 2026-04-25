@@ -22,7 +22,10 @@ interface TimeTypeRow {
   billable: boolean;
   active: boolean;
   sort_order: number;
+  factor: number;
 }
+
+const FACTOR_OPTIONS = [1.0, 1.5, 2.0];
 
 export default function TimeTypesPage() {
   const { toast } = useToast();
@@ -35,6 +38,7 @@ export default function TimeTypesPage() {
   const [billable, setBillable] = useState(true);
   const [active, setActive] = useState(true);
   const [sortOrder, setSortOrder] = useState<number>(0);
+  const [factor, setFactor] = useState<number>(1.0);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { load(); }, []);
@@ -58,6 +62,7 @@ export default function TimeTypesPage() {
     setBillable(true);
     setActive(true);
     setSortOrder(items.length + 1);
+    setFactor(1.0);
     setOpen(true);
   }
   function openEdit(t: TimeTypeRow) {
@@ -67,6 +72,7 @@ export default function TimeTypesPage() {
     setBillable(t.billable);
     setActive(t.active);
     setSortOrder(t.sort_order);
+    setFactor(Number(t.factor) || 1.0);
     setOpen(true);
   }
 
@@ -80,6 +86,7 @@ export default function TimeTypesPage() {
         billable,
         active,
         sort_order: Number.isFinite(sortOrder) ? sortOrder : 0,
+        factor: Number.isFinite(factor) ? factor : 1.0,
       };
       if (editing) {
         const { error } = await supabase.from('time_types').update(payload).eq('id', editing.id);
@@ -153,6 +160,20 @@ export default function TimeTypesPage() {
                     onChange={(e) => setSortOrder(Number(e.target.value))}
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="tt-factor">Faktor</Label>
+                  <select
+                    id="tt-factor"
+                    value={factor}
+                    onChange={(e) => setFactor(Number(e.target.value))}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    {FACTOR_OPTIONS.map(f => (
+                      <option key={f} value={f}>{f.toFixed(1).replace('.', ',')}</option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-muted-foreground">Multiplikator för timmarna (t.ex. 1,5 för övertid).</p>
+                </div>
                 <div className="flex items-center justify-between">
                   <div>
                     <Label htmlFor="tt-billable">Debiterbar</Label>
@@ -195,6 +216,7 @@ export default function TimeTypesPage() {
                   <TableRow>
                     <TableHead>Namn</TableHead>
                     <TableHead>Ordning</TableHead>
+                    <TableHead>Faktor</TableHead>
                     <TableHead>Debiterbar</TableHead>
                     <TableHead>Aktiv</TableHead>
                     <TableHead className="w-24 text-right">Åtgärd</TableHead>
@@ -205,6 +227,9 @@ export default function TimeTypesPage() {
                     <TableRow key={t.id}>
                       <TableCell className="font-medium">{t.name}</TableCell>
                       <TableCell className="text-muted-foreground">{t.sort_order}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {Number(t.factor).toFixed(1).replace('.', ',')}
+                      </TableCell>
                       <TableCell>
                         {t.billable ? 'Ja' : 'Nej'}
                       </TableCell>

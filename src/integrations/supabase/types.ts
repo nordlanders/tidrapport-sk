@@ -304,6 +304,7 @@ export type Database = {
           billable: boolean
           code: Database["public"]["Enums"]["time_type"]
           created_at: string
+          factor: number
           id: string
           name: string
           sort_order: number
@@ -314,6 +315,7 @@ export type Database = {
           billable?: boolean
           code: Database["public"]["Enums"]["time_type"]
           created_at?: string
+          factor?: number
           id?: string
           name: string
           sort_order?: number
@@ -324,6 +326,7 @@ export type Database = {
           billable?: boolean
           code?: Database["public"]["Enums"]["time_type"]
           created_at?: string
+          factor?: number
           id?: string
           name?: string
           sort_order?: number
