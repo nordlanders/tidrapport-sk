@@ -1,0 +1,1 @@
+ALTER TABLE public.time_types DROP CONSTRAINT IF EXISTS time_types_code_key;
