@@ -100,6 +100,8 @@ export default function TimePage() {
   const [pending, setPending] = useState<Record<string, number>>({});
   // Row keys marked for removal — committed to DB only when user clicks Spara
   const [pendingRemovals, setPendingRemovals] = useState<Set<string>>(new Set());
+  // True so snart användaren ändrat något (timmar/rader) — rensas först när Spara körts
+  const [dirty, setDirty] = useState(false);
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -120,6 +122,7 @@ export default function TimePage() {
     setExtraRows([]);
     setPendingRemovals(new Set());
     setRowOrder([]);
+    setDirty(false);
     const ws = fmt(weekStart);
     const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
     const [
@@ -320,6 +323,7 @@ export default function TimePage() {
     }
 
     setSaving(true);
+    setDirty(true);
     try {
       if (existing && num === 0) {
         // delete (only allowed if draft)
@@ -399,6 +403,7 @@ export default function TimePage() {
       next.add(row.key);
       return next;
     });
+    setDirty(true);
     // Drop any pending edits for this row
     setPending(prev => {
       const next: Record<string, number> = {};
@@ -661,6 +666,7 @@ export default function TimePage() {
         description: parts.length > 0 ? `Timmar sparade. ${parts.join('. ')}.` : 'Alla ändringar är sparade.',
       });
       if (removedCount > 0) await load();
+      setDirty(false);
     } catch (e: any) {
       toast({ title: 'Fel', description: e.message, variant: 'destructive' });
     }
@@ -1072,10 +1078,10 @@ export default function TimePage() {
                   )}
                 </table>
                 {rows.length > 0 ? (() => {
-                  const hasUnsaved = saving || Object.keys(pending).length > 0 || pendingRemovals.size > 0;
-                  const unsavedMsg = pendingRemovals.size > 0 && !saving && Object.keys(pending).length === 0
-                    ? `${pendingRemovals.size} rad(er) markerade för borttagning – tryck Spara för att slutföra.`
-                    : 'Osparade ändringar – vänta tills sparning är klar.';
+                  const hasUnsaved = saving || Object.keys(pending).length > 0 || pendingRemovals.size > 0 || dirty;
+                  const unsavedMsg = saving
+                    ? 'Osparade ändringar – vänta tills sparning är klar.'
+                    : 'Osparade ändringar – tryck Spara innan du skickar in veckan.';
                   return (
                     <div className="flex justify-between items-center gap-3 mt-4">
                       <Button
