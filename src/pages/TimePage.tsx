@@ -919,10 +919,7 @@ export default function TimePage() {
                               <span>Frånvaro</span>
                             ) : projectLabel(row.project_id)}
                           </td>
-                          <td className={cn(
-                            'p-2 align-middle text-muted-foreground',
-                            row.is_absence && 'bg-muted/70',
-                          )}>
+                          <td className="p-2 align-middle text-muted-foreground">
                             {editableRow ? (
                               row.is_absence ? (
                                 <Select
