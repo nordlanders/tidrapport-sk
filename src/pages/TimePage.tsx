@@ -1078,10 +1078,10 @@ export default function TimePage() {
                   )}
                 </table>
                 {rows.length > 0 ? (() => {
-                  const hasUnsaved = saving || Object.keys(pending).length > 0 || pendingRemovals.size > 0;
-                  const unsavedMsg = pendingRemovals.size > 0 && !saving && Object.keys(pending).length === 0
-                    ? `${pendingRemovals.size} rad(er) markerade för borttagning – tryck Spara för att slutföra.`
-                    : 'Osparade ändringar – vänta tills sparning är klar.';
+                  const hasUnsaved = saving || Object.keys(pending).length > 0 || pendingRemovals.size > 0 || dirty;
+                  const unsavedMsg = saving
+                    ? 'Osparade ändringar – vänta tills sparning är klar.'
+                    : 'Osparade ändringar – tryck Spara innan du skickar in veckan.';
                   return (
                     <div className="flex justify-between items-center gap-3 mt-4">
                       <Button
