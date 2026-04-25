@@ -228,7 +228,7 @@ export default function ReportsPage() {
             <CardDescription>Begränsa data till specifik period, projekt, kund eller användare</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
               <div className="space-y-1">
                 <Label>Från</Label>
                 <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -236,6 +236,18 @@ export default function ReportsPage() {
               <div className="space-y-1">
                 <Label>Till</Label>
                 <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+              </div>
+              <div className="space-y-1">
+                <Label>Status</Label>
+                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="approved">Godkända</SelectItem>
+                    <SelectItem value="submitted">Inskickade</SelectItem>
+                    <SelectItem value="draft">Inmatade (ej inskickade)</SelectItem>
+                    <SelectItem value="all">Alla statusar</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-1">
                 <Label>Projekt</Label>
