@@ -897,10 +897,7 @@ export default function TimePage() {
                               <GripVertical className="h-4 w-4" />
                             </button>
                           </td>
-                          <td className={cn(
-                            'p-2 align-middle font-medium',
-                            row.is_absence && 'bg-muted/70',
-                          )}>
+                          <td className="p-2 align-middle font-medium">
                             {editableRow ? (
                               <Select
                                 value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
