@@ -839,7 +839,7 @@ export default function TimePage() {
                           Inga rader än. Klicka <strong>Lägg till rad</strong> för att börja.
                         </td>
                       </tr>
-                    ) : rows.map(row => {
+                    ) : rows.map((row, idx) => {
                       const rowTotal = days.reduce((s, d) => {
                         const date = fmt(d);
                         const pendKey = `${row.key}::${date}`;
@@ -850,6 +850,9 @@ export default function TimePage() {
                       const hasAnyEntries = Object.values(row.cells).some(e => !!e);
                       const editableRow = !hasAnyEntries && rowTotal === 0;
                       const markedForRemoval = pendingRemovals.has(row.key);
+                      // Tydlig avskiljande linje när vi byter mellan projekt- och frånvarorader
+                      const prev = idx > 0 ? rows[idx - 1] : null;
+                      const sectionBoundary = prev !== null && prev.is_absence !== row.is_absence;
                       return (
                         <tr
                           key={row.key}
@@ -871,6 +874,7 @@ export default function TimePage() {
                           }}
                           className={cn(
                             'border-b hover:bg-muted/30 transition-colors',
+                            sectionBoundary && 'border-t-2 border-t-foreground/40',
                             markedForRemoval && 'opacity-50 line-through bg-destructive/5',
                             draggingKey === row.key && 'opacity-40',
                             dragOverKey === row.key && draggingKey !== row.key && 'bg-primary/10',
