@@ -137,6 +137,7 @@ export default function TimePage() {
     const [
       { data: projData },
       { data: actData },
+      { data: actProjData },
       { data: absData },
       { data: ttData },
       { data: entryData },
@@ -144,6 +145,7 @@ export default function TimePage() {
     ] = await Promise.all([
       supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name').eq('active', true).order('name'),
+      supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
       supabase.from('time_types').select('code, name, billable, sort_order').eq('active', true).order('sort_order').order('name'),
       supabase.from('time_entries')
@@ -156,6 +158,12 @@ export default function TimePage() {
     ]);
     setProjects((projData ?? []) as any);
     setActivities((actData ?? []) as any);
+    const apMap: Record<string, Set<string>> = {};
+    (actProjData ?? []).forEach((r: any) => {
+      if (!apMap[r.activity_id]) apMap[r.activity_id] = new Set();
+      apMap[r.activity_id].add(r.project_id);
+    });
+    setActivityProjectMap(apMap);
     setAbsenceReasons((absData ?? []) as any);
     setTimeTypes((ttData ?? []) as any);
     setEntries((entryData ?? []) as any);
