@@ -924,7 +924,9 @@ export default function TimePage() {
                       }, 0);
                       const rowLocked = Object.values(row.cells).some(e => e?.status === 'approved');
                       const hasAnyEntries = Object.values(row.cells).some(e => !!e);
-                      const editableRow = !hasAnyEntries && rowTotal === 0;
+                      const fullySelected = row.is_absence ? !!row.absence_reason_id : (!!row.project_id && !!row.activity_id);
+                      // Lås projekt/aktivitet/orsak så snart raden är fullt vald — visas då som vanlig text
+                      const editableRow = !hasAnyEntries && rowTotal === 0 && !fullySelected;
                       const markedForRemoval = pendingRemovals.has(row.key);
                       // Tydlig avskiljande linje när vi byter mellan projekt- och frånvarorader
                       const prev = idx > 0 ? rows[idx - 1] : null;
