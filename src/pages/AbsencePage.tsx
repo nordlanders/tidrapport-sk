@@ -116,6 +116,15 @@ export default function AbsencePage() {
                   <Label htmlFor="abs-active">Aktiv</Label>
                   <Switch id="abs-active" checked={active} onCheckedChange={setActive} />
                 </div>
+                <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="abs-default">Visa som standardrad för alla</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Frånvaroorsaken läggs automatiskt till som en rad i tidsregistreringen för alla användare varje vecka.
+                    </p>
+                  </div>
+                  <Switch id="abs-default" checked={isDefault} onCheckedChange={setIsDefault} />
+                </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setOpen(false)}>Avbryt</Button>
