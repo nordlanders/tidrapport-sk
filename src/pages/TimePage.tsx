@@ -1045,9 +1045,9 @@ export default function TimePage() {
                               : activityLabel(row.activity_id)}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
-                            {(() => {
-                              // Locked for absence rows (always normaltid) and for rows with non-draft entries
-                              const ttDisabled = row.is_absence || rowLocked || !editableRow;
+                            {row.is_absence ? null : (() => {
+                              // Locked for rows with non-draft entries
+                              const ttDisabled = rowLocked || !editableRow;
                               return (
                                 <Select
                                   value={row.time_type}
