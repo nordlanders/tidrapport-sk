@@ -94,6 +94,8 @@ export default function TimePage() {
   const { toast } = useToast();
   const [projects, setProjects] = useState<Project[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  // activityId -> set of projectIds it's locked to (empty/missing = all projects)
+  const [activityProjectMap, setActivityProjectMap] = useState<Record<string, Set<string>>>({});
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
   const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
