@@ -492,6 +492,17 @@ export default function TimePage() {
     setDirty(true);
   }
 
+  function activityAllowedForProject(activityId: string, projectId: string | null): boolean {
+    const linked = activityProjectMap[activityId];
+    if (!linked || linked.size === 0) return true; // generic
+    if (!projectId) return false;
+    return linked.has(projectId);
+  }
+
+  function activitiesForProject(projectId: string | null): Activity[] {
+    return activities.filter(a => activityAllowedForProject(a.id, projectId));
+  }
+
   function changeRowProject(row: Row, value: string) {
     if (value === ABSENCE_PROJECT_VALUE) {
       // Switch to absence row
@@ -504,13 +515,18 @@ export default function TimePage() {
       });
       return;
     }
+    // Keep current activity only if still allowed for the new project
+    const keepActivity = !row.is_absence
+      && row.activity_id
+      && activityAllowedForProject(row.activity_id, value);
     updateRow(row, {
       is_absence: false,
       project_id: value,
-      activity_id: row.is_absence ? null : row.activity_id,
+      activity_id: keepActivity ? row.activity_id : null,
       absence_reason_id: null,
     });
   }
+
 
   function changeRowActivity(row: Row, activityId: string | null) {
     updateRow(row, { activity_id: activityId });
