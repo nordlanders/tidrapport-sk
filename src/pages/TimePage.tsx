@@ -660,7 +660,9 @@ export default function TimePage() {
       absence_reason_id: string | null;
       is_absence: boolean;
       time_type: TimeType;
+      effective_from: string;
     }[] = [];
+    const ws = fmt(weekStart);
     for (const r of rows) {
       if (pendingRemovals.has(r.key)) continue;
       const fullySelected = r.is_absence ? !!r.absence_reason_id : !!r.project_id;
@@ -675,6 +677,7 @@ export default function TimePage() {
         absence_reason_id: r.absence_reason_id,
         is_absence: r.is_absence,
         time_type: r.time_type,
+        effective_from: ws,
       });
     }
     if (payload.length === 0) return 0;
