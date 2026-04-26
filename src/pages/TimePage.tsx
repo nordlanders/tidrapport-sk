@@ -94,6 +94,8 @@ export default function TimePage() {
   const { toast } = useToast();
   const [projects, setProjects] = useState<Project[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  // activityId -> set of projectIds it's locked to (empty/missing = all projects)
+  const [activityProjectMap, setActivityProjectMap] = useState<Record<string, Set<string>>>({});
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
   const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -135,6 +137,7 @@ export default function TimePage() {
     const [
       { data: projData },
       { data: actData },
+      { data: actProjData },
       { data: absData },
       { data: ttData },
       { data: entryData },
@@ -142,6 +145,7 @@ export default function TimePage() {
     ] = await Promise.all([
       supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name').eq('active', true).order('name'),
+      supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
       supabase.from('time_types').select('code, name, billable, sort_order').eq('active', true).order('sort_order').order('name'),
       supabase.from('time_entries')
@@ -154,6 +158,12 @@ export default function TimePage() {
     ]);
     setProjects((projData ?? []) as any);
     setActivities((actData ?? []) as any);
+    const apMap: Record<string, Set<string>> = {};
+    (actProjData ?? []).forEach((r: any) => {
+      if (!apMap[r.activity_id]) apMap[r.activity_id] = new Set();
+      apMap[r.activity_id].add(r.project_id);
+    });
+    setActivityProjectMap(apMap);
     setAbsenceReasons((absData ?? []) as any);
     setTimeTypes((ttData ?? []) as any);
     setEntries((entryData ?? []) as any);
@@ -482,6 +492,17 @@ export default function TimePage() {
     setDirty(true);
   }
 
+  function activityAllowedForProject(activityId: string, projectId: string | null): boolean {
+    const linked = activityProjectMap[activityId];
+    if (!linked || linked.size === 0) return true; // generic
+    if (!projectId) return false;
+    return linked.has(projectId);
+  }
+
+  function activitiesForProject(projectId: string | null): Activity[] {
+    return activities.filter(a => activityAllowedForProject(a.id, projectId));
+  }
+
   function changeRowProject(row: Row, value: string) {
     if (value === ABSENCE_PROJECT_VALUE) {
       // Switch to absence row
@@ -494,13 +515,18 @@ export default function TimePage() {
       });
       return;
     }
+    // Keep current activity only if still allowed for the new project
+    const keepActivity = !row.is_absence
+      && row.activity_id
+      && activityAllowedForProject(row.activity_id, value);
     updateRow(row, {
       is_absence: false,
       project_id: value,
-      activity_id: row.is_absence ? null : row.activity_id,
+      activity_id: keepActivity ? row.activity_id : null,
       absence_reason_id: null,
     });
   }
+
 
   function changeRowActivity(row: Row, activityId: string | null) {
     updateRow(row, { activity_id: activityId });
@@ -1032,13 +1058,21 @@ export default function TimePage() {
                                     <SelectValue placeholder="Välj aktivitet *" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {activities.length === 0 ? (
-                                      <div className="px-2 py-1.5 text-xs text-muted-foreground">
-                                        Inga aktiviteter. Be admin lägga till.
-                                      </div>
-                                    ) : activities.map(a => (
-                                      <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
-                                    ))}
+                                    {(() => {
+                                      const opts = activitiesForProject(row.project_id);
+                                      if (opts.length === 0) {
+                                        return (
+                                          <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                                            {activities.length === 0
+                                              ? 'Inga aktiviteter. Be admin lägga till.'
+                                              : 'Inga aktiviteter är kopplade till detta projekt.'}
+                                          </div>
+                                        );
+                                      }
+                                      return opts.map(a => (
+                                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                                      ));
+                                    })()}
                                   </SelectContent>
                                 </Select>
                               )

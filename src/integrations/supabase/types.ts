@@ -68,6 +68,42 @@ export type Database = {
         }
         Relationships: []
       }
+      activity_projects: {
+        Row: {
+          activity_id: string
+          created_at: string
+          id: string
+          project_id: string
+        }
+        Insert: {
+          activity_id: string
+          created_at?: string
+          id?: string
+          project_id: string
+        }
+        Update: {
+          activity_id?: string
+          created_at?: string
+          id?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_projects_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_projects_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bridge_days: {
         Row: {
           created_at: string
