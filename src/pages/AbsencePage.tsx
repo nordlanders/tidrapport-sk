@@ -163,7 +163,12 @@ export default function AbsencePage() {
                 <TableBody>
                   {items.map(a => (
                     <TableRow key={a.id}>
-                      <TableCell className="font-medium">{a.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                          {a.name}
+                          {a.is_default && <Badge variant="secondary" className="text-xs">Standardrad</Badge>}
+                        </div>
+                      </TableCell>
                       <TableCell className="text-muted-foreground">{a.description ?? '—'}</TableCell>
                       <TableCell>
                         <span className={a.active ? 'text-success font-medium' : 'text-muted-foreground'}>
