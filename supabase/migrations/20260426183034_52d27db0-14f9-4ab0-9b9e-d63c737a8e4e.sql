@@ -1,0 +1,1 @@
+ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS require_time_type boolean NOT NULL DEFAULT true;
