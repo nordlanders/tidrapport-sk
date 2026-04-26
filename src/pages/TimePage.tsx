@@ -305,7 +305,9 @@ export default function TimePage() {
     setRowOrder(next);
   }
 
-  async function setCellValue(row: Row, date: string, raw: string) {
+  // Buffrar timändringar i `pending` istället för att skriva direkt till DB.
+  // Värdena committas till databasen först när användaren klickar Spara.
+  function setCellValue(row: Row, date: string, raw: string) {
     const val = raw.trim().replace(',', '.');
     const num = val === '' ? 0 : Number(val);
     if (Number.isNaN(num) || num < 0) {
@@ -317,14 +319,15 @@ export default function TimePage() {
       return;
     }
     const existing = row.cells[date];
-    // No change?
-    if (existing && Number(existing.hours) === num) return;
-    if (!existing && num === 0) return;
-
+    if (existing?.status === 'approved') {
+      toast({ title: 'Godkänd post', description: 'Godkända poster kan inte ändras.', variant: 'destructive' });
+      return;
+    }
     // Validate daily total <= 16h across all rows
     const currentDayTotal = totals.perDay[date] ?? 0;
-    const previousCellHours = existing ? Number(existing.hours) : 0;
-    const newDayTotal = currentDayTotal - previousCellHours + num;
+    const pendKey = `${row.key}::${date}`;
+    const previousVal = pendKey in pending ? pending[pendKey] : (existing ? Number(existing.hours) : 0);
+    const newDayTotal = currentDayTotal - previousVal + num;
     if (newDayTotal > 16) {
       toast({
         title: 'Max 16 timmar per dag',
@@ -333,73 +336,17 @@ export default function TimePage() {
       });
       return;
     }
-
-    setSaving(true);
-    setDirty(true);
-    try {
-      if (existing && num === 0) {
-        // delete (only allowed if draft)
-        if (existing.status !== 'draft') {
-          toast({ title: 'Kan inte ta bort', description: 'Endast utkast kan tas bort.', variant: 'destructive' });
-          return;
-        }
-        const { error } = await supabase.from('time_entries').delete().eq('id', existing.id);
-        if (error) throw error;
-        setEntries(prev => prev.filter(e => e.id !== existing.id));
-      } else if (existing) {
-        if (existing.status === 'approved') {
-          toast({ title: 'Godkänd post', description: 'Godkända poster kan inte ändras.', variant: 'destructive' });
-          return;
-        }
-        const { error } = await supabase.from('time_entries').update({ hours: num }).eq('id', existing.id);
-        if (error) throw error;
-        setEntries(prev => prev.map(e => e.id === existing.id ? { ...e, hours: num } : e));
+    const savedHours = existing ? Number(existing.hours) : 0;
+    setPending(prev => {
+      const next = { ...prev };
+      if (num === savedHours) {
+        delete next[pendKey];
       } else {
-        if (row.is_absence) {
-          if (!row.absence_reason_id) {
-            toast({ title: 'Välj frånvaroorsak först', variant: 'destructive' });
-            return;
-          }
-          const { data, error } = await supabase.from('time_entries').insert({
-            user_id: user!.id,
-            project_id: null,
-            activity_id: null,
-            absence_reason_id: row.absence_reason_id,
-            is_absence: true,
-            entry_date: date,
-            hours: num,
-            time_type: 'normal',
-          }).select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type').single();
-          if (error) throw error;
-          if (data) setEntries(prev => [...prev, data as any]);
-        } else {
-          if (!row.project_id) {
-            toast({ title: 'Välj projekt först', variant: 'destructive' });
-            return;
-          }
-          if (!row.activity_id) {
-            toast({ title: 'Välj aktivitet först', description: 'Aktivitet är obligatorisk för projekt.', variant: 'destructive' });
-            return;
-          }
-          const { data, error } = await supabase.from('time_entries').insert({
-            user_id: user!.id,
-            project_id: row.project_id,
-            activity_id: row.activity_id,
-            absence_reason_id: null,
-            is_absence: false,
-            entry_date: date,
-            hours: num,
-            time_type: row.time_type,
-          }).select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type').single();
-          if (error) throw error;
-          if (data) setEntries(prev => [...prev, data as any]);
-        }
+        next[pendKey] = num;
       }
-    } catch (e: any) {
-      toast({ title: 'Fel', description: e.message, variant: 'destructive' });
-    } finally {
-      setSaving(false);
-    }
+      return next;
+    });
+    if (num !== savedHours) setDirty(true);
   }
 
   function removeRow(row: Row) {
