@@ -21,7 +21,7 @@ import {
   Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Save, Undo2, GripVertical
 } from 'lucide-react';
 import {
-  format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
+  format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks, isSameDay
 } from 'date-fns';
 import { isNonWorkingDay, getSwedishHolidayName, isDayBeforeHoliday, isSwedishHoliday } from '@/lib/swedishHolidays';
 import { useBridgeDays } from '@/hooks/useBridgeDays';
@@ -974,6 +974,7 @@ export default function TimePage() {
                       {days.map(d => {
                         const wknd = isOffDay(d);
                         const holidayName = offDayLabel(d);
+                        const today = isSameDay(d, new Date());
                         return (
                           <th
                             key={d.toISOString()}
@@ -981,10 +982,14 @@ export default function TimePage() {
                             className={cn(
                               'text-center font-medium p-2 min-w-[72px] text-muted-foreground',
                               wknd && 'bg-muted',
+                              today && 'bg-primary/10 text-primary border-x-2 border-t-2 border-primary',
                             )}
                           >
                             <div className="capitalize">{format(d, 'EEE', { locale: sv })}</div>
                             <div className="text-xs font-normal">{format(d, 'd/M', { locale: sv })}</div>
+                            {today && (
+                              <div className="text-[10px] font-semibold uppercase tracking-wide">Idag</div>
+                            )}
                             {holidayName && (
                               <div className="text-[10px] font-normal text-muted-foreground truncate max-w-[80px]" title={holidayName}>
                                 {holidayName}
@@ -1186,7 +1191,7 @@ export default function TimePage() {
                             const locked = cell?.status === 'approved' || !rowReady || markedForRemoval;
                             const pendKey = `${row.key}::${date}`;
                             return (
-                              <td key={date} className={cn('p-1 align-middle', isOffDay(d) && 'bg-muted/60')}>
+                              <td key={date} className={cn('p-1 align-middle', isOffDay(d) && 'bg-muted/60', isSameDay(d, new Date()) && 'bg-primary/5 border-x-2 border-primary')}>
                                 <CellInput
                                   value={cell ? Number(cell.hours) : 0}
                                   status={cell?.status}
@@ -1234,12 +1239,14 @@ export default function TimePage() {
                         {days.map(d => {
                           const dt = totals.perDay[fmt(d)] ?? 0;
                           const wknd = isOffDay(d);
+                          const today = isSameDay(d, new Date());
                           return (
                             <td
                               key={d.toISOString()}
                               className={cn(
                                 'p-2 text-center mono',
                                 wknd && 'bg-muted',
+                                today && 'bg-primary/10 border-x-2 border-b-2 border-primary text-primary',
                                 dt > 16 && 'text-destructive',
                               )}
                             >
