@@ -28,6 +28,7 @@ import { useBridgeDays } from '@/hooks/useBridgeDays';
 import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
 import { cn } from '@/lib/utils';
+import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 
 type TimeType = 'normal' | 'overtime_simple' | 'overtime_qualified';
 
@@ -110,6 +111,12 @@ export default function TimePage() {
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   const { isBridgeDay, getBridgeDayName } = useBridgeDays();
+
+  // Varna användaren om de försöker navigera bort med osparade ändringar
+  useUnsavedChangesWarning(
+    dirty,
+    'Du har osparade ändringar (nya projekt eller inrapporterad tid). Vill du lämna sidan ändå?'
+  );
 
   // A day is "off" if it's a weekend, Swedish holiday or an admin-managed bridge day.
   const isOffDay = (d: Date) => isNonWorkingDay(d) || isBridgeDay(d);
@@ -494,6 +501,7 @@ export default function TimePage() {
       absence_reason_id: null,
       time_type: 'normal',
     }]);
+    setDirty(true);
   }
 
   function updateRow(row: Row, patch: Partial<ExtraRow>) {
@@ -524,6 +532,7 @@ export default function TimePage() {
       const filtered = prev.filter(r => r.local_id !== next.local_id);
       return [...filtered, next];
     });
+    setDirty(true);
   }
 
   function changeRowProject(row: Row, value: string) {
