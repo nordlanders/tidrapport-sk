@@ -275,10 +275,20 @@ export default function TimePage() {
     return { perDay, week };
   }, [rows, days, pending, pendingRemovals]);
 
-  // Förväntade timmar per dag: 8 h på vanliga arbetsdagar,
-  // 5 h på arbetsdag som är dag före röd dag, 0 h på arbetsfria dagar.
+  // Förväntade timmar per dag:
+  // - 0 h på röda dagar och klämdagar (även om de råkar vara dag före röd dag)
+  // - 5 h på arbetsdag (mån–fre) eller lördag som är dag före röd dag
+  // - 0 h på vanliga lördagar/söndagar
+  // - 8 h på vanliga arbetsdagar
   const expectedHoursForDay = (d: Date) => {
-    if (isOffDay(d)) return 0;
+    // Röd dag eller klämdag => 0 h (täcker även "dag före röd dag är också röd dag")
+    if (isOffDay(d)) {
+      // Lördag som inte är röd/klämdag men är dag före röd dag => 5 h
+      if (d.getDay() === 6 && !isSwedishHoliday(d) && !isBridgeDay(d) && isDayBeforeHoliday(d)) {
+        return 5;
+      }
+      return 0;
+    }
     if (isDayBeforeHoliday(d)) return 5;
     return 8;
   };
