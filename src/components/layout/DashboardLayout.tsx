@@ -23,23 +23,23 @@ const mainNavItems = [
 ];
 
 const reportNavItems = [
-  { href: '/reports?view=overview', label: 'Översikt', icon: BarChart3 },
-  { href: '/reports?view=project', label: 'Per projekt', icon: FolderKanban },
-  { href: '/reports?view=customer', label: 'Per kund', icon: Building2 },
-  { href: '/reports?view=user', label: 'Per användare', icon: Users },
   { href: '/reports?view=export', label: 'Export', icon: FileSpreadsheet },
+  { href: '/reports?view=customer', label: 'Per kund', icon: Building2 },
+  { href: '/reports?view=project', label: 'Per projekt', icon: FolderKanban },
+  { href: '/reports?view=user', label: 'Per användare', icon: Users },
+  { href: '/reports?view=overview', label: 'Översikt', icon: BarChart3 },
 ];
 
 const adminNavItems = [
-  { href: '/admin/approvals', icon: FileCheck, label: 'Godkännanden' },
-  { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' },
-  { href: '/admin/customers', icon: Building2, label: 'Kunder' },
   { href: '/admin/activities', icon: ListChecks, label: 'Aktiviteter' },
-  { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
-  { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
-  { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },
   { href: '/admin/users', icon: Users, label: 'Användare' },
+  { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
+  { href: '/admin/approvals', icon: FileCheck, label: 'Godkännanden' },
+  { href: '/admin/customers', icon: Building2, label: 'Kunder' },
+  { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },
   { href: '/admin/help', icon: HelpCircle, label: 'Manual (admin)' },
+  { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' },
+  { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
