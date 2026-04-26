@@ -23,7 +23,7 @@ import {
 import {
   format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
 } from 'date-fns';
-import { isNonWorkingDay, getSwedishHolidayName } from '@/lib/swedishHolidays';
+import { isNonWorkingDay, getSwedishHolidayName, isDayBeforeHoliday } from '@/lib/swedishHolidays';
 import { useBridgeDays } from '@/hooks/useBridgeDays';
 import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -275,9 +275,17 @@ export default function TimePage() {
     return { perDay, week };
   }, [rows, days, pending, pendingRemovals]);
 
-  // Förväntade timmar för veckan: 8 h × antalet arbetsdagar (mån–fre exkl. helgdagar)
+  // Förväntade timmar per dag: 8 h på vanliga arbetsdagar,
+  // 5 h på arbetsdag som är dag före röd dag, 0 h på arbetsfria dagar.
+  const expectedHoursForDay = (d: Date) => {
+    if (isOffDay(d)) return 0;
+    if (isDayBeforeHoliday(d)) return 5;
+    return 8;
+  };
+
+  // Förväntade timmar för veckan: summan av varje dags förväntade timmar.
   const expectedWeekHours = useMemo(
-    () => days.reduce((sum, d) => sum + (isOffDay(d) ? 0 : 8), 0),
+    () => days.reduce((sum, d) => sum + expectedHoursForDay(d), 0),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [days, isBridgeDay]
   );
