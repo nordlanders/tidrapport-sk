@@ -1191,7 +1191,7 @@ export default function TimePage() {
                             const locked = cell?.status === 'approved' || !rowReady || markedForRemoval;
                             const pendKey = `${row.key}::${date}`;
                             return (
-                              <td key={date} className={cn('p-1 align-middle', isOffDay(d) && 'bg-muted/60')}>
+                              <td key={date} className={cn('p-1 align-middle', isOffDay(d) && 'bg-muted/60', isSameDay(d, new Date()) && 'bg-primary/5 border-x-2 border-primary')}>
                                 <CellInput
                                   value={cell ? Number(cell.hours) : 0}
                                   status={cell?.status}
