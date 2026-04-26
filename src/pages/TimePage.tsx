@@ -38,7 +38,7 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; restrict_activities: boolean; customer: { name: string } | null; }
+interface Project { id: string; name: string; restrict_activities: boolean; require_time_type: boolean; customer: { name: string } | null; }
 interface Activity { id: string; name: string; }
 interface AbsenceReason { id: string; name: string; }
 interface TimeTypeOption { code: TimeType; name: string; billable: boolean; sort_order: number; }
@@ -143,7 +143,7 @@ export default function TimePage() {
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('projects').select('id, name, restrict_activities, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('projects').select('id, name, restrict_activities, require_time_type, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
@@ -535,11 +535,14 @@ export default function TimePage() {
     const keepActivity = !row.is_absence
       && row.activity_id
       && activityAllowedForProject(row.activity_id, value);
+    const newProj = projects.find(p => p.id === value);
+    const nextTimeType: TimeType = newProj && !newProj.require_time_type ? 'normal' : row.time_type;
     updateRow(row, {
       is_absence: false,
       project_id: value,
       activity_id: keepActivity ? row.activity_id : null,
       absence_reason_id: null,
+      time_type: nextTimeType,
     });
   }
 
@@ -1098,6 +1101,11 @@ export default function TimePage() {
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
                             {row.is_absence ? null : (() => {
+                              const proj = row.project_id ? projects.find(p => p.id === row.project_id) : null;
+                              // If project doesn't require a time type, don't show the selector
+                              if (proj && !proj.require_time_type) {
+                                return <span className="text-xs text-muted-foreground">–</span>;
+                              }
                               // Locked for rows with non-draft entries
                               const ttDisabled = rowLocked || !editableRow;
                               return (

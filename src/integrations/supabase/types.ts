@@ -220,6 +220,7 @@ export type Database = {
           id: string
           is_public: boolean
           name: string
+          require_time_type: boolean
           restrict_activities: boolean
           updated_at: string
         }
@@ -231,6 +232,7 @@ export type Database = {
           id?: string
           is_public?: boolean
           name: string
+          require_time_type?: boolean
           restrict_activities?: boolean
           updated_at?: string
         }
@@ -242,6 +244,7 @@ export type Database = {
           id?: string
           is_public?: boolean
           name?: string
+          require_time_type?: boolean
           restrict_activities?: boolean
           updated_at?: string
         }
