@@ -209,6 +209,15 @@ export default function ProjectsPage() {
                     </div>
                     <Switch id="p-public" checked={isPublic} onCheckedChange={setIsPublic} />
                   </div>
+                  <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="p-restrict">Endast egna aktiviteter</Label>
+                      <p className="text-xs text-muted-foreground">
+                        När detta är på visas bara aktiviteter som specifikt kopplats till projektet i tidsregistreringen – generiska aktiviteter exkluderas.
+                      </p>
+                    </div>
+                    <Switch id="p-restrict" checked={restrictActivities} onCheckedChange={setRestrictActivities} />
+                  </div>
                   {!isPublic && (
                     <div className="space-y-2">
                       <Label>Medlemmar</Label>
