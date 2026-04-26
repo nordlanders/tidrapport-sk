@@ -143,7 +143,7 @@ export default function TimePage() {
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('projects').select('id, name, restrict_activities, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
