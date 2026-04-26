@@ -25,6 +25,7 @@ interface Project {
   is_public: boolean;
   restrict_activities: boolean;
   require_time_type: boolean;
+  is_default: boolean;
   customer: { name: string } | null;
   members: { user_id: string }[];
 }
@@ -46,6 +47,7 @@ export default function ProjectsPage() {
   const [isPublic, setIsPublic] = useState(false);
   const [restrictActivities, setRestrictActivities] = useState(false);
   const [requireTimeType, setRequireTimeType] = useState(true);
+  const [isDefault, setIsDefault] = useState(false);
   const [memberIds, setMemberIds] = useState<string[]>([]);
 
   useEffect(() => { load(); }, []);
@@ -54,7 +56,7 @@ export default function ProjectsPage() {
     setLoading(true);
     const [{ data: pData }, { data: cData }, { data: uData }] = await Promise.all([
       supabase.from('projects')
-        .select('id, name, description, customer_id, active, is_public, restrict_activities, require_time_type, customer:customers(name), members:project_members(user_id)')
+        .select('id, name, description, customer_id, active, is_public, restrict_activities, require_time_type, is_default, customer:customers(name), members:project_members(user_id)')
         .order('name'),
       supabase.from('customers').select('id, name').order('name'),
       supabase.from('profiles').select('id, full_name, email').order('full_name'),
@@ -67,7 +69,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setMemberIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setMemberIds([]);
     setDialogOpen(true);
   }
 
@@ -80,6 +82,7 @@ export default function ProjectsPage() {
     setIsPublic(p.is_public);
     setRestrictActivities(p.restrict_activities);
     setRequireTimeType(p.require_time_type);
+    setIsDefault(p.is_default);
     setMemberIds(p.members.map(m => m.user_id));
     setDialogOpen(true);
   }
@@ -96,6 +99,7 @@ export default function ProjectsPage() {
         is_public: isPublic,
         restrict_activities: restrictActivities,
         require_time_type: requireTimeType,
+        is_default: isDefault,
       };
       let projectId: string;
       if (editing) {
@@ -231,6 +235,15 @@ export default function ProjectsPage() {
                     </div>
                     <Switch id="p-require-tt" checked={requireTimeType} onCheckedChange={setRequireTimeType} />
                   </div>
+                  <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="p-default">Visa som standardrad för alla</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Projektet läggs automatiskt till som en rad i tidsregistreringen för alla användare varje vecka.
+                      </p>
+                    </div>
+                    <Switch id="p-default" checked={isDefault} onCheckedChange={setIsDefault} />
+                  </div>
                   {!isPublic && (
                     <div className="space-y-2">
                       <Label>Medlemmar</Label>
@@ -279,6 +292,7 @@ export default function ProjectsPage() {
                         {p.is_public && <Badge>Öppet för alla</Badge>}
                         {p.restrict_activities && <Badge variant="outline">Endast egna aktiviteter</Badge>}
                         {!p.require_time_type && <Badge variant="outline">Ingen tidstyp</Badge>}
+                        {p.is_default && <Badge>Standardrad</Badge>}
                         {p.customer && <Badge variant="outline">{p.customer.name}</Badge>}
                       </div>
                       {p.description && <p className="text-sm text-muted-foreground mt-1">{p.description}</p>}

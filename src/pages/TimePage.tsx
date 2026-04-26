@@ -38,9 +38,9 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; restrict_activities: boolean; require_time_type: boolean; customer: { name: string } | null; }
+interface Project { id: string; name: string; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; customer: { name: string } | null; }
 interface Activity { id: string; name: string; }
-interface AbsenceReason { id: string; name: string; }
+interface AbsenceReason { id: string; name: string; is_default: boolean; }
 interface TimeTypeOption { code: TimeType; name: string; billable: boolean; sort_order: number; }
 interface Entry {
   id: string; entry_date: string; hours: number;
@@ -143,10 +143,10 @@ export default function TimePage() {
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('projects').select('id, name, restrict_activities, require_time_type, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('projects').select('id, name, restrict_activities, require_time_type, is_default, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
-      supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
+      supabase.from('absence_reasons').select('id, name, is_default').eq('active', true).order('name'),
       supabase.from('time_types').select('code, name, billable, sort_order').eq('active', true).order('sort_order').order('name'),
       supabase.from('time_entries')
         .select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type')
@@ -187,6 +187,37 @@ export default function TimePage() {
         activity_id: t.activity_id,
         absence_reason_id: t.absence_reason_id,
         time_type: tt,
+      });
+    }
+
+    // Seed default projects (admin-flagged) – visas automatiskt för alla
+    for (const p of (projData ?? []) as any[]) {
+      if (!p.is_default) continue;
+      const k = rowKey(false, p.id, null, null, 'normal');
+      if (entryKeys.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      seeded.push({
+        local_id: newLocalId(),
+        is_absence: false,
+        project_id: p.id,
+        activity_id: null,
+        absence_reason_id: null,
+        time_type: 'normal',
+      });
+    }
+    // Seed default absence reasons – visas automatiskt för alla
+    for (const a of (absData ?? []) as any[]) {
+      if (!a.is_default) continue;
+      const k = rowKey(true, null, null, a.id, 'normal');
+      if (entryKeys.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      seeded.push({
+        local_id: newLocalId(),
+        is_absence: true,
+        project_id: null,
+        activity_id: null,
+        absence_reason_id: a.id,
+        time_type: 'normal',
       });
     }
     setExtraRows(seeded);

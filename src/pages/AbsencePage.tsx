@@ -13,9 +13,10 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Pencil, Trash2, CalendarOff } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 interface AbsenceReason {
-  id: string; name: string; description: string | null; active: boolean;
+  id: string; name: string; description: string | null; active: boolean; is_default: boolean;
 }
 
 export default function AbsencePage() {
@@ -27,6 +28,7 @@ export default function AbsencePage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [active, setActive] = useState(true);
+  const [isDefault, setIsDefault] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { load(); }, []);
@@ -41,12 +43,12 @@ export default function AbsencePage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setActive(true);
+    setName(''); setDescription(''); setActive(true); setIsDefault(false);
     setOpen(true);
   }
   function openEdit(a: AbsenceReason) {
     setEditing(a);
-    setName(a.name); setDescription(a.description ?? ''); setActive(a.active);
+    setName(a.name); setDescription(a.description ?? ''); setActive(a.active); setIsDefault(a.is_default);
     setOpen(true);
   }
 
@@ -54,7 +56,7 @@ export default function AbsencePage() {
     if (!name.trim()) { toast({ title: 'Namn krävs', variant: 'destructive' }); return; }
     setSaving(true);
     try {
-      const payload = { name: name.trim(), description: description.trim() || null, active };
+      const payload = { name: name.trim(), description: description.trim() || null, active, is_default: isDefault };
       if (editing) {
         const { error } = await supabase.from('absence_reasons').update(payload).eq('id', editing.id);
         if (error) throw error;
@@ -114,6 +116,15 @@ export default function AbsencePage() {
                   <Label htmlFor="abs-active">Aktiv</Label>
                   <Switch id="abs-active" checked={active} onCheckedChange={setActive} />
                 </div>
+                <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="abs-default">Visa som standardrad för alla</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Frånvaroorsaken läggs automatiskt till som en rad i tidsregistreringen för alla användare varje vecka.
+                    </p>
+                  </div>
+                  <Switch id="abs-default" checked={isDefault} onCheckedChange={setIsDefault} />
+                </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setOpen(false)}>Avbryt</Button>
@@ -152,7 +163,12 @@ export default function AbsencePage() {
                 <TableBody>
                   {items.map(a => (
                     <TableRow key={a.id}>
-                      <TableCell className="font-medium">{a.name}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-2">
+                          {a.name}
+                          {a.is_default && <Badge variant="secondary" className="text-xs">Standardrad</Badge>}
+                        </div>
+                      </TableCell>
                       <TableCell className="text-muted-foreground">{a.description ?? '—'}</TableCell>
                       <TableCell>
                         <span className={a.active ? 'text-success font-medium' : 'text-muted-foreground'}>
