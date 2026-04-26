@@ -38,9 +38,9 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; restrict_activities: boolean; require_time_type: boolean; customer: { name: string } | null; }
+interface Project { id: string; name: string; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; customer: { name: string } | null; }
 interface Activity { id: string; name: string; }
-interface AbsenceReason { id: string; name: string; }
+interface AbsenceReason { id: string; name: string; is_default: boolean; }
 interface TimeTypeOption { code: TimeType; name: string; billable: boolean; sort_order: number; }
 interface Entry {
   id: string; entry_date: string; hours: number;
