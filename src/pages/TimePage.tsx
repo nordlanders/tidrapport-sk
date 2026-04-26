@@ -1239,12 +1239,14 @@ export default function TimePage() {
                         {days.map(d => {
                           const dt = totals.perDay[fmt(d)] ?? 0;
                           const wknd = isOffDay(d);
+                          const today = isSameDay(d, new Date());
                           return (
                             <td
                               key={d.toISOString()}
                               className={cn(
                                 'p-2 text-center mono',
                                 wknd && 'bg-muted',
+                                today && 'bg-primary/10 border-x-2 border-b-2 border-primary text-primary',
                                 dt > 16 && 'text-destructive',
                               )}
                             >
