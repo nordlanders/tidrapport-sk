@@ -1279,7 +1279,14 @@ export default function TimePage() {
                         {hasUnsaved && (
                           <span className="text-xs text-warning">{unsavedMsg}</span>
                         )}
-                        <Button onClick={submitWeek} disabled={hasUnsaved} className="gap-2">
+                        {weekStatuses.has('approved') && entries.every(e => e.status === 'approved') && (
+                          <span className="text-xs text-success">Veckan är godkänd</span>
+                        )}
+                        <Button
+                          onClick={submitWeek}
+                          disabled={hasUnsaved || (entries.length > 0 && entries.every(e => e.status === 'approved'))}
+                          className="gap-2"
+                        >
                           <Send className="h-4 w-4" /> Skicka in vecka
                         </Button>
                       </div>
