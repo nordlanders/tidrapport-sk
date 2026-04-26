@@ -235,6 +235,15 @@ export default function ProjectsPage() {
                     </div>
                     <Switch id="p-require-tt" checked={requireTimeType} onCheckedChange={setRequireTimeType} />
                   </div>
+                  <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="p-default">Visa som standardrad för alla</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Projektet läggs automatiskt till som en rad i tidsregistreringen för alla användare varje vecka.
+                      </p>
+                    </div>
+                    <Switch id="p-default" checked={isDefault} onCheckedChange={setIsDefault} />
+                  </div>
                   {!isPublic && (
                     <div className="space-y-2">
                       <Label>Medlemmar</Label>
