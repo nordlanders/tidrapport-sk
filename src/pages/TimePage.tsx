@@ -526,6 +526,7 @@ export default function TimePage() {
       const filtered = prev.filter(r => r.local_id !== next.local_id);
       return [...filtered, next];
     });
+    setDirty(true);
   }
 
   function changeRowProject(row: Row, value: string) {
