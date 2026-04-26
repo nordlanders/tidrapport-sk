@@ -21,7 +21,7 @@ import {
   Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Save, Undo2, GripVertical
 } from 'lucide-react';
 import {
-  format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
+  format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks, isSameDay
 } from 'date-fns';
 import { isNonWorkingDay, getSwedishHolidayName, isDayBeforeHoliday, isSwedishHoliday } from '@/lib/swedishHolidays';
 import { useBridgeDays } from '@/hooks/useBridgeDays';
