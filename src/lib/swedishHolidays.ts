@@ -44,7 +44,9 @@ function allSaintsDay(year: number): Date {
 }
 
 const cache = new Map<number, Map<string, string>>();
+const eveCache = new Map<number, Map<string, string>>();
 
+// Riktiga röda dagar (svenska helgdagar). Aftnar räknas INTE som röda.
 function buildYear(year: number): Map<string, string> {
   const easter = easterSunday(year);
   const items: Array<[Date, string]> = [
@@ -59,10 +61,23 @@ function buildYear(year: number): Map<string, string> {
     [new Date(year, 5, 6), 'Sveriges nationaldag'],
     [midsummerDay(year), 'Midsommardagen'],
     [allSaintsDay(year), 'Alla helgons dag'],
-    [addDays(midsummerDay(year), -1), 'Midsommarafton'],
-    [new Date(year, 11, 24), 'Julafton'],
     [new Date(year, 11, 25), 'Juldagen'],
     [new Date(year, 11, 26), 'Annandag jul'],
+  ];
+  const map = new Map<string, string>();
+  for (const [d, name] of items) {
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    map.set(key, name);
+  }
+  return map;
+}
+
+// Arbetsbefriade aftnar – inte röda dagar, men 0 h förväntad arbetstid
+// och ger inte förkortning på dagen innan.
+function buildEves(year: number): Map<string, string> {
+  const items: Array<[Date, string]> = [
+    [addDays(midsummerDay(year), -1), 'Midsommarafton'],
+    [new Date(year, 11, 24), 'Julafton'],
     [new Date(year, 11, 31), 'Nyårsafton'],
   ];
   const map = new Map<string, string>();
@@ -79,32 +94,55 @@ function getYearMap(year: number): Map<string, string> {
   return m;
 }
 
+function getEveMap(year: number): Map<string, string> {
+  let m = eveCache.get(year);
+  if (!m) { m = buildEves(year); eveCache.set(year, m); }
+  return m;
+}
+
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
 export function getSwedishHolidayName(date: Date): string | null {
-  const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  return getYearMap(date.getFullYear()).get(key) ?? null;
+  const key = dateKey(date);
+  return getYearMap(date.getFullYear()).get(key)
+    ?? getEveMap(date.getFullYear()).get(key)
+    ?? null;
 }
 
 export function isSwedishHoliday(date: Date): boolean {
-  return getSwedishHolidayName(date) !== null;
+  // True för röda dagar OCH arbetsbefriade aftnar (båda är arbetsfria).
+  const key = dateKey(date);
+  return getYearMap(date.getFullYear()).has(key)
+    || getEveMap(date.getFullYear()).has(key);
 }
 
-// Helgdag = lördag, söndag eller röd dag
+// True bara för riktiga röda dagar (exkluderar aftnar). Används för
+// att avgöra om dagen INNAN ska få förkortad arbetstid.
+export function isSwedishRedDay(date: Date): boolean {
+  return getYearMap(date.getFullYear()).has(dateKey(date));
+}
+
+// Helgdag = lördag, söndag, röd dag eller arbetsbefriad afton
 export function isNonWorkingDay(date: Date): boolean {
   const day = date.getDay();
   return day === 0 || day === 6 || isSwedishHoliday(date);
 }
 
 // Dag före röd dag.
-// En måndag–lördag som är arbetsdag (dvs. inte själv en röd dag) får
-// förkortad arbetstid om nästa kalenderdag är en svensk röd dag.
-// Vanliga lördagar/söndagar räknas INTE som helgdag i denna mening –
-// en helt vanlig lördag ska alltså inte göra fredagen till halvdag.
+// En måndag–lördag som inte själv är arbetsfri (varken röd dag eller afton)
+// får förkortad arbetstid om nästa kalenderdag är en svensk röd dag.
+// Aftnar (jul-, midsommar-, nyårsafton) räknas inte som röda dagar och
+// triggar därmed inte förkortning på dagen innan – men de är arbetsbefriade.
+// Skärtorsdag är ingen helgdag, men eftersom långfredagen alltid följer
+// efter den blir skärtorsdag automatiskt en halvdag.
 // Söndagar är aldrig "dag före röd dag" eftersom de redan är arbetsfria.
 export function isDayBeforeHoliday(date: Date): boolean {
   const day = date.getDay();
   if (day === 0) return false; // söndag är aldrig en arbetsdag
-  if (isSwedishHoliday(date)) return false; // dagen är själv röd dag
+  if (isSwedishHoliday(date)) return false; // dagen är själv röd dag eller afton
   const next = addDays(date, 1);
-  return isSwedishHoliday(next);
+  return isSwedishRedDay(next);
 }
 
