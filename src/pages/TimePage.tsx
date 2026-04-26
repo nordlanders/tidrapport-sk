@@ -626,6 +626,15 @@ export default function TimePage() {
       toast({ title: 'Inget att skicka', description: 'Inga utkast denna vecka.' });
       return;
     }
+    const minRequired = expectedWeekHours * 0.75;
+    if (totals.week < minRequired) {
+      toast({
+        title: 'För få timmar',
+        description: `Veckan har endast ${totals.week.toFixed(2)} timmar. Minst 75% av veckans normala arbetstid (${minRequired.toFixed(2)} h av ${expectedWeekHours} h) krävs för att skicka in.`,
+        variant: 'destructive',
+      });
+      return;
+    }
     if (totals.week < expectedWeekHours) {
       const ok = window.confirm(
         `Veckan har endast ${totals.week.toFixed(2)} timmar (mindre än ${expectedWeekHours} h). Vill du ändå skicka in den?`
