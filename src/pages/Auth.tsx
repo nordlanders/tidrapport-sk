@@ -19,7 +19,11 @@ const signUpSchema = z.object({
   password: z
     .string()
     .min(12, 'Lösenordet måste vara minst 12 tecken')
-    .max(72, 'Lösenordet får inte vara längre än 72 tecken'),
+    .max(72, 'Lösenordet får inte vara längre än 72 tecken')
+    .regex(/[A-ZÅÄÖ]/, 'Lösenordet måste innehålla minst en versal (A-Z)')
+    .regex(/[a-zåäö]/, 'Lösenordet måste innehålla minst en gemen (a-z)')
+    .regex(/[0-9]/, 'Lösenordet måste innehålla minst en siffra')
+    .regex(/[^A-Za-zÅÄÖåäö0-9]/, 'Lösenordet måste innehålla minst ett specialtecken'),
   fullName: z.string().trim().min(2, 'Ange ditt namn').max(100),
 });
 
@@ -150,6 +154,12 @@ export default function Auth() {
                     <Input id="signup-password" type="password" placeholder="Minst 12 tecken"
                       value={password} onChange={(e) => setPassword(e.target.value)} required />
                     {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
+                    <ul className="text-xs text-muted-foreground list-disc pl-5 space-y-0.5">
+                      <li>Minst 12 tecken</li>
+                      <li>Minst en versal (A–Z) och en gemen (a–z)</li>
+                      <li>Minst en siffra och ett specialtecken</li>
+                      <li>Får inte finnas i kända lösenordsläckor</li>
+                    </ul>
                   </div>
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
