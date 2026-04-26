@@ -1016,10 +1016,7 @@ export default function TimePage() {
                                     if (p[pendKey] === n) return p;
                                     return { ...p, [pendKey]: n };
                                   })}
-                                  onCommit={(v) => {
-                                    setPending(p => { const c = { ...p }; delete c[pendKey]; return c; });
-                                    setCellValue(row, date, v);
-                                  }}
+                                  onCommit={(v) => setCellValue(row, date, v)}
                                 />
                               </td>
                             );
