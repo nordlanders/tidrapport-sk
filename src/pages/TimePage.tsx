@@ -1098,6 +1098,11 @@ export default function TimePage() {
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
                             {row.is_absence ? null : (() => {
+                              const proj = row.project_id ? projects.find(p => p.id === row.project_id) : null;
+                              // If project doesn't require a time type, don't show the selector
+                              if (proj && !proj.require_time_type) {
+                                return <span className="text-xs text-muted-foreground">–</span>;
+                              }
                               // Locked for rows with non-draft entries
                               const ttDisabled = rowLocked || !editableRow;
                               return (
