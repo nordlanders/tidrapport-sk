@@ -94,12 +94,17 @@ export function isNonWorkingDay(date: Date): boolean {
   return day === 0 || day === 6 || isSwedishHoliday(date);
 }
 
-// Dag före röd dag (måndag–fredag som inte själv är arbetsfri,
-// där nästa kalenderdag är en röd dag/helg). Lördagar räknas inte
-// eftersom de redan är arbetsfria.
+// Dag före röd dag.
+// En måndag–lördag som är arbetsdag (dvs. inte själv en röd dag) får
+// förkortad arbetstid om nästa kalenderdag är en svensk röd dag.
+// Vanliga lördagar/söndagar räknas INTE som helgdag i denna mening –
+// en helt vanlig lördag ska alltså inte göra fredagen till halvdag.
+// Söndagar är aldrig "dag före röd dag" eftersom de redan är arbetsfria.
 export function isDayBeforeHoliday(date: Date): boolean {
-  if (isNonWorkingDay(date)) return false;
+  const day = date.getDay();
+  if (day === 0) return false; // söndag är aldrig en arbetsdag
+  if (isSwedishHoliday(date)) return false; // dagen är själv röd dag
   const next = addDays(date, 1);
-  return isNonWorkingDay(next);
+  return isSwedishHoliday(next);
 }
 
