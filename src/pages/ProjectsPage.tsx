@@ -23,6 +23,7 @@ interface User { id: string; full_name: string | null; email: string; }
 interface Project {
   id: string; name: string; description: string | null; customer_id: string | null; active: boolean;
   is_public: boolean;
+  restrict_activities: boolean;
   customer: { name: string } | null;
   members: { user_id: string }[];
 }
@@ -42,6 +43,7 @@ export default function ProjectsPage() {
   const [customerId, setCustomerId] = useState<string>('none');
   const [active, setActive] = useState(true);
   const [isPublic, setIsPublic] = useState(false);
+  const [restrictActivities, setRestrictActivities] = useState(false);
   const [memberIds, setMemberIds] = useState<string[]>([]);
 
   useEffect(() => { load(); }, []);
@@ -50,7 +52,7 @@ export default function ProjectsPage() {
     setLoading(true);
     const [{ data: pData }, { data: cData }, { data: uData }] = await Promise.all([
       supabase.from('projects')
-        .select('id, name, description, customer_id, active, is_public, customer:customers(name), members:project_members(user_id)')
+        .select('id, name, description, customer_id, active, is_public, restrict_activities, customer:customers(name), members:project_members(user_id)')
         .order('name'),
       supabase.from('customers').select('id, name').order('name'),
       supabase.from('profiles').select('id, full_name, email').order('full_name'),
@@ -63,7 +65,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setMemberIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setMemberIds([]);
     setDialogOpen(true);
   }
 
@@ -74,6 +76,7 @@ export default function ProjectsPage() {
     setCustomerId(p.customer_id ?? 'none');
     setActive(p.active);
     setIsPublic(p.is_public);
+    setRestrictActivities(p.restrict_activities);
     setMemberIds(p.members.map(m => m.user_id));
     setDialogOpen(true);
   }
@@ -88,6 +91,7 @@ export default function ProjectsPage() {
         customer_id: customerId === 'none' ? null : customerId,
         active,
         is_public: isPublic,
+        restrict_activities: restrictActivities,
       };
       let projectId: string;
       if (editing) {
@@ -205,6 +209,15 @@ export default function ProjectsPage() {
                     </div>
                     <Switch id="p-public" checked={isPublic} onCheckedChange={setIsPublic} />
                   </div>
+                  <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="p-restrict">Endast egna aktiviteter</Label>
+                      <p className="text-xs text-muted-foreground">
+                        När detta är på visas bara aktiviteter som specifikt kopplats till projektet i tidsregistreringen – generiska aktiviteter exkluderas.
+                      </p>
+                    </div>
+                    <Switch id="p-restrict" checked={restrictActivities} onCheckedChange={setRestrictActivities} />
+                  </div>
                   {!isPublic && (
                     <div className="space-y-2">
                       <Label>Medlemmar</Label>
@@ -251,6 +264,7 @@ export default function ProjectsPage() {
                         <h3 className="font-semibold">{p.name}</h3>
                         {!p.active && <Badge variant="secondary">Inaktiv</Badge>}
                         {p.is_public && <Badge>Öppet för alla</Badge>}
+                        {p.restrict_activities && <Badge variant="outline">Endast egna aktiviteter</Badge>}
                         {p.customer && <Badge variant="outline">{p.customer.name}</Badge>}
                       </div>
                       {p.description && <p className="text-sm text-muted-foreground mt-1">{p.description}</p>}

@@ -38,7 +38,7 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; customer: { name: string } | null; }
+interface Project { id: string; name: string; restrict_activities: boolean; customer: { name: string } | null; }
 interface Activity { id: string; name: string; }
 interface AbsenceReason { id: string; name: string; }
 interface TimeTypeOption { code: TimeType; name: string; billable: boolean; sort_order: number; }
@@ -143,7 +143,7 @@ export default function TimePage() {
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('projects').select('id, name, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('projects').select('id, name, restrict_activities, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
@@ -502,9 +502,17 @@ export default function TimePage() {
 
   function activityAllowedForProject(activityId: string, projectId: string | null): boolean {
     const linked = activityProjectMap[activityId];
-    if (!linked || linked.size === 0) return true; // generic
+    const isGeneric = !linked || linked.size === 0;
+    if (projectId) {
+      const project = projects.find(p => p.id === projectId);
+      // If project only allows its own activities, exclude generic ones
+      if (project?.restrict_activities) {
+        return !isGeneric && linked!.has(projectId);
+      }
+    }
+    if (isGeneric) return true;
     if (!projectId) return false;
-    return linked.has(projectId);
+    return linked!.has(projectId);
   }
 
   function activitiesForProject(projectId: string | null): Activity[] {
