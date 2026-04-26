@@ -495,6 +495,7 @@ export default function TimePage() {
       absence_reason_id: null,
       time_type: 'normal',
     }]);
+    setDirty(true);
   }
 
   function updateRow(row: Row, patch: Partial<ExtraRow>) {
