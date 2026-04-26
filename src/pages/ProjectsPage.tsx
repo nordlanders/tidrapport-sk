@@ -65,7 +65,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setMemberIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setMemberIds([]);
     setDialogOpen(true);
   }
 
@@ -76,6 +76,7 @@ export default function ProjectsPage() {
     setCustomerId(p.customer_id ?? 'none');
     setActive(p.active);
     setIsPublic(p.is_public);
+    setRestrictActivities(p.restrict_activities);
     setMemberIds(p.members.map(m => m.user_id));
     setDialogOpen(true);
   }
