@@ -47,6 +47,7 @@ export default function ProjectsPage() {
   const [isPublic, setIsPublic] = useState(false);
   const [restrictActivities, setRestrictActivities] = useState(false);
   const [requireTimeType, setRequireTimeType] = useState(true);
+  const [isDefault, setIsDefault] = useState(false);
   const [memberIds, setMemberIds] = useState<string[]>([]);
 
   useEffect(() => { load(); }, []);
