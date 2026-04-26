@@ -23,7 +23,7 @@ import {
 import {
   format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks
 } from 'date-fns';
-import { isNonWorkingDay, getSwedishHolidayName, isDayBeforeHoliday } from '@/lib/swedishHolidays';
+import { isNonWorkingDay, getSwedishHolidayName, isDayBeforeHoliday, isSwedishHoliday } from '@/lib/swedishHolidays';
 import { useBridgeDays } from '@/hooks/useBridgeDays';
 import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
