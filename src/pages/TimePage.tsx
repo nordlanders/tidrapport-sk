@@ -28,6 +28,7 @@ import { useBridgeDays } from '@/hooks/useBridgeDays';
 import { sv } from 'date-fns/locale';
 import { StatusBadge } from '@/components/StatusBadge';
 import { cn } from '@/lib/utils';
+import { useUnsavedChangesWarning } from '@/hooks/useUnsavedChangesWarning';
 
 type TimeType = 'normal' | 'overtime_simple' | 'overtime_qualified';
 
