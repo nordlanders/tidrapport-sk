@@ -153,8 +153,9 @@ export default function TimePage() {
         .eq('user_id', user!.id)
         .gte('entry_date', ws).lte('entry_date', we),
       supabase.from('timesheet_templates')
-        .select('project_id, activity_id, absence_reason_id, is_absence, time_type')
-        .eq('user_id', user!.id),
+        .select('project_id, activity_id, absence_reason_id, is_absence, time_type, effective_from')
+        .eq('user_id', user!.id)
+        .lte('effective_from', we),
     ]);
     setProjects((projData ?? []) as any);
     setActivities((actData ?? []) as any);
