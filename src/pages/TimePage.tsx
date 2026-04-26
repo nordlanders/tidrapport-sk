@@ -1058,13 +1058,21 @@ export default function TimePage() {
                                     <SelectValue placeholder="Välj aktivitet *" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {activities.length === 0 ? (
-                                      <div className="px-2 py-1.5 text-xs text-muted-foreground">
-                                        Inga aktiviteter. Be admin lägga till.
-                                      </div>
-                                    ) : activities.map(a => (
-                                      <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
-                                    ))}
+                                    {(() => {
+                                      const opts = activitiesForProject(row.project_id);
+                                      if (opts.length === 0) {
+                                        return (
+                                          <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                                            {activities.length === 0
+                                              ? 'Inga aktiviteter. Be admin lägga till.'
+                                              : 'Inga aktiviteter är kopplade till detta projekt.'}
+                                          </div>
+                                        );
+                                      }
+                                      return opts.map(a => (
+                                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                                      ));
+                                    })()}
                                   </SelectContent>
                                 </Select>
                               )
