@@ -5,7 +5,7 @@ import ProtectedPage from '@/components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Users, Shield, ShieldOff } from 'lucide-react';
+import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface UserRow {
@@ -51,6 +51,19 @@ export default function UsersPage() {
     }
   }
 
+  async function toggleApprover(u: UserRow) {
+    const isApprover = u.roles.includes('approver');
+    if (isApprover) {
+      const { error } = await supabase.from('user_roles').delete().eq('user_id', u.id).eq('role', 'approver');
+      if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      else { toast({ title: 'Godkännanderätt borttagen' }); load(); }
+    } else {
+      const { error } = await supabase.from('user_roles').insert({ user_id: u.id, role: 'approver' as any });
+      if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      else { toast({ title: 'Godkännanderätt tilldelad' }); load(); }
+    }
+  }
+
   return (
     <ProtectedPage requireAdmin>
       <div className="space-y-6 fade-in">
@@ -77,27 +90,41 @@ export default function UsersPage() {
               <div className="space-y-3">
                 {users.map((u) => {
                   const isAdmin = u.roles.includes('admin');
+                  const isApprover = u.roles.includes('approver');
                   return (
-                    <div key={u.id} className="border rounded-lg p-4 flex items-center justify-between gap-3">
+                    <div key={u.id} className="border rounded-lg p-4 flex items-center justify-between gap-3 flex-wrap">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-semibold">{u.full_name || u.email}</h3>
-                          {isAdmin ? (
+                          {isAdmin && (
                             <Badge className="bg-accent text-accent-foreground">Admin</Badge>
-                          ) : (
+                          )}
+                          {isApprover && (
+                            <Badge className="bg-primary/15 text-primary">Godkännare</Badge>
+                          )}
+                          {!isAdmin && !isApprover && (
                             <Badge variant="secondary">Medarbetare</Badge>
                           )}
                           {u.id === currentUser?.id && <Badge variant="outline">Du</Badge>}
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">{u.email}</p>
                       </div>
-                      <Button variant="outline" size="sm" onClick={() => toggleAdmin(u)} className="gap-2">
-                        {isAdmin ? (
-                          <><ShieldOff className="h-4 w-4" /> Ta bort admin</>
-                        ) : (
-                          <><Shield className="h-4 w-4" /> Gör till admin</>
-                        )}
-                      </Button>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Button variant="outline" size="sm" onClick={() => toggleApprover(u)} className="gap-2">
+                          {isApprover ? (
+                            <><FileX className="h-4 w-4" /> Ta bort godkännare</>
+                          ) : (
+                            <><FileCheck className="h-4 w-4" /> Gör till godkännare</>
+                          )}
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={() => toggleAdmin(u)} className="gap-2">
+                          {isAdmin ? (
+                            <><ShieldOff className="h-4 w-4" /> Ta bort admin</>
+                          ) : (
+                            <><Shield className="h-4 w-4" /> Gör till admin</>
+                          )}
+                        </Button>
+                      </div>
                     </div>
                   );
                 })}

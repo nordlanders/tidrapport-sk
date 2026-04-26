@@ -43,7 +43,7 @@ const adminNavItems = [
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
-  const { user, signOut, isAdmin } = useAuth();
+  const { user, signOut, isAdmin, isApprover } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -108,6 +108,18 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </DropdownMenu>
             )}
 
+            {!isAdmin && isApprover && (
+              <Link to="/admin/approvals">
+                <Button
+                  variant={location.pathname === '/admin/approvals' ? 'secondary' : 'ghost'}
+                  className={cn('gap-2', location.pathname === '/admin/approvals' && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                >
+                  <FileCheck className="h-4 w-4" />
+                  Godkännanden
+                </Button>
+              </Link>
+            )}
+
             {isAdmin && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -137,11 +149,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <div className="flex items-center gap-2 sm:gap-4">
             <div className="hidden sm:flex flex-col items-end">
               <span className="text-sm font-medium">{user?.email}</span>
-              {isAdmin && (
+              {isAdmin ? (
                 <span className="text-xs px-2 py-0.5 rounded-full bg-accent text-accent-foreground">
                   Admin
                 </span>
-              )}
+              ) : isApprover ? (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-accent text-accent-foreground">
+                  Godkännare
+                </span>
+              ) : null}
             </div>
             <Button variant="ghost" size="icon" onClick={signOut} title="Logga ut">
               <LogOut className="h-4 w-4" />
@@ -200,6 +216,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   })}
                 </div>
               </>
+            )}
+            {!isAdmin && isApprover && (
+              <Link to="/admin/approvals" onClick={() => setMobileMenuOpen(false)}>
+                <Button variant="ghost" className="w-full justify-start gap-3">
+                  <FileCheck className="h-5 w-5" /> Godkännanden
+                </Button>
+              </Link>
             )}
           </nav>
         </div>
