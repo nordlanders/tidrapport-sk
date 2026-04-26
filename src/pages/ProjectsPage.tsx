@@ -25,6 +25,7 @@ interface Project {
   is_public: boolean;
   restrict_activities: boolean;
   require_time_type: boolean;
+  is_default: boolean;
   customer: { name: string } | null;
   members: { user_id: string }[];
 }
