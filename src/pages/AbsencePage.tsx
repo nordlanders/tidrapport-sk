@@ -28,6 +28,7 @@ export default function AbsencePage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [active, setActive] = useState(true);
+  const [isDefault, setIsDefault] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { load(); }, []);
