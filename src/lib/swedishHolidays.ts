@@ -140,7 +140,7 @@ export function isNonWorkingDay(date: Date): boolean {
 // Söndagar är aldrig "dag före röd dag" eftersom de redan är arbetsfria.
 export function isDayBeforeHoliday(date: Date): boolean {
   const day = date.getDay();
-  if (day === 0) return false; // söndag är aldrig en arbetsdag
+  if (day === 0 || day === 6) return false; // helger är ändå arbetsfria
   if (isSwedishHoliday(date)) return false; // dagen är själv röd dag eller afton
   const next = addDays(date, 1);
   return isSwedishRedDay(next);
