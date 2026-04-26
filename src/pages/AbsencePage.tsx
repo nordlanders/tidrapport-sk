@@ -13,9 +13,10 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Pencil, Trash2, CalendarOff } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 
 interface AbsenceReason {
-  id: string; name: string; description: string | null; active: boolean;
+  id: string; name: string; description: string | null; active: boolean; is_default: boolean;
 }
 
 export default function AbsencePage() {
