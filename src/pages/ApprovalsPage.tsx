@@ -190,7 +190,7 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <ProtectedPage requireAdmin>
+    <ProtectedPage requireApproverOrAdmin>
       <div className="space-y-6 fade-in">
         <div>
           <h1 className="text-3xl font-bold">Godkännanden</h1>
