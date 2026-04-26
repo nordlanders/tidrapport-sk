@@ -99,6 +99,7 @@ export default function ProjectsPage() {
         is_public: isPublic,
         restrict_activities: restrictActivities,
         require_time_type: requireTimeType,
+        is_default: isDefault,
       };
       let projectId: string;
       if (editing) {
