@@ -7,6 +7,7 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   isAdmin: boolean;
+  isApprover: boolean;
   fullName: string | null;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
@@ -20,6 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isApprover, setIsApprover] = useState(false);
   const [fullName, setFullName] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,6 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTimeout(() => loadUserMeta(sess.user.id), 0);
       } else {
         setIsAdmin(false);
+        setIsApprover(false);
         setFullName(null);
       }
     });
@@ -50,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle(),
     ]);
     setIsAdmin(!!roles?.some((r) => r.role === 'admin'));
+    setIsApprover(!!roles?.some((r) => r.role === 'approver'));
     setFullName(profile?.full_name ?? null);
   }
 
@@ -73,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => { await supabase.auth.signOut(); };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, fullName, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, isAdmin, isApprover, fullName, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );
