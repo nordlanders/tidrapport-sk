@@ -79,6 +79,7 @@ export default function ProjectsPage() {
     setActive(p.active);
     setIsPublic(p.is_public);
     setRestrictActivities(p.restrict_activities);
+    setRequireTimeType(p.require_time_type);
     setMemberIds(p.members.map(m => m.user_id));
     setDialogOpen(true);
   }
