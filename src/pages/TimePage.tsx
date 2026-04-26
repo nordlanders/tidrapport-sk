@@ -305,7 +305,9 @@ export default function TimePage() {
     setRowOrder(next);
   }
 
-  async function setCellValue(row: Row, date: string, raw: string) {
+  // Buffrar timändringar i `pending` istället för att skriva direkt till DB.
+  // Värdena committas till databasen först när användaren klickar Spara.
+  function setCellValue(row: Row, date: string, raw: string) {
     const val = raw.trim().replace(',', '.');
     const num = val === '' ? 0 : Number(val);
     if (Number.isNaN(num) || num < 0) {
@@ -317,14 +319,15 @@ export default function TimePage() {
       return;
     }
     const existing = row.cells[date];
-    // No change?
-    if (existing && Number(existing.hours) === num) return;
-    if (!existing && num === 0) return;
-
+    if (existing?.status === 'approved') {
+      toast({ title: 'Godkänd post', description: 'Godkända poster kan inte ändras.', variant: 'destructive' });
+      return;
+    }
     // Validate daily total <= 16h across all rows
     const currentDayTotal = totals.perDay[date] ?? 0;
-    const previousCellHours = existing ? Number(existing.hours) : 0;
-    const newDayTotal = currentDayTotal - previousCellHours + num;
+    const pendKey = `${row.key}::${date}`;
+    const previousVal = pendKey in pending ? pending[pendKey] : (existing ? Number(existing.hours) : 0);
+    const newDayTotal = currentDayTotal - previousVal + num;
     if (newDayTotal > 16) {
       toast({
         title: 'Max 16 timmar per dag',
@@ -333,73 +336,17 @@ export default function TimePage() {
       });
       return;
     }
-
-    setSaving(true);
-    setDirty(true);
-    try {
-      if (existing && num === 0) {
-        // delete (only allowed if draft)
-        if (existing.status !== 'draft') {
-          toast({ title: 'Kan inte ta bort', description: 'Endast utkast kan tas bort.', variant: 'destructive' });
-          return;
-        }
-        const { error } = await supabase.from('time_entries').delete().eq('id', existing.id);
-        if (error) throw error;
-        setEntries(prev => prev.filter(e => e.id !== existing.id));
-      } else if (existing) {
-        if (existing.status === 'approved') {
-          toast({ title: 'Godkänd post', description: 'Godkända poster kan inte ändras.', variant: 'destructive' });
-          return;
-        }
-        const { error } = await supabase.from('time_entries').update({ hours: num }).eq('id', existing.id);
-        if (error) throw error;
-        setEntries(prev => prev.map(e => e.id === existing.id ? { ...e, hours: num } : e));
+    const savedHours = existing ? Number(existing.hours) : 0;
+    setPending(prev => {
+      const next = { ...prev };
+      if (num === savedHours) {
+        delete next[pendKey];
       } else {
-        if (row.is_absence) {
-          if (!row.absence_reason_id) {
-            toast({ title: 'Välj frånvaroorsak först', variant: 'destructive' });
-            return;
-          }
-          const { data, error } = await supabase.from('time_entries').insert({
-            user_id: user!.id,
-            project_id: null,
-            activity_id: null,
-            absence_reason_id: row.absence_reason_id,
-            is_absence: true,
-            entry_date: date,
-            hours: num,
-            time_type: 'normal',
-          }).select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type').single();
-          if (error) throw error;
-          if (data) setEntries(prev => [...prev, data as any]);
-        } else {
-          if (!row.project_id) {
-            toast({ title: 'Välj projekt först', variant: 'destructive' });
-            return;
-          }
-          if (!row.activity_id) {
-            toast({ title: 'Välj aktivitet först', description: 'Aktivitet är obligatorisk för projekt.', variant: 'destructive' });
-            return;
-          }
-          const { data, error } = await supabase.from('time_entries').insert({
-            user_id: user!.id,
-            project_id: row.project_id,
-            activity_id: row.activity_id,
-            absence_reason_id: null,
-            is_absence: false,
-            entry_date: date,
-            hours: num,
-            time_type: row.time_type,
-          }).select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type').single();
-          if (error) throw error;
-          if (data) setEntries(prev => [...prev, data as any]);
-        }
+        next[pendKey] = num;
       }
-    } catch (e: any) {
-      toast({ title: 'Fel', description: e.message, variant: 'destructive' });
-    } finally {
-      setSaving(false);
-    }
+      return next;
+    });
+    if (num !== savedHours) setDirty(true);
   }
 
   function removeRow(row: Row) {
@@ -692,26 +639,106 @@ export default function TimePage() {
     return count;
   }
 
+  // Skriver alla buffrade timändringar (`pending`) till databasen.
+  async function commitPendingHours(): Promise<number> {
+    const keys = Object.keys(pending);
+    if (keys.length === 0) return 0;
+    const inserts: any[] = [];
+    const updates: { id: string; hours: number }[] = [];
+    const deletes: string[] = [];
+    let changeCount = 0;
+    for (const pendKey of keys) {
+      const sep = pendKey.lastIndexOf('::');
+      const rowK = pendKey.slice(0, sep);
+      const date = pendKey.slice(sep + 2);
+      const row = rows.find(r => r.key === rowK);
+      if (!row) continue;
+      // Skip rows that are about to be removed — handled separately
+      if (pendingRemovals.has(row.key)) continue;
+      const num = pending[pendKey];
+      const existing = row.cells[date];
+      if (existing) {
+        if (existing.status === 'approved') continue;
+        if (num === 0) {
+          if (existing.status === 'draft') deletes.push(existing.id);
+        } else if (Number(existing.hours) !== num) {
+          updates.push({ id: existing.id, hours: num });
+        }
+      } else if (num > 0) {
+        if (row.is_absence) {
+          if (!row.absence_reason_id) continue;
+          inserts.push({
+            user_id: user!.id,
+            project_id: null,
+            activity_id: null,
+            absence_reason_id: row.absence_reason_id,
+            is_absence: true,
+            entry_date: date,
+            hours: num,
+            time_type: 'normal',
+          });
+        } else {
+          if (!row.project_id || !row.activity_id) continue;
+          inserts.push({
+            user_id: user!.id,
+            project_id: row.project_id,
+            activity_id: row.activity_id,
+            absence_reason_id: null,
+            is_absence: false,
+            entry_date: date,
+            hours: num,
+            time_type: row.time_type,
+          });
+        }
+      }
+    }
+    const cols = 'id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type';
+    if (deletes.length > 0) {
+      const { error } = await supabase.from('time_entries').delete().in('id', deletes);
+      if (error) throw error;
+      setEntries(prev => prev.filter(e => !deletes.includes(e.id)));
+      changeCount += deletes.length;
+    }
+    for (const u of updates) {
+      const { error } = await supabase.from('time_entries').update({ hours: u.hours }).eq('id', u.id);
+      if (error) throw error;
+      setEntries(prev => prev.map(e => e.id === u.id ? { ...e, hours: u.hours } : e));
+      changeCount += 1;
+    }
+    if (inserts.length > 0) {
+      const { data, error } = await supabase.from('time_entries').insert(inserts).select(cols);
+      if (error) throw error;
+      if (data) setEntries(prev => [...prev, ...(data as any[])]);
+      changeCount += inserts.length;
+    }
+    setPending({});
+    return changeCount;
+  }
+
   async function saveAll() {
-    // Hours auto-save on blur. Trigger blur on the active input to flush any pending edits.
+    // Trigger blur on the active input to flush any in-progress text into pending.
     const active = document.activeElement as HTMLElement | null;
     if (active && 'blur' in active) active.blur();
-    // Small delay to let the blur handler complete its async save
-    await new Promise(r => setTimeout(r, 150));
+    await new Promise(r => setTimeout(r, 50));
+    setSaving(true);
     try {
+      const hourCount = await commitPendingHours();
       const removedCount = await commitPendingRemovals();
       const tplCount = await saveTemplatesFromRows();
       const parts: string[] = [];
+      if (hourCount > 0) parts.push(`${hourCount} timändring(ar) sparade`);
       if (removedCount > 0) parts.push(`${removedCount} rad(er) borttagna`);
       if (tplCount > 0) parts.push(`${tplCount} rad(er) sparade som mall`);
       toast({
         title: 'Sparat',
-        description: parts.length > 0 ? `Timmar sparade. ${parts.join('. ')}.` : 'Alla ändringar är sparade.',
+        description: parts.length > 0 ? parts.join('. ') + '.' : 'Inga ändringar att spara.',
       });
       if (removedCount > 0) await load();
       setDirty(false);
     } catch (e: any) {
       toast({ title: 'Fel', description: e.message, variant: 'destructive' });
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -1069,10 +1096,7 @@ export default function TimePage() {
                                     if (p[pendKey] === n) return p;
                                     return { ...p, [pendKey]: n };
                                   })}
-                                  onCommit={(v) => {
-                                    setPending(p => { const c = { ...p }; delete c[pendKey]; return c; });
-                                    setCellValue(row, date, v);
-                                  }}
+                                  onCommit={(v) => setCellValue(row, date, v)}
                                 />
                               </td>
                             );
