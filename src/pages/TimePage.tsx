@@ -112,6 +112,12 @@ export default function TimePage() {
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   const { isBridgeDay, getBridgeDayName } = useBridgeDays();
 
+  // Varna användaren om de försöker navigera bort med osparade ändringar
+  useUnsavedChangesWarning(
+    dirty,
+    'Du har osparade ändringar (nya projekt eller inrapporterad tid). Vill du lämna sidan ändå?'
+  );
+
   // A day is "off" if it's a weekend, Swedish holiday or an admin-managed bridge day.
   const isOffDay = (d: Date) => isNonWorkingDay(d) || isBridgeDay(d);
   const offDayLabel = (d: Date) => getSwedishHolidayName(d) ?? getBridgeDayName(d);
