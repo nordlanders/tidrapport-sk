@@ -535,11 +535,14 @@ export default function TimePage() {
     const keepActivity = !row.is_absence
       && row.activity_id
       && activityAllowedForProject(row.activity_id, value);
+    const newProj = projects.find(p => p.id === value);
+    const nextTimeType: TimeType = newProj && !newProj.require_time_type ? 'normal' : row.time_type;
     updateRow(row, {
       is_absence: false,
       project_id: value,
       activity_id: keepActivity ? row.activity_id : null,
       absence_reason_id: null,
+      time_type: nextTimeType,
     });
   }
 
