@@ -222,6 +222,15 @@ export default function ProjectsPage() {
                     </div>
                     <Switch id="p-restrict" checked={restrictActivities} onCheckedChange={setRestrictActivities} />
                   </div>
+                  <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="p-require-tt">Kräv val av tidstyp</Label>
+                      <p className="text-xs text-muted-foreground">
+                        När detta är av visas ingen tidstyp-väljare i tidsregistreringen för projektet – all tid sparas som normaltid.
+                      </p>
+                    </div>
+                    <Switch id="p-require-tt" checked={requireTimeType} onCheckedChange={setRequireTimeType} />
+                  </div>
                   {!isPublic && (
                     <div className="space-y-2">
                       <Label>Medlemmar</Label>
