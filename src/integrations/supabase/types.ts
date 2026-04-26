@@ -419,6 +419,7 @@ export type Database = {
           absence_reason_id: string | null
           activity_id: string | null
           created_at: string
+          effective_from: string
           id: string
           is_absence: boolean
           project_id: string | null
@@ -430,6 +431,7 @@ export type Database = {
           absence_reason_id?: string | null
           activity_id?: string | null
           created_at?: string
+          effective_from?: string
           id?: string
           is_absence?: boolean
           project_id?: string | null
@@ -441,6 +443,7 @@ export type Database = {
           absence_reason_id?: string | null
           activity_id?: string | null
           created_at?: string
+          effective_from?: string
           id?: string
           is_absence?: boolean
           project_id?: string | null
