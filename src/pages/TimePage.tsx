@@ -502,9 +502,17 @@ export default function TimePage() {
 
   function activityAllowedForProject(activityId: string, projectId: string | null): boolean {
     const linked = activityProjectMap[activityId];
-    if (!linked || linked.size === 0) return true; // generic
+    const isGeneric = !linked || linked.size === 0;
+    if (projectId) {
+      const project = projects.find(p => p.id === projectId);
+      // If project only allows its own activities, exclude generic ones
+      if (project?.restrict_activities) {
+        return !isGeneric && linked!.has(projectId);
+      }
+    }
+    if (isGeneric) return true;
     if (!projectId) return false;
-    return linked.has(projectId);
+    return linked!.has(projectId);
   }
 
   function activitiesForProject(projectId: string | null): Activity[] {
