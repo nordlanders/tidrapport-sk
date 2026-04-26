@@ -43,12 +43,12 @@ export default function AbsencePage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setActive(true);
+    setName(''); setDescription(''); setActive(true); setIsDefault(false);
     setOpen(true);
   }
   function openEdit(a: AbsenceReason) {
     setEditing(a);
-    setName(a.name); setDescription(a.description ?? ''); setActive(a.active);
+    setName(a.name); setDescription(a.description ?? ''); setActive(a.active); setIsDefault(a.is_default);
     setOpen(true);
   }
 
