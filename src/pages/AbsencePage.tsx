@@ -56,7 +56,7 @@ export default function AbsencePage() {
     if (!name.trim()) { toast({ title: 'Namn krävs', variant: 'destructive' }); return; }
     setSaving(true);
     try {
-      const payload = { name: name.trim(), description: description.trim() || null, active };
+      const payload = { name: name.trim(), description: description.trim() || null, active, is_default: isDefault };
       if (editing) {
         const { error } = await supabase.from('absence_reasons').update(payload).eq('id', editing.id);
         if (error) throw error;
