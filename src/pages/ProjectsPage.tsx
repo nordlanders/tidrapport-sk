@@ -69,7 +69,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setMemberIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setMemberIds([]);
     setDialogOpen(true);
   }
 
