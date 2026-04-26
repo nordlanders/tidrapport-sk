@@ -17,6 +17,8 @@ import ActivitiesPage from "./pages/ActivitiesPage";
 import AbsencePage from "./pages/AbsencePage";
 import TimeTypesPage from "./pages/TimeTypesPage";
 import BridgeDaysPage from "./pages/BridgeDaysPage";
+import HelpPage from "./pages/HelpPage";
+import AdminHelpPage from "./pages/AdminHelpPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,6 +50,8 @@ const App = () => (
             <Route path="/admin/absence" element={<AbsencePage />} />
             <Route path="/admin/time-types" element={<TimeTypesPage />} />
             <Route path="/admin/bridge-days" element={<BridgeDaysPage />} />
+            <Route path="/help" element={<HelpPage />} />
+            <Route path="/admin/help" element={<AdminHelpPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
