@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Clock, Settings, Users, LogOut, Menu, X, BarChart3,
-  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX
+  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -19,6 +19,7 @@ interface DashboardLayoutProps { children: ReactNode; }
 
 const mainNavItems = [
   { href: '/', icon: Clock, label: 'Tidregistrering' },
+  { href: '/help', icon: BookOpen, label: 'Manual' },
 ];
 
 const reportNavItems = [
@@ -38,6 +39,7 @@ const adminNavItems = [
   { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
   { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },
   { href: '/admin/users', icon: Users, label: 'Användare' },
+  { href: '/admin/help', icon: HelpCircle, label: 'Manual (admin)' },
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
