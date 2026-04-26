@@ -278,6 +278,7 @@ export default function ProjectsPage() {
                         {!p.active && <Badge variant="secondary">Inaktiv</Badge>}
                         {p.is_public && <Badge>Öppet för alla</Badge>}
                         {p.restrict_activities && <Badge variant="outline">Endast egna aktiviteter</Badge>}
+                        {!p.require_time_type && <Badge variant="outline">Ingen tidstyp</Badge>}
                         {p.customer && <Badge variant="outline">{p.customer.name}</Badge>}
                       </div>
                       {p.description && <p className="text-sm text-muted-foreground mt-1">{p.description}</p>}
