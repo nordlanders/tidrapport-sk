@@ -147,7 +147,7 @@ export default function Auth() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="signup-password">Lösenord</Label>
-                    <Input id="signup-password" type="password" placeholder="Minst 6 tecken"
+                    <Input id="signup-password" type="password" placeholder="Minst 12 tecken"
                       value={password} onChange={(e) => setPassword(e.target.value)} required />
                     {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
                   </div>
