@@ -7,10 +7,11 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 interface Props {
   children: ReactNode;
   requireAdmin?: boolean;
+  requireApproverOrAdmin?: boolean;
 }
 
-export default function ProtectedPage({ children, requireAdmin }: Props) {
-  const { user, loading, isAdmin } = useAuth();
+export default function ProtectedPage({ children, requireAdmin, requireApproverOrAdmin }: Props) {
+  const { user, loading, isAdmin, isApprover } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -25,12 +26,15 @@ export default function ProtectedPage({ children, requireAdmin }: Props) {
     );
   }
   if (!user) return null;
-  if (requireAdmin && !isAdmin) {
+  const denied =
+    (requireAdmin && !isAdmin) ||
+    (requireApproverOrAdmin && !isAdmin && !isApprover);
+  if (denied) {
     return (
       <DashboardLayout>
         <div className="text-center py-16">
           <h1 className="text-2xl font-bold">Åtkomst nekad</h1>
-          <p className="text-muted-foreground mt-2">Du behöver admin-behörighet för denna sida.</p>
+          <p className="text-muted-foreground mt-2">Du har inte behörighet för denna sida.</p>
         </div>
       </DashboardLayout>
     );
