@@ -217,6 +217,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 </div>
               </>
             )}
+            {!isAdmin && isApprover && (
+              <Link to="/admin/approvals" onClick={() => setMobileMenuOpen(false)}>
+                <Button variant="ghost" className="w-full justify-start gap-3">
+                  <FileCheck className="h-5 w-5" /> Godkännanden
+                </Button>
+              </Link>
+            )}
           </nav>
         </div>
       )}
