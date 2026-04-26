@@ -14,7 +14,12 @@ const signInSchema = z.object({
   email: z.string().email('Ange en giltig e-postadress'),
   password: z.string().min(6, 'Lösenordet måste vara minst 6 tecken'),
 });
-const signUpSchema = signInSchema.extend({
+const signUpSchema = z.object({
+  email: z.string().email('Ange en giltig e-postadress'),
+  password: z
+    .string()
+    .min(12, 'Lösenordet måste vara minst 12 tecken')
+    .max(72, 'Lösenordet får inte vara längre än 72 tecken'),
   fullName: z.string().trim().min(2, 'Ange ditt namn').max(100),
 });
 
@@ -142,7 +147,7 @@ export default function Auth() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="signup-password">Lösenord</Label>
-                    <Input id="signup-password" type="password" placeholder="Minst 6 tecken"
+                    <Input id="signup-password" type="password" placeholder="Minst 12 tecken"
                       value={password} onChange={(e) => setPassword(e.target.value)} required />
                     {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
                   </div>
