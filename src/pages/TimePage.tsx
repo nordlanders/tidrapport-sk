@@ -189,6 +189,37 @@ export default function TimePage() {
         time_type: tt,
       });
     }
+
+    // Seed default projects (admin-flagged) – visas automatiskt för alla
+    for (const p of (projData ?? []) as any[]) {
+      if (!p.is_default) continue;
+      const k = rowKey(false, p.id, null, null, 'normal');
+      if (entryKeys.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      seeded.push({
+        local_id: newLocalId(),
+        is_absence: false,
+        project_id: p.id,
+        activity_id: null,
+        absence_reason_id: null,
+        time_type: 'normal',
+      });
+    }
+    // Seed default absence reasons – visas automatiskt för alla
+    for (const a of (absData ?? []) as any[]) {
+      if (!a.is_default) continue;
+      const k = rowKey(true, null, null, a.id, 'normal');
+      if (entryKeys.has(k) || seen.has(k)) continue;
+      seen.add(k);
+      seeded.push({
+        local_id: newLocalId(),
+        is_absence: true,
+        project_id: null,
+        activity_id: null,
+        absence_reason_id: a.id,
+        time_type: 'normal',
+      });
+    }
     setExtraRows(seeded);
     setLoading(false);
   }
