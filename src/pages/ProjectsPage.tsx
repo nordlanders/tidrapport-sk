@@ -24,6 +24,7 @@ interface Project {
   id: string; name: string; description: string | null; customer_id: string | null; active: boolean;
   is_public: boolean;
   restrict_activities: boolean;
+  require_time_type: boolean;
   customer: { name: string } | null;
   members: { user_id: string }[];
 }
