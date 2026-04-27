@@ -2,8 +2,8 @@ import { useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 
-const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
-const INACTIVITY_WARNING_MS = 25 * 60 * 1000; // 25 minutes (warn 5 min before)
+const INACTIVITY_TIMEOUT_MS = 4 * 60 * 60 * 1000; // 4 hours
+const INACTIVITY_WARNING_MS = INACTIVITY_TIMEOUT_MS - 5 * 60 * 1000; // warn 5 min before
 const MAX_SESSION_DURATION_MS = 8 * 60 * 60 * 1000; // 8 hours
 const MAX_SESSION_WARNING_MS = MAX_SESSION_DURATION_MS - 5 * 60 * 1000; // warn 5 min before
 const SESSION_START_KEY = 'session_start_time';
