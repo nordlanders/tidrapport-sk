@@ -34,7 +34,7 @@ type Dimension = 'mine' | 'project';
 type View = 'week-grid' | 'day-grid' | 'activity-users' | 'export';
 
 export default function ReportsPage() {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
 
   const requestedDim = params.get('dim') as Dimension | null;
