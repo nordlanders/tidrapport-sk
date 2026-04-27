@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.validate_project_economic_number() FROM PUBLIC, anon, authenticated;
