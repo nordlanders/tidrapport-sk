@@ -384,7 +384,6 @@ export default function ReportsPage() {
             {dimension === 'project' && !projectFilter && (
               <p className="text-sm text-muted-foreground mt-3">Välj ett projekt för att visa rapporten.</p>
             )}
-            {!isAdmin && isAdmin === false && false /* keep isAdmin reference to avoid unused warning */ && null}
           </CardContent>
         </Card>
 
