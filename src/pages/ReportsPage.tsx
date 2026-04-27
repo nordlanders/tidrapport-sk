@@ -345,14 +345,14 @@ export default function ReportsPage() {
         {/* View tabs */}
         <div className="flex gap-2 flex-wrap">
           {[
-            { v: 'overview', label: 'Översikt' },
-            { v: 'week-grid', label: 'Veckotabell' },
-            { v: 'day-grid', label: 'Dagtabell' },
-            { v: 'project', label: 'Per projekt' },
-            { v: 'customer', label: 'Per kund' },
-            { v: 'user', label: 'Per användare' },
-            { v: 'export', label: 'Export' },
-          ].map(t => (
+            { v: 'overview', label: 'Översikt', adminOnly: true },
+            { v: 'week-grid', label: 'Veckotabell', adminOnly: false },
+            { v: 'day-grid', label: 'Dagtabell', adminOnly: false },
+            { v: 'project', label: 'Per projekt', adminOnly: true },
+            { v: 'customer', label: 'Per kund', adminOnly: true },
+            { v: 'user', label: 'Per användare', adminOnly: true },
+            { v: 'export', label: 'Export', adminOnly: false },
+          ].filter(t => isAdmin || !t.adminOnly).map(t => (
             <Button key={t.v} variant={view === t.v ? 'secondary' : 'outline'}
               className={view === t.v ? 'bg-primary/10 text-primary' : ''}
               onClick={() => setView(t.v)}>
@@ -364,7 +364,11 @@ export default function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Filter</CardTitle>
-            <CardDescription>Begränsa data till specifik period, projekt, kund eller användare</CardDescription>
+            <CardDescription>
+              {isAdmin
+                ? 'Begränsa data till specifik period, projekt, kund eller användare'
+                : 'Välj projekt och period. Alla aktiviteter för projektet ingår och rapporten visar endast din tid.'}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
@@ -389,35 +393,52 @@ export default function ReportsPage() {
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label>Projekt</Label>
-                <Select value={projectFilter} onValueChange={setProjectFilter}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Alla projekt</SelectItem>
-                    {projects.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <Label>Projekt {!isAdmin && <span className="text-destructive">*</span>}</Label>
+                {isAdmin ? (
+                  <Select value={projectFilter} onValueChange={setProjectFilter}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Alla projekt</SelectItem>
+                      {projects.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Select value={projectFilter} onValueChange={setProjectFilter}>
+                    <SelectTrigger><SelectValue placeholder="Välj projekt …" /></SelectTrigger>
+                    <SelectContent>
+                      {availableProjects.map(p => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name}{p.customer_name ? ` (${p.customer_name})` : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
-              <div className="space-y-1">
-                <Label>Kund</Label>
-                <Select value={customerFilter} onValueChange={setCustomerFilter}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Alla kunder</SelectItem>
-                    {customers.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label>Användare</Label>
-                <Select value={userFilter} onValueChange={setUserFilter}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Alla användare</SelectItem>
-                    {usersList.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
+              {isAdmin && (
+                <div className="space-y-1">
+                  <Label>Kund</Label>
+                  <Select value={customerFilter} onValueChange={setCustomerFilter}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Alla kunder</SelectItem>
+                      {customers.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {isAdmin && (
+                <div className="space-y-1">
+                  <Label>Användare</Label>
+                  <Select value={userFilter} onValueChange={setUserFilter}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Alla användare</SelectItem>
+                      {usersList.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <div className="space-y-1 flex flex-col">
                 <Label>Frånvaro</Label>
                 <div className="flex items-center gap-2 h-10 px-3 rounded-md border">
@@ -432,6 +453,9 @@ export default function ReportsPage() {
                 </div>
               </div>
             </div>
+            {!isAdmin && !projectFilter && (
+              <p className="text-sm text-muted-foreground mt-3">Välj ett projekt för att visa rapporten.</p>
+            )}
           </CardContent>
         </Card>
 
