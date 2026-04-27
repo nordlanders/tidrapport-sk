@@ -26,6 +26,8 @@ interface Project {
   restrict_activities: boolean;
   require_time_type: boolean;
   is_default: boolean;
+  is_capex: boolean;
+  economic_project_number: string | null;
   customer: { name: string } | null;
   members: { user_id: string }[];
 }
