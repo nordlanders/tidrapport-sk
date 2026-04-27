@@ -261,6 +261,30 @@ export default function ProjectsPage() {
                     </div>
                     <Switch id="p-default" checked={isDefault} onCheckedChange={setIsDefault} />
                   </div>
+                  <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="p-capex">CAPEX-projekt</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Markera om projektet är ett CAPEX-projekt. Det visas tydligt i veckotabellen.
+                        Ekonomiskt projektnummer för CAPEX måste börja med 9.
+                      </p>
+                    </div>
+                    <Switch id="p-capex" checked={isCapex} onCheckedChange={setIsCapex} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="p-econ">Ekonomiskt projektnummer</Label>
+                    <Input
+                      id="p-econ"
+                      inputMode="numeric"
+                      maxLength={5}
+                      placeholder={isCapex ? '9XXXX' : '5 siffror'}
+                      value={economicNumber}
+                      onChange={(e) => setEconomicNumber(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Valfritt. Måste vara exakt 5 siffror{isCapex ? ' och börja med 9' : ''}.
+                    </p>
+                  </div>
                   {!isPublic && (
                     <div className="space-y-2">
                       <Label>Medlemmar</Label>
