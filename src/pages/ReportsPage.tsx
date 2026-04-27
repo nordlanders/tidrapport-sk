@@ -23,14 +23,15 @@ import autoTable from 'jspdf-autotable';
 
 interface Entry {
   id: string; entry_date: string; hours: number; status: string; description: string | null;
-  user_id: string; project_id: string | null;
+  user_id: string; project_id: string | null; activity_id: string | null;
   is_absence: boolean;
   absence_reason: { id: string; name: string } | null;
+  activity: { id: string; name: string } | null;
   project: { name: string; customer: { id: string; name: string } | null } | null;
   user: { full_name: string | null; email: string } | null;
 }
 
-const VIEWS = ['overview', 'project', 'customer', 'user', 'export'] as const;
+const VIEWS = ['overview', 'project', 'customer', 'user', 'week-grid', 'day-grid', 'export'] as const;
 
 export default function ReportsPage() {
   const [params, setParams] = useSearchParams();
