@@ -54,6 +54,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, sess) => {
+      if (sess && isSessionExpiredByPolicy()) {
+        // Session är förfallen enligt vår policy – kasta ut direkt
+        enforceSessionPolicy();
+        setSession(null);
+        setUser(null);
+        setIsAdmin(false);
+        setIsApprover(false);
+        setFullName(null);
+        return;
+      }
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) {
@@ -65,14 +75,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    supabase.auth.getSession().then(({ data: { session: sess } }) => {
+    (async () => {
+      const expired = await enforceSessionPolicy();
+      if (expired) {
+        setSession(null);
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+      const { data: { session: sess } } = await supabase.auth.getSession();
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) loadUserMeta(sess.user.id);
       setLoading(false);
-    });
+    })();
 
-    return () => subscription.unsubscribe();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') enforceSessionPolicy();
+    };
+    window.addEventListener('focus', onVisibility);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener('focus', onVisibility);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   async function loadUserMeta(userId: string) {
