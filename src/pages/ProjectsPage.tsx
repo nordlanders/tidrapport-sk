@@ -26,6 +26,8 @@ interface Project {
   restrict_activities: boolean;
   require_time_type: boolean;
   is_default: boolean;
+  is_capex: boolean;
+  economic_project_number: string | null;
   customer: { name: string } | null;
   members: { user_id: string }[];
 }
@@ -48,6 +50,8 @@ export default function ProjectsPage() {
   const [restrictActivities, setRestrictActivities] = useState(false);
   const [requireTimeType, setRequireTimeType] = useState(true);
   const [isDefault, setIsDefault] = useState(false);
+  const [isCapex, setIsCapex] = useState(false);
+  const [economicNumber, setEconomicNumber] = useState('');
   const [memberIds, setMemberIds] = useState<string[]>([]);
 
   useEffect(() => { load(); }, []);
@@ -56,7 +60,7 @@ export default function ProjectsPage() {
     setLoading(true);
     const [{ data: pData }, { data: cData }, { data: uData }] = await Promise.all([
       supabase.from('projects')
-        .select('id, name, description, customer_id, active, is_public, restrict_activities, require_time_type, is_default, customer:customers(name), members:project_members(user_id)')
+        .select('id, name, description, customer_id, active, is_public, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, customer:customers(name), members:project_members(user_id)')
         .order('name'),
       supabase.from('customers').select('id, name').order('name'),
       supabase.from('profiles').select('id, full_name, email').order('full_name'),
@@ -69,7 +73,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setMemberIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setIsCapex(false); setEconomicNumber(''); setMemberIds([]);
     setDialogOpen(true);
   }
 
@@ -83,12 +87,23 @@ export default function ProjectsPage() {
     setRestrictActivities(p.restrict_activities);
     setRequireTimeType(p.require_time_type);
     setIsDefault(p.is_default);
+    setIsCapex(p.is_capex);
+    setEconomicNumber(p.economic_project_number ?? '');
     setMemberIds(p.members.map(m => m.user_id));
     setDialogOpen(true);
   }
 
   async function save() {
     if (!name.trim()) { toast({ title: 'Namn krävs', variant: 'destructive' }); return; }
+    const econ = economicNumber.trim();
+    if (econ && !/^[0-9]{5}$/.test(econ)) {
+      toast({ title: 'Ogiltigt projektnummer', description: 'Projektnumret måste bestå av exakt 5 siffror.', variant: 'destructive' });
+      return;
+    }
+    if (isCapex && econ && !econ.startsWith('9')) {
+      toast({ title: 'CAPEX-projekt', description: 'CAPEX-projektnummer måste börja med 9.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -100,6 +115,8 @@ export default function ProjectsPage() {
         restrict_activities: restrictActivities,
         require_time_type: requireTimeType,
         is_default: isDefault,
+        is_capex: isCapex,
+        economic_project_number: econ || null,
       };
       let projectId: string;
       if (editing) {
@@ -244,6 +261,30 @@ export default function ProjectsPage() {
                     </div>
                     <Switch id="p-default" checked={isDefault} onCheckedChange={setIsDefault} />
                   </div>
+                  <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+                    <div className="space-y-0.5">
+                      <Label htmlFor="p-capex">CAPEX-projekt</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Markera om projektet är ett CAPEX-projekt. Det visas tydligt i veckotabellen.
+                        Ekonomiskt projektnummer för CAPEX måste börja med 9.
+                      </p>
+                    </div>
+                    <Switch id="p-capex" checked={isCapex} onCheckedChange={setIsCapex} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="p-econ">Ekonomiskt projektnummer</Label>
+                    <Input
+                      id="p-econ"
+                      inputMode="numeric"
+                      maxLength={5}
+                      placeholder={isCapex ? '9XXXX' : '5 siffror'}
+                      value={economicNumber}
+                      onChange={(e) => setEconomicNumber(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Valfritt. Måste vara exakt 5 siffror{isCapex ? ' och börja med 9' : ''}.
+                    </p>
+                  </div>
                   {!isPublic && (
                     <div className="space-y-2">
                       <Label>Medlemmar</Label>
@@ -288,6 +329,8 @@ export default function ProjectsPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold">{p.name}</h3>
+                        {p.is_capex && <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>}
+                        {p.economic_project_number && <Badge variant="outline" className="font-mono">#{p.economic_project_number}</Badge>}
                         {!p.active && <Badge variant="secondary">Inaktiv</Badge>}
                         {p.is_public && <Badge>Öppet för alla</Badge>}
                         {p.restrict_activities && <Badge variant="outline">Endast egna aktiviteter</Badge>}

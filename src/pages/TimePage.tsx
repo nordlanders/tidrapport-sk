@@ -17,6 +17,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
 import {
   Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Save, Undo2, GripVertical
 } from 'lucide-react';
@@ -38,7 +39,7 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; customer: { name: string } | null; }
+interface Project { id: string; name: string; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; customer: { name: string } | null; }
 interface Activity { id: string; name: string; }
 interface AbsenceReason { id: string; name: string; is_default: boolean; }
 interface TimeTypeOption { code: TimeType; name: string; billable: boolean; sort_order: number; }
@@ -143,7 +144,7 @@ export default function TimePage() {
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('projects').select('id, name, restrict_activities, require_time_type, is_default, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('projects').select('id, name, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name, is_default').eq('active', true).order('name'),
@@ -1090,26 +1091,47 @@ export default function TimePage() {
                             </button>
                           </td>
                           <td className="p-2 align-middle font-medium">
-                            {editableRow ? (
-                              <Select
-                                value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
-                                onValueChange={(v) => changeRowProject(row, v)}
-                              >
-                                <SelectTrigger className="h-9">
-                                  <SelectValue placeholder="Välj projekt" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
-                                  {projects.map(p => (
-                                    <SelectItem key={p.id} value={p.id}>
-                                      {p.name}{p.customer ? ` — ${p.customer.name}` : ''}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            ) : row.is_absence ? (
-                              <span>Frånvaro</span>
-                            ) : projectLabel(row.project_id)}
+                            {(() => {
+                              const proj = row.project_id ? projects.find(p => p.id === row.project_id) : null;
+                              const capexBadge = proj?.is_capex ? (
+                                <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90 ml-2 align-middle">CAPEX</Badge>
+                              ) : null;
+                              const numBadge = proj?.economic_project_number ? (
+                                <Badge variant="outline" className="ml-2 align-middle font-mono text-[10px]">#{proj.economic_project_number}</Badge>
+                              ) : null;
+                              return editableRow ? (
+                                <div className={proj?.is_capex ? 'flex items-center gap-2' : ''}>
+                                  <div className="flex-1">
+                                    <Select
+                                      value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
+                                      onValueChange={(v) => changeRowProject(row, v)}
+                                    >
+                                      <SelectTrigger className={`h-9 ${proj?.is_capex ? 'border-amber-500 ring-1 ring-amber-500/40' : ''}`}>
+                                        <SelectValue placeholder="Välj projekt" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
+                                        {projects.map(p => (
+                                          <SelectItem key={p.id} value={p.id}>
+                                            {p.is_capex ? '⚑ ' : ''}{p.name}{p.customer ? ` — ${p.customer.name}` : ''}{p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  {capexBadge}
+                                  {numBadge}
+                                </div>
+                              ) : row.is_absence ? (
+                                <span>Frånvaro</span>
+                              ) : (
+                                <span className={proj?.is_capex ? 'inline-flex items-center' : ''}>
+                                  {projectLabel(row.project_id)}
+                                  {capexBadge}
+                                  {numBadge}
+                                </span>
+                              );
+                            })()}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
                             {editableRow ? (
