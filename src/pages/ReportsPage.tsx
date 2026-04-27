@@ -523,10 +523,24 @@ export default function ReportsPage() {
               <GroupedTable title="Per användare" rows={groupedByUser} />
             )}
             {view === 'week-grid' && (
-              <WeekGrid entries={filtered} from={from} to={to} />
+              <>
+                <WeekGrid entries={filtered} from={from} to={to} />
+                <div className="flex justify-end">
+                  <Button onClick={exportExcelWeekGrid} variant="outline" className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Exportera veckotabell till Excel
+                  </Button>
+                </div>
+              </>
             )}
             {view === 'day-grid' && (
-              <DayGrid entries={filtered} from={from} to={to} />
+              <>
+                <DayGrid entries={filtered} from={from} to={to} />
+                <div className="flex justify-end">
+                  <Button onClick={exportExcelDayGrid} variant="outline" className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Exportera dagtabell till Excel
+                  </Button>
+                </div>
+              </>
             )}
 
             {view === 'export' && (
