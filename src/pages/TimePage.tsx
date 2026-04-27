@@ -404,6 +404,22 @@ export default function TimePage() {
   }
 
   function removeRow(row: Row) {
+    // Blockera borttagning om raden har inrapporterade timmar (sparat eller pending > 0)
+    const hasReportedHours = days.some(d => {
+      const dayKey = fmt(d);
+      const pendKey = `${row.key}::${dayKey}`;
+      const cell = row.cells[dayKey];
+      const val = pendKey in pending ? pending[pendKey] : (cell ? Number(cell.hours) : 0);
+      return val > 0;
+    });
+    if (hasReportedHours) {
+      toast({
+        title: 'Kan inte ta bort raden',
+        description: 'Ta först bort timmarna (sätt till 0) innan du tar bort raden.',
+        variant: 'destructive',
+      });
+      return;
+    }
     const draftIds = Object.values(row.cells).filter(e => e && e.status === 'draft').map(e => e!.id);
     const fullySelected = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
     if (draftIds.length === 0 && !fullySelected) {
