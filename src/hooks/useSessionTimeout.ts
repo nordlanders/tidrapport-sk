@@ -57,7 +57,7 @@ export function useSessionTimeout() {
     }, INACTIVITY_WARNING_MS);
 
     inactivityTimer.current = setTimeout(() => {
-      handleTimeout('Du har loggats ut på grund av inaktivitet (30 minuter).');
+      handleTimeout('Du har loggats ut på grund av inaktivitet (4 timmar).');
     }, INACTIVITY_TIMEOUT_MS);
   }, [user, handleTimeout, updateLastActivity, showWarning]);
 
@@ -81,7 +81,7 @@ export function useSessionTimeout() {
       const idle = now - parseInt(lastActivity, 10);
       if (idle >= INACTIVITY_TIMEOUT_MS) {
         shouldLogout = true;
-        logoutReason = 'Du har loggats ut på grund av inaktivitet (30 minuter).';
+        logoutReason = 'Du har loggats ut på grund av inaktivitet (4 timmar).';
       }
     }
 
