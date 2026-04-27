@@ -36,8 +36,13 @@ interface Entry {
 const VIEWS = ['overview', 'project', 'customer', 'user', 'week-grid', 'day-grid', 'export'] as const;
 
 export default function ReportsPage() {
+  const { user, isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
-  const view = (VIEWS.includes(params.get('view') as any) ? params.get('view') : 'overview') as typeof VIEWS[number];
+  const allowedViews = isAdmin
+    ? VIEWS
+    : (['week-grid', 'day-grid', 'export'] as const);
+  const requestedView = params.get('view') as typeof VIEWS[number] | null;
+  const view = (allowedViews.includes(requestedView as never) ? requestedView : allowedViews[0]) as typeof VIEWS[number];
 
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,23 +51,48 @@ export default function ReportsPage() {
   const [to, setTo] = useState(
     format(endOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 1 }), 'yyyy-MM-dd')
   );
-  const [projectFilter, setProjectFilter] = useState('all');
+  const [projectFilter, setProjectFilter] = useState<string>(isAdmin ? 'all' : '');
   const [customerFilter, setCustomerFilter] = useState('all');
   const [userFilter, setUserFilter] = useState('all');
   // Status att visa: 'approved' (default), 'submitted', 'draft' eller 'all'
   const [statusFilter, setStatusFilter] = useState<'approved' | 'submitted' | 'draft' | 'all'>('approved');
   const [includeAbsence, setIncludeAbsence] = useState(false);
 
-  useEffect(() => { load(); }, [from, to]);
+  // För vanliga användare: projektlista att välja från
+  const [availableProjects, setAvailableProjects] = useState<{ id: string; name: string; customer_name: string | null }[]>([]);
+
+  useEffect(() => {
+    if (isAdmin) return;
+    (async () => {
+      const { data } = await supabase
+        .from('projects')
+        .select('id, name, active, customer:customers(name)')
+        .eq('active', true)
+        .order('name');
+      setAvailableProjects((data ?? []).map((p: any) => ({
+        id: p.id, name: p.name, customer_name: p.customer?.name ?? null,
+      })));
+    })();
+  }, [isAdmin]);
+
+  useEffect(() => { load(); }, [from, to, isAdmin, projectFilter, user?.id]);
 
   async function load() {
+    // Vanlig användare måste välja projekt först
+    if (!isAdmin && !projectFilter) {
+      setEntries([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
-    // Fetch entries without joining profiles (the FK on user_id points to auth.users,
-    // not public.profiles, so an embedded join would fail and make the table look empty).
-    const { data: rows, error } = await supabase.from('time_entries')
+    let query = supabase.from('time_entries')
       .select('id, entry_date, hours, status, description, user_id, project_id, activity_id, is_absence, absence_reason:absence_reasons(id, name), activity:activities(id, name), project:projects(name, customer:customers(id, name))')
       .gte('entry_date', from).lte('entry_date', to)
       .order('entry_date');
+    if (!isAdmin && user?.id) {
+      query = query.eq('user_id', user.id).eq('project_id', projectFilter);
+    }
+    const { data: rows, error } = await query;
     if (error) {
       console.error('Failed to load report entries', error);
       setEntries([]);
@@ -84,12 +114,12 @@ export default function ReportsPage() {
   }
 
   const filtered = useMemo(() => entries.filter(e =>
-    (projectFilter === 'all' || e.project_id === projectFilter) &&
-    (customerFilter === 'all' || e.project?.customer?.id === customerFilter) &&
-    (userFilter === 'all' || e.user_id === userFilter) &&
+    (isAdmin ? (projectFilter === 'all' || e.project_id === projectFilter) : true) &&
+    (isAdmin ? (customerFilter === 'all' || e.project?.customer?.id === customerFilter) : true) &&
+    (isAdmin ? (userFilter === 'all' || e.user_id === userFilter) : true) &&
     (statusFilter === 'all' || e.status === statusFilter) &&
     (includeAbsence || !e.is_absence)
-  ), [entries, projectFilter, customerFilter, userFilter, statusFilter, includeAbsence]);
+  ), [entries, projectFilter, customerFilter, userFilter, statusFilter, includeAbsence, isAdmin]);
 
   const projects = useMemo(() => {
     const map = new Map<string, string>();
