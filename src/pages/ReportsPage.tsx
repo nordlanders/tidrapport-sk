@@ -49,6 +49,7 @@ export default function ReportsPage() {
   const [userFilter, setUserFilter] = useState('all');
   // Status att visa: 'approved' (default), 'submitted', 'draft' eller 'all'
   const [statusFilter, setStatusFilter] = useState<'approved' | 'submitted' | 'draft' | 'all'>('approved');
+  const [includeAbsence, setIncludeAbsence] = useState(false);
 
   useEffect(() => { load(); }, [from, to]);
 
