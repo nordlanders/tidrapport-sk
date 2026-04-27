@@ -2,6 +2,34 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
+const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
+const MAX_SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
+const SESSION_START_KEY = 'session_start_time';
+const LAST_ACTIVITY_KEY = 'last_activity_time';
+
+function isSessionExpiredByPolicy(): boolean {
+  try {
+    const now = Date.now();
+    const last = localStorage.getItem(LAST_ACTIVITY_KEY);
+    if (last && now - parseInt(last, 10) >= INACTIVITY_TIMEOUT_MS) return true;
+    const start = localStorage.getItem(SESSION_START_KEY);
+    if (start && now - parseInt(start, 10) >= MAX_SESSION_DURATION_MS) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+async function enforceSessionPolicy(): Promise<boolean> {
+  if (isSessionExpiredByPolicy()) {
+    localStorage.removeItem(SESSION_START_KEY);
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
+    await supabase.auth.signOut();
+    return true;
+  }
+  return false;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
@@ -26,6 +54,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, sess) => {
+      if (sess && isSessionExpiredByPolicy()) {
+        // Session är förfallen enligt vår policy – kasta ut direkt
+        enforceSessionPolicy();
+        setSession(null);
+        setUser(null);
+        setIsAdmin(false);
+        setIsApprover(false);
+        setFullName(null);
+        return;
+      }
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) {
@@ -37,14 +75,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    supabase.auth.getSession().then(({ data: { session: sess } }) => {
+    (async () => {
+      const expired = await enforceSessionPolicy();
+      if (expired) {
+        setSession(null);
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+      const { data: { session: sess } } = await supabase.auth.getSession();
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) loadUserMeta(sess.user.id);
       setLoading(false);
-    });
+    })();
 
-    return () => subscription.unsubscribe();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') enforceSessionPolicy();
+    };
+    window.addEventListener('focus', onVisibility);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener('focus', onVisibility);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   async function loadUserMeta(userId: string) {
