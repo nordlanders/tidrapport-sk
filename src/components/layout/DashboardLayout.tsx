@@ -83,7 +83,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               );
             })}
 
-            {isAdmin && (
+            {isAdmin ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -106,6 +106,16 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
+            ) : (
+              <Link to="/reports?view=week-grid">
+                <Button
+                  variant={location.pathname === '/reports' ? 'secondary' : 'ghost'}
+                  className={cn('gap-2', location.pathname === '/reports' && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                >
+                  <BarChart3 className="h-4 w-4" />
+                  Rapporter
+                </Button>
+              </Link>
             )}
 
             {!isAdmin && isApprover && (
@@ -216,6 +226,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   })}
                 </div>
               </>
+            )}
+            {!isAdmin && (
+              <Link to="/reports?view=week-grid" onClick={() => setMobileMenuOpen(false)}>
+                <Button variant="ghost" className="w-full justify-start gap-3">
+                  <BarChart3 className="h-5 w-5" /> Rapporter
+                </Button>
+              </Link>
             )}
             {!isAdmin && isApprover && (
               <Link to="/admin/approvals" onClick={() => setMobileMenuOpen(false)}>

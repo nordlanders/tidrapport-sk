@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
+import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,6 +21,7 @@ import { format, parseISO, startOfMonth, endOfMonth, endOfWeek, subWeeks, startO
 import { sv } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 
 interface Entry {
   id: string; entry_date: string; hours: number; status: string; description: string | null;
@@ -34,8 +36,13 @@ interface Entry {
 const VIEWS = ['overview', 'project', 'customer', 'user', 'week-grid', 'day-grid', 'export'] as const;
 
 export default function ReportsPage() {
+  const { user, isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
-  const view = (VIEWS.includes(params.get('view') as any) ? params.get('view') : 'overview') as typeof VIEWS[number];
+  const allowedViews = isAdmin
+    ? VIEWS
+    : (['week-grid', 'day-grid', 'export'] as const);
+  const requestedView = params.get('view') as typeof VIEWS[number] | null;
+  const view = (allowedViews.includes(requestedView as never) ? requestedView : allowedViews[0]) as typeof VIEWS[number];
 
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,23 +51,48 @@ export default function ReportsPage() {
   const [to, setTo] = useState(
     format(endOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 1 }), 'yyyy-MM-dd')
   );
-  const [projectFilter, setProjectFilter] = useState('all');
+  const [projectFilter, setProjectFilter] = useState<string>(isAdmin ? 'all' : '');
   const [customerFilter, setCustomerFilter] = useState('all');
   const [userFilter, setUserFilter] = useState('all');
   // Status att visa: 'approved' (default), 'submitted', 'draft' eller 'all'
   const [statusFilter, setStatusFilter] = useState<'approved' | 'submitted' | 'draft' | 'all'>('approved');
   const [includeAbsence, setIncludeAbsence] = useState(false);
 
-  useEffect(() => { load(); }, [from, to]);
+  // För vanliga användare: projektlista att välja från
+  const [availableProjects, setAvailableProjects] = useState<{ id: string; name: string; customer_name: string | null }[]>([]);
+
+  useEffect(() => {
+    if (isAdmin) return;
+    (async () => {
+      const { data } = await supabase
+        .from('projects')
+        .select('id, name, active, customer:customers(name)')
+        .eq('active', true)
+        .order('name');
+      setAvailableProjects((data ?? []).map((p: any) => ({
+        id: p.id, name: p.name, customer_name: p.customer?.name ?? null,
+      })));
+    })();
+  }, [isAdmin]);
+
+  useEffect(() => { load(); }, [from, to, isAdmin, projectFilter, user?.id]);
 
   async function load() {
+    // Vanlig användare måste välja projekt först
+    if (!isAdmin && !projectFilter) {
+      setEntries([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
-    // Fetch entries without joining profiles (the FK on user_id points to auth.users,
-    // not public.profiles, so an embedded join would fail and make the table look empty).
-    const { data: rows, error } = await supabase.from('time_entries')
+    let query = supabase.from('time_entries')
       .select('id, entry_date, hours, status, description, user_id, project_id, activity_id, is_absence, absence_reason:absence_reasons(id, name), activity:activities(id, name), project:projects(name, customer:customers(id, name))')
       .gte('entry_date', from).lte('entry_date', to)
       .order('entry_date');
+    if (!isAdmin && user?.id) {
+      query = query.eq('user_id', user.id).eq('project_id', projectFilter);
+    }
+    const { data: rows, error } = await query;
     if (error) {
       console.error('Failed to load report entries', error);
       setEntries([]);
@@ -82,12 +114,12 @@ export default function ReportsPage() {
   }
 
   const filtered = useMemo(() => entries.filter(e =>
-    (projectFilter === 'all' || e.project_id === projectFilter) &&
-    (customerFilter === 'all' || e.project?.customer?.id === customerFilter) &&
-    (userFilter === 'all' || e.user_id === userFilter) &&
+    (isAdmin ? (projectFilter === 'all' || e.project_id === projectFilter) : true) &&
+    (isAdmin ? (customerFilter === 'all' || e.project?.customer?.id === customerFilter) : true) &&
+    (isAdmin ? (userFilter === 'all' || e.user_id === userFilter) : true) &&
     (statusFilter === 'all' || e.status === statusFilter) &&
     (includeAbsence || !e.is_absence)
-  ), [entries, projectFilter, customerFilter, userFilter, statusFilter, includeAbsence]);
+  ), [entries, projectFilter, customerFilter, userFilter, statusFilter, includeAbsence, isAdmin]);
 
   const projects = useMemo(() => {
     const map = new Map<string, string>();
@@ -220,10 +252,88 @@ export default function ReportsPage() {
     doc.save(`tidrapport_${from}_${to}.pdf`);
   }
 
+  function exportExcel() {
+    const headers = ['Datum', 'Användare', 'Typ', 'Kund', 'Projekt', 'Aktivitet', 'Frånvaroorsak', 'Timmar', 'Status', 'Beskrivning'];
+    const rows = filtered.map(e => [
+      e.entry_date,
+      e.user?.full_name || e.user?.email || '',
+      e.is_absence ? 'Frånvaro' : 'Projekt',
+      e.is_absence ? '' : (e.project?.customer?.name || ''),
+      e.is_absence ? '' : (e.project?.name || ''),
+      e.is_absence ? '' : (e.activity?.name || ''),
+      e.is_absence ? (e.absence_reason?.name || '') : '',
+      Number(e.hours),
+      e.status,
+      (e.description || '').replace(/\n/g, ' '),
+    ]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Tidrapport');
+    XLSX.writeFile(wb, `tidrapport_${from}_${to}.xlsx`);
+  }
+
+  function exportExcelWeekGrid() {
+    const start = startOfWeek(parseISO(from), { weekStartsOn: 1 });
+    const end = endOfWeek(parseISO(to), { weekStartsOn: 1 });
+    const weeks: { key: string; label: string }[] = [];
+    let cur = start;
+    while (cur <= end) {
+      const wk = getISOWeek(cur);
+      const yr = getISOWeekYear(cur);
+      weeks.push({ key: `${yr}-${String(wk).padStart(2, '0')}`, label: `v.${wk}` });
+      cur = addDays(cur, 7);
+    }
+    const rowMap = new Map<string, { label: string; sub: string; cells: Record<string, number>; total: number }>();
+    filtered.forEach(e => {
+      const r = rowLabel(e as unknown as GridEntry);
+      const d = parseISO(e.entry_date);
+      const wkKey = `${getISOWeekYear(d)}-${String(getISOWeek(d)).padStart(2, '0')}`;
+      const ex = rowMap.get(r.key) ?? { label: r.label, sub: r.sub, cells: {}, total: 0 };
+      ex.cells[wkKey] = (ex.cells[wkKey] ?? 0) + Number(e.hours);
+      ex.total += Number(e.hours);
+      rowMap.set(r.key, ex);
+    });
+    const headers = ['Projekt / Aktivitet', 'Detaljer', ...weeks.map(w => w.label), 'Totalt'];
+    const dataRows: (string | number)[][] = Array.from(rowMap.values())
+      .sort((a, b) => a.label.localeCompare(b.label, 'sv'))
+      .map(r => [r.label, r.sub, ...weeks.map(w => r.cells[w.key] ?? 0), r.total]);
+    const colTotals = weeks.map((_, i) => dataRows.reduce((s, row) => s + (Number(row[2 + i]) || 0), 0));
+    const grand = dataRows.reduce((s, row) => s + (Number(row[row.length - 1]) || 0), 0);
+    dataRows.push(['Totalt', '', ...colTotals, grand]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Veckotabell');
+    XLSX.writeFile(wb, `tidrapport_vecka_${from}_${to}.xlsx`);
+  }
+
+  function exportExcelDayGrid() {
+    const days = eachDayOfInterval({ start: parseISO(from), end: parseISO(to) });
+    const dayKeys = days.map(d => ({ key: format(d, 'yyyy-MM-dd'), label: format(d, 'EEE d/M', { locale: sv }) }));
+    const rowMap = new Map<string, { label: string; sub: string; cells: Record<string, number>; total: number }>();
+    filtered.forEach(e => {
+      const r = rowLabel(e as unknown as GridEntry);
+      const ex = rowMap.get(r.key) ?? { label: r.label, sub: r.sub, cells: {}, total: 0 };
+      ex.cells[e.entry_date] = (ex.cells[e.entry_date] ?? 0) + Number(e.hours);
+      ex.total += Number(e.hours);
+      rowMap.set(r.key, ex);
+    });
+    const headers = ['Projekt / Aktivitet', 'Detaljer', ...dayKeys.map(d => d.label), 'Totalt'];
+    const dataRows: (string | number)[][] = Array.from(rowMap.values())
+      .sort((a, b) => a.label.localeCompare(b.label, 'sv'))
+      .map(r => [r.label, r.sub, ...dayKeys.map(d => r.cells[d.key] ?? 0), r.total]);
+    const colTotals = dayKeys.map((_, i) => dataRows.reduce((s, row) => s + (Number(row[2 + i]) || 0), 0));
+    const grand = dataRows.reduce((s, row) => s + (Number(row[row.length - 1]) || 0), 0);
+    dataRows.push(['Totalt', '', ...colTotals, grand]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Dagtabell');
+    XLSX.writeFile(wb, `tidrapport_dag_${from}_${to}.xlsx`);
+  }
+
   function setView(v: string) { setParams({ view: v }); }
 
   return (
-    <ProtectedPage requireAdmin>
+    <ProtectedPage>
       <div className="space-y-6 fade-in">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -235,14 +345,14 @@ export default function ReportsPage() {
         {/* View tabs */}
         <div className="flex gap-2 flex-wrap">
           {[
-            { v: 'overview', label: 'Översikt' },
-            { v: 'week-grid', label: 'Veckotabell' },
-            { v: 'day-grid', label: 'Dagtabell' },
-            { v: 'project', label: 'Per projekt' },
-            { v: 'customer', label: 'Per kund' },
-            { v: 'user', label: 'Per användare' },
-            { v: 'export', label: 'Export' },
-          ].map(t => (
+            { v: 'overview', label: 'Översikt', adminOnly: true },
+            { v: 'week-grid', label: 'Veckotabell', adminOnly: false },
+            { v: 'day-grid', label: 'Dagtabell', adminOnly: false },
+            { v: 'project', label: 'Per projekt', adminOnly: true },
+            { v: 'customer', label: 'Per kund', adminOnly: true },
+            { v: 'user', label: 'Per användare', adminOnly: true },
+            { v: 'export', label: 'Export', adminOnly: false },
+          ].filter(t => isAdmin || !t.adminOnly).map(t => (
             <Button key={t.v} variant={view === t.v ? 'secondary' : 'outline'}
               className={view === t.v ? 'bg-primary/10 text-primary' : ''}
               onClick={() => setView(t.v)}>
@@ -254,7 +364,11 @@ export default function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Filter</CardTitle>
-            <CardDescription>Begränsa data till specifik period, projekt, kund eller användare</CardDescription>
+            <CardDescription>
+              {isAdmin
+                ? 'Begränsa data till specifik period, projekt, kund eller användare'
+                : 'Välj projekt och period. Alla aktiviteter för projektet ingår och rapporten visar endast din tid.'}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
@@ -279,35 +393,52 @@ export default function ReportsPage() {
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label>Projekt</Label>
-                <Select value={projectFilter} onValueChange={setProjectFilter}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Alla projekt</SelectItem>
-                    {projects.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <Label>Projekt {!isAdmin && <span className="text-destructive">*</span>}</Label>
+                {isAdmin ? (
+                  <Select value={projectFilter} onValueChange={setProjectFilter}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Alla projekt</SelectItem>
+                      {projects.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Select value={projectFilter} onValueChange={setProjectFilter}>
+                    <SelectTrigger><SelectValue placeholder="Välj projekt …" /></SelectTrigger>
+                    <SelectContent>
+                      {availableProjects.map(p => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name}{p.customer_name ? ` (${p.customer_name})` : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
-              <div className="space-y-1">
-                <Label>Kund</Label>
-                <Select value={customerFilter} onValueChange={setCustomerFilter}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Alla kunder</SelectItem>
-                    {customers.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1">
-                <Label>Användare</Label>
-                <Select value={userFilter} onValueChange={setUserFilter}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Alla användare</SelectItem>
-                    {usersList.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
+              {isAdmin && (
+                <div className="space-y-1">
+                  <Label>Kund</Label>
+                  <Select value={customerFilter} onValueChange={setCustomerFilter}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Alla kunder</SelectItem>
+                      {customers.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              {isAdmin && (
+                <div className="space-y-1">
+                  <Label>Användare</Label>
+                  <Select value={userFilter} onValueChange={setUserFilter}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Alla användare</SelectItem>
+                      {usersList.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <div className="space-y-1 flex flex-col">
                 <Label>Frånvaro</Label>
                 <div className="flex items-center gap-2 h-10 px-3 rounded-md border">
@@ -322,6 +453,9 @@ export default function ReportsPage() {
                 </div>
               </div>
             </div>
+            {!isAdmin && !projectFilter && (
+              <p className="text-sm text-muted-foreground mt-3">Välj ett projekt för att visa rapporten.</p>
+            )}
           </CardContent>
         </Card>
 
@@ -402,14 +536,23 @@ export default function ReportsPage() {
                   <CardDescription>Ladda ner det filtrerade urvalet</CardDescription>
                 </CardHeader>
                 <CardContent className="flex gap-3 flex-wrap">
-                  <Button onClick={exportCSV} className="gap-2">
-                    <FileSpreadsheet className="h-4 w-4" /> Exportera CSV (endast projekt)
+                  <Button onClick={exportExcel} className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Excel (rader)
+                  </Button>
+                  <Button onClick={exportExcelWeekGrid} variant="outline" className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Excel (veckotabell)
+                  </Button>
+                  <Button onClick={exportExcelDayGrid} variant="outline" className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Excel (dagtabell)
+                  </Button>
+                  <Button onClick={exportCSV} variant="outline" className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> CSV (endast projekt)
                   </Button>
                   <Button onClick={exportCSVWithAbsence} variant="outline" className="gap-2">
-                    <FileSpreadsheet className="h-4 w-4" /> Exportera CSV (inkl. frånvaro)
+                    <FileSpreadsheet className="h-4 w-4" /> CSV (inkl. frånvaro)
                   </Button>
                   <Button onClick={exportPDF} variant="outline" className="gap-2">
-                    <FileText className="h-4 w-4" /> Exportera PDF
+                    <FileText className="h-4 w-4" /> PDF
                   </Button>
                 </CardContent>
               </Card>
