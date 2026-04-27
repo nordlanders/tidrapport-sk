@@ -606,7 +606,7 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
                 <TableRow><TableCell colSpan={data.dayKeys.length + 2} className="text-center text-muted-foreground py-8">Inga data</TableCell></TableRow>
               ) : data.rows.map((r, i) => (
                 <TableRow key={i}>
-                  <TableCell className="sticky left-0 bg-background">
+                  <TableCell className="sticky left-0 bg-background z-10">
                     <div className="font-medium">{r.label}</div>
                     {r.sub && <div className="text-xs text-muted-foreground">{r.sub}</div>}
                   </TableCell>
