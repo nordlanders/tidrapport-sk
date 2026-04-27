@@ -220,7 +220,9 @@ export type Database = {
           created_at: string
           customer_id: string | null
           description: string | null
+          economic_project_number: string | null
           id: string
+          is_capex: boolean
           is_default: boolean
           is_public: boolean
           name: string
@@ -233,7 +235,9 @@ export type Database = {
           created_at?: string
           customer_id?: string | null
           description?: string | null
+          economic_project_number?: string | null
           id?: string
+          is_capex?: boolean
           is_default?: boolean
           is_public?: boolean
           name: string
@@ -246,7 +250,9 @@ export type Database = {
           created_at?: string
           customer_id?: string | null
           description?: string | null
+          economic_project_number?: string | null
           id?: string
+          is_capex?: boolean
           is_default?: boolean
           is_public?: boolean
           name?: string
