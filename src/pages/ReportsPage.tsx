@@ -58,7 +58,7 @@ export default function ReportsPage() {
     // Fetch entries without joining profiles (the FK on user_id points to auth.users,
     // not public.profiles, so an embedded join would fail and make the table look empty).
     const { data: rows, error } = await supabase.from('time_entries')
-      .select('id, entry_date, hours, status, description, user_id, project_id, is_absence, absence_reason:absence_reasons(id, name), project:projects(name, customer:customers(id, name))')
+      .select('id, entry_date, hours, status, description, user_id, project_id, activity_id, is_absence, absence_reason:absence_reasons(id, name), activity:activities(id, name), project:projects(name, customer:customers(id, name))')
       .gte('entry_date', from).lte('entry_date', to)
       .order('entry_date');
     if (error) {
