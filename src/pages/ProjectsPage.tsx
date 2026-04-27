@@ -329,6 +329,8 @@ export default function ProjectsPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold">{p.name}</h3>
+                        {p.is_capex && <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>}
+                        {p.economic_project_number && <Badge variant="outline" className="font-mono">#{p.economic_project_number}</Badge>}
                         {!p.active && <Badge variant="secondary">Inaktiv</Badge>}
                         {p.is_public && <Badge>Öppet för alla</Badge>}
                         {p.restrict_activities && <Badge variant="outline">Endast egna aktiviteter</Badge>}
