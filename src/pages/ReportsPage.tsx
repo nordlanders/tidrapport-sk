@@ -536,14 +536,23 @@ export default function ReportsPage() {
                   <CardDescription>Ladda ner det filtrerade urvalet</CardDescription>
                 </CardHeader>
                 <CardContent className="flex gap-3 flex-wrap">
-                  <Button onClick={exportCSV} className="gap-2">
-                    <FileSpreadsheet className="h-4 w-4" /> Exportera CSV (endast projekt)
+                  <Button onClick={exportExcel} className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Excel (rader)
+                  </Button>
+                  <Button onClick={exportExcelWeekGrid} variant="outline" className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Excel (veckotabell)
+                  </Button>
+                  <Button onClick={exportExcelDayGrid} variant="outline" className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Excel (dagtabell)
+                  </Button>
+                  <Button onClick={exportCSV} variant="outline" className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> CSV (endast projekt)
                   </Button>
                   <Button onClick={exportCSVWithAbsence} variant="outline" className="gap-2">
-                    <FileSpreadsheet className="h-4 w-4" /> Exportera CSV (inkl. frånvaro)
+                    <FileSpreadsheet className="h-4 w-4" /> CSV (inkl. frånvaro)
                   </Button>
                   <Button onClick={exportPDF} variant="outline" className="gap-2">
-                    <FileText className="h-4 w-4" /> Exportera PDF
+                    <FileText className="h-4 w-4" /> PDF
                   </Button>
                 </CardContent>
               </Card>
