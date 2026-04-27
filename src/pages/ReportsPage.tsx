@@ -454,3 +454,183 @@ function GroupedTable({ title, rows }: { title: string; rows: { name: string; ho
     </Card>
   );
 }
+
+interface GridEntry {
+  entry_date: string;
+  hours: number;
+  is_absence: boolean;
+  project: { name: string; customer: { id: string; name: string } | null } | null;
+  activity: { id: string; name: string } | null;
+  absence_reason: { id: string; name: string } | null;
+}
+
+function rowLabel(e: GridEntry): { key: string; label: string; sub: string } {
+  if (e.is_absence) {
+    const name = e.absence_reason?.name ?? 'Frånvaro';
+    return { key: `abs::${e.absence_reason?.id ?? 'none'}`, label: name, sub: 'Frånvaro' };
+  }
+  const proj = e.project?.name ?? 'Okänt projekt';
+  const cust = e.project?.customer?.name ?? '';
+  const act = e.activity?.name ?? '';
+  return {
+    key: `${proj}::${act}`,
+    label: proj,
+    sub: [cust, act].filter(Boolean).join(' • '),
+  };
+}
+
+function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to: string }) {
+  const data = useMemo(() => {
+    // weeks in range, keyed by ISO year-week (using Monday as start)
+    const start = startOfWeek(parseISO(from), { weekStartsOn: 1 });
+    const end = endOfWeek(parseISO(to), { weekStartsOn: 1 });
+    const weeks: { key: string; label: string; start: Date }[] = [];
+    let cur = start;
+    while (cur <= end) {
+      const wk = getISOWeek(cur);
+      const yr = getISOWeekYear(cur);
+      weeks.push({ key: `${yr}-${String(wk).padStart(2, '0')}`, label: `v.${wk}`, start: cur });
+      cur = addDays(cur, 7);
+    }
+    // rows
+    const rowMap = new Map<string, { label: string; sub: string; cells: Record<string, number>; total: number }>();
+    entries.forEach(e => {
+      const r = rowLabel(e);
+      const d = parseISO(e.entry_date);
+      const wk = getISOWeek(d);
+      const yr = getISOWeekYear(d);
+      const wkKey = `${yr}-${String(wk).padStart(2, '0')}`;
+      const existing = rowMap.get(r.key) ?? { label: r.label, sub: r.sub, cells: {}, total: 0 };
+      existing.cells[wkKey] = (existing.cells[wkKey] ?? 0) + Number(e.hours);
+      existing.total += Number(e.hours);
+      rowMap.set(r.key, existing);
+    });
+    const rows = Array.from(rowMap.values()).sort((a, b) => a.label.localeCompare(b.label, 'sv'));
+    const colTotals: Record<string, number> = {};
+    weeks.forEach(w => { colTotals[w.key] = rows.reduce((s, r) => s + (r.cells[w.key] ?? 0), 0); });
+    const grandTotal = rows.reduce((s, r) => s + r.total, 0);
+    return { weeks, rows, colTotals, grandTotal };
+  }, [entries, from, to]);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Veckotabell</CardTitle>
+        <CardDescription>Timmar per projekt/aktivitet, summerade per vecka</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="overflow-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="min-w-[220px]">Projekt / Aktivitet</TableHead>
+                {data.weeks.map(w => (
+                  <TableHead key={w.key} className="text-right whitespace-nowrap">{w.label}</TableHead>
+                ))}
+                <TableHead className="text-right">Totalt</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.rows.length === 0 ? (
+                <TableRow><TableCell colSpan={data.weeks.length + 2} className="text-center text-muted-foreground py-8">Inga data</TableCell></TableRow>
+              ) : data.rows.map((r, i) => (
+                <TableRow key={i}>
+                  <TableCell>
+                    <div className="font-medium">{r.label}</div>
+                    {r.sub && <div className="text-xs text-muted-foreground">{r.sub}</div>}
+                  </TableCell>
+                  {data.weeks.map(w => (
+                    <TableCell key={w.key} className="text-right mono">
+                      {r.cells[w.key] ? r.cells[w.key].toFixed(2) : '–'}
+                    </TableCell>
+                  ))}
+                  <TableCell className="text-right mono font-semibold">{r.total.toFixed(2)}</TableCell>
+                </TableRow>
+              ))}
+              {data.rows.length > 0 && (
+                <TableRow className="bg-muted/40 font-semibold">
+                  <TableCell>Totalt</TableCell>
+                  {data.weeks.map(w => (
+                    <TableCell key={w.key} className="text-right mono">{data.colTotals[w.key].toFixed(2)}</TableCell>
+                  ))}
+                  <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to: string }) {
+  const data = useMemo(() => {
+    const days = eachDayOfInterval({ start: parseISO(from), end: parseISO(to) });
+    const dayKeys = days.map(d => ({ key: format(d, 'yyyy-MM-dd'), label: format(d, 'EEE d/M', { locale: sv }) }));
+    const rowMap = new Map<string, { label: string; sub: string; cells: Record<string, number>; total: number }>();
+    entries.forEach(e => {
+      const r = rowLabel(e);
+      const existing = rowMap.get(r.key) ?? { label: r.label, sub: r.sub, cells: {}, total: 0 };
+      existing.cells[e.entry_date] = (existing.cells[e.entry_date] ?? 0) + Number(e.hours);
+      existing.total += Number(e.hours);
+      rowMap.set(r.key, existing);
+    });
+    const rows = Array.from(rowMap.values()).sort((a, b) => a.label.localeCompare(b.label, 'sv'));
+    const colTotals: Record<string, number> = {};
+    dayKeys.forEach(d => { colTotals[d.key] = rows.reduce((s, r) => s + (r.cells[d.key] ?? 0), 0); });
+    const grandTotal = rows.reduce((s, r) => s + r.total, 0);
+    return { dayKeys, rows, colTotals, grandTotal };
+  }, [entries, from, to]);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Dagtabell</CardTitle>
+        <CardDescription>Timmar per projekt/aktivitet, per dag</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="overflow-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="min-w-[220px] sticky left-0 bg-background z-10">Projekt / Aktivitet</TableHead>
+                {data.dayKeys.map(d => (
+                  <TableHead key={d.key} className="text-right whitespace-nowrap">{d.label}</TableHead>
+                ))}
+                <TableHead className="text-right">Totalt</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.rows.length === 0 ? (
+                <TableRow><TableCell colSpan={data.dayKeys.length + 2} className="text-center text-muted-foreground py-8">Inga data</TableCell></TableRow>
+              ) : data.rows.map((r, i) => (
+                <TableRow key={i}>
+                  <TableCell className="sticky left-0 bg-background">
+                    <div className="font-medium">{r.label}</div>
+                    {r.sub && <div className="text-xs text-muted-foreground">{r.sub}</div>}
+                  </TableCell>
+                  {data.dayKeys.map(d => (
+                    <TableCell key={d.key} className="text-right mono">
+                      {r.cells[d.key] ? r.cells[d.key].toFixed(2) : '–'}
+                    </TableCell>
+                  ))}
+                  <TableCell className="text-right mono font-semibold">{r.total.toFixed(2)}</TableCell>
+                </TableRow>
+              ))}
+              {data.rows.length > 0 && (
+                <TableRow className="bg-muted/40 font-semibold">
+                  <TableCell className="sticky left-0 bg-muted/40">Totalt</TableCell>
+                  {data.dayKeys.map(d => (
+                    <TableCell key={d.key} className="text-right mono">{data.colTotals[d.key].toFixed(2)}</TableCell>
+                  ))}
+                  <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
