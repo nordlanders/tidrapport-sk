@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment as FragmentRow, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -13,11 +13,8 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow
 } from '@/components/ui/table';
-import { BarChart3, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, LabelList
-} from 'recharts';
-import { format, parseISO, startOfMonth, endOfMonth, endOfWeek, subWeeks, startOfWeek, addDays, eachDayOfInterval, getISOWeek, getISOWeekYear } from 'date-fns';
+import { ChevronDown, ChevronRight, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
+import { format, parseISO, startOfMonth, endOfWeek, subWeeks, startOfWeek, addDays, eachDayOfInterval, getISOWeek, getISOWeekYear } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -33,53 +30,59 @@ interface Entry {
   user: { full_name: string | null; email: string } | null;
 }
 
-const VIEWS = ['overview', 'project', 'customer', 'user', 'week-grid', 'day-grid', 'export'] as const;
+type Dimension = 'mine' | 'project';
+type View = 'week-grid' | 'day-grid' | 'activity-users' | 'export';
 
 export default function ReportsPage() {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const allowedViews = isAdmin
-    ? VIEWS
-    : (['week-grid', 'day-grid', 'export'] as const);
-  const requestedView = params.get('view') as typeof VIEWS[number] | null;
-  const view = (allowedViews.includes(requestedView as never) ? requestedView : allowedViews[0]) as typeof VIEWS[number];
+
+  const requestedDim = params.get('dim') as Dimension | null;
+  const dimension: Dimension = requestedDim === 'project' ? 'project' : 'mine';
+
+  // Tillgängliga vyer per dimension
+  const viewsForDim: View[] = dimension === 'mine'
+    ? ['week-grid', 'day-grid', 'export']
+    : ['week-grid', 'day-grid', 'activity-users', 'export'];
+  const requestedView = params.get('view') as View | null;
+  const view: View = viewsForDim.includes(requestedView as View) ? (requestedView as View) : viewsForDim[0];
 
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [from, setFrom] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
-  // Default tom-datum: sista dagen (söndag) i föregående kalendervecka
   const [to, setTo] = useState(
     format(endOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 1 }), 'yyyy-MM-dd')
   );
-  const [projectFilter, setProjectFilter] = useState<string>(isAdmin ? 'all' : '');
-  const [customerFilter, setCustomerFilter] = useState('all');
-  const [userFilter, setUserFilter] = useState('all');
-  // Status att visa: 'approved' (default), 'submitted', 'draft' eller 'all'
+  const [projectFilter, setProjectFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'approved' | 'submitted' | 'draft' | 'all'>('approved');
   const [includeAbsence, setIncludeAbsence] = useState(false);
 
-  // För vanliga användare: projektlista att välja från
   const [availableProjects, setAvailableProjects] = useState<{ id: string; name: string; customer_name: string | null }[]>([]);
 
+  // Ladda projektlistan (för projektrapport-dimensionen)
   useEffect(() => {
-    if (isAdmin) return;
     (async () => {
       const { data } = await supabase
         .from('projects')
         .select('id, name, active, customer:customers(name)')
         .eq('active', true)
         .order('name');
-      setAvailableProjects((data ?? []).map((p: any) => ({
+      setAvailableProjects((data ?? []).map((p: { id: string; name: string; customer: { name: string } | null }) => ({
         id: p.id, name: p.name, customer_name: p.customer?.name ?? null,
       })));
     })();
-  }, [isAdmin]);
+  }, []);
 
-  useEffect(() => { load(); }, [from, to, isAdmin, projectFilter, user?.id]);
+  useEffect(() => { void load(); }, [from, to, dimension, projectFilter, user?.id]);
 
   async function load() {
-    // Vanlig användare måste välja projekt först
-    if (!isAdmin && !projectFilter) {
+    // Projektrapport kräver att ett specifikt projekt valts
+    if (dimension === 'project' && !projectFilter) {
+      setEntries([]);
+      setLoading(false);
+      return;
+    }
+    if (dimension === 'mine' && !user?.id) {
       setEntries([]);
       setLoading(false);
       return;
@@ -89,9 +92,15 @@ export default function ReportsPage() {
       .select('id, entry_date, hours, status, description, user_id, project_id, activity_id, is_absence, absence_reason:absence_reasons(id, name), activity:activities(id, name), project:projects(name, customer:customers(id, name))')
       .gte('entry_date', from).lte('entry_date', to)
       .order('entry_date');
-    if (!isAdmin && user?.id) {
-      query = query.eq('user_id', user.id).eq('project_id', projectFilter);
+
+    if (dimension === 'mine') {
+      // Egen rapport: alltid bara den inloggade användarens tid (alla projekt + frånvaro)
+      query = query.eq('user_id', user!.id);
+    } else {
+      // Projektrapport: alla användares tid för valt projekt
+      query = query.eq('project_id', projectFilter);
     }
+
     const { data: rows, error } = await query;
     if (error) {
       console.error('Failed to load report entries', error);
@@ -99,158 +108,35 @@ export default function ReportsPage() {
       setLoading(false);
       return;
     }
-    const userIds = Array.from(new Set((rows ?? []).map((r: any) => r.user_id).filter(Boolean)));
+    const userIds = Array.from(new Set((rows ?? []).map((r: { user_id: string }) => r.user_id).filter(Boolean)));
     let profilesById: Record<string, { full_name: string | null; email: string | null }> = {};
     if (userIds.length > 0) {
       const { data: profs } = await supabase
         .from('profiles')
         .select('id, full_name, email')
         .in('id', userIds);
-      profilesById = Object.fromEntries((profs ?? []).map((p: any) => [p.id, { full_name: p.full_name, email: p.email }]));
+      profilesById = Object.fromEntries((profs ?? []).map((p: { id: string; full_name: string | null; email: string | null }) => [p.id, { full_name: p.full_name, email: p.email }]));
     }
-    const enriched = (rows ?? []).map((r: any) => ({ ...r, user: profilesById[r.user_id] ?? null }));
-    setEntries(enriched as any);
+    const enriched = (rows ?? []).map((r: Record<string, unknown>) => ({ ...r, user: profilesById[r.user_id as string] ?? null }));
+    setEntries(enriched as unknown as Entry[]);
     setLoading(false);
   }
 
   const filtered = useMemo(() => entries.filter(e =>
-    (isAdmin ? (projectFilter === 'all' || e.project_id === projectFilter) : true) &&
-    (isAdmin ? (customerFilter === 'all' || e.project?.customer?.id === customerFilter) : true) &&
-    (isAdmin ? (userFilter === 'all' || e.user_id === userFilter) : true) &&
     (statusFilter === 'all' || e.status === statusFilter) &&
     (includeAbsence || !e.is_absence)
-  ), [entries, projectFilter, customerFilter, userFilter, statusFilter, includeAbsence, isAdmin]);
-
-  const projects = useMemo(() => {
-    const map = new Map<string, string>();
-    entries.forEach(e => e.project && map.set(e.project_id, e.project.name));
-    return Array.from(map.entries());
-  }, [entries]);
-
-  const customers = useMemo(() => {
-    const map = new Map<string, string>();
-    entries.forEach(e => e.project?.customer && map.set(e.project.customer.id, e.project.customer.name));
-    return Array.from(map.entries());
-  }, [entries]);
-
-  const usersList = useMemo(() => {
-    const map = new Map<string, string>();
-    entries.forEach(e => map.set(e.user_id, e.user?.full_name || e.user?.email || e.user_id));
-    return Array.from(map.entries());
-  }, [entries]);
+  ), [entries, statusFilter, includeAbsence]);
 
   const totalHours = filtered.reduce((s, e) => s + Number(e.hours), 0);
 
-  // chart data – per week
-  const byWeek = useMemo(() => {
-    const map = new Map<string, number>();
-    filtered.forEach(e => {
-      const k = format(parseISO(e.entry_date), 'yyyy-ww', { locale: sv });
-      map.set(k, (map.get(k) ?? 0) + Number(e.hours));
-    });
-    return Array.from(map.entries()).sort().map(([k, h]) => ({ name: 'v.' + k.split('-')[1], hours: Math.round(h * 100) / 100 }));
-  }, [filtered]);
-
-  const groupedByProject = useMemo(() => {
-    const map = new Map<string, { name: string; hours: number }>();
-    filtered.forEach(e => {
-      const id = e.project_id;
-      const name = e.project?.name ?? 'Okänt';
-      const cur = map.get(id) ?? { name, hours: 0 };
-      cur.hours += Number(e.hours);
-      map.set(id, cur);
-    });
-    return Array.from(map.values()).sort((a, b) => b.hours - a.hours);
-  }, [filtered]);
-
-  const groupedByCustomer = useMemo(() => {
-    const map = new Map<string, { name: string; hours: number }>();
-    filtered.forEach(e => {
-      const id = e.project?.customer?.id ?? 'none';
-      const name = e.project?.customer?.name ?? 'Ingen kund';
-      const cur = map.get(id) ?? { name, hours: 0 };
-      cur.hours += Number(e.hours);
-      map.set(id, cur);
-    });
-    return Array.from(map.values()).sort((a, b) => b.hours - a.hours);
-  }, [filtered]);
-
-  const groupedByUser = useMemo(() => {
-    const map = new Map<string, { name: string; hours: number }>();
-    filtered.forEach(e => {
-      const id = e.user_id;
-      const name = e.user?.full_name || e.user?.email || 'Okänd';
-      const cur = map.get(id) ?? { name, hours: 0 };
-      cur.hours += Number(e.hours);
-      map.set(id, cur);
-    });
-    return Array.from(map.values()).sort((a, b) => b.hours - a.hours);
-  }, [filtered]);
-
-  function exportCSV() {
-    // Endast projektrelaterad tid (frånvaro exkluderas)
-    const projectRows = filtered.filter(e => !e.is_absence);
-    const headers = ['Datum', 'Användare', 'Kund', 'Projekt', 'Timmar', 'Status', 'Beskrivning'];
-    const rows = projectRows.map(e => [
-      e.entry_date,
-      e.user?.full_name || e.user?.email || '',
-      e.project?.customer?.name || '',
-      e.project?.name || '',
-      Number(e.hours).toFixed(2),
-      e.status,
-      (e.description || '').replace(/\n/g, ' '),
-    ]);
-    downloadCSV([headers, ...rows], `tidrapport_${from}_${to}.csv`);
+  function setDimension(d: Dimension) {
+    setParams({ dim: d, view: d === 'mine' ? 'week-grid' : 'week-grid' });
+  }
+  function setView(v: View) {
+    setParams({ dim: dimension, view: v });
   }
 
-  function exportCSVWithAbsence() {
-    const headers = ['Datum', 'Användare', 'Typ', 'Kund', 'Projekt', 'Frånvaroorsak', 'Timmar', 'Status', 'Beskrivning'];
-    const rows = filtered.map(e => [
-      e.entry_date,
-      e.user?.full_name || e.user?.email || '',
-      e.is_absence ? 'Frånvaro' : 'Projekt',
-      e.is_absence ? '' : (e.project?.customer?.name || ''),
-      e.is_absence ? '' : (e.project?.name || ''),
-      e.is_absence ? (e.absence_reason?.name || '') : '',
-      Number(e.hours).toFixed(2),
-      e.status,
-      (e.description || '').replace(/\n/g, ' '),
-    ]);
-    downloadCSV([headers, ...rows], `tidrapport_inkl_franvaro_${from}_${to}.csv`);
-  }
-
-  function downloadCSV(rows: (string | number)[][], filename: string) {
-    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
-    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = filename;
-    a.click(); URL.revokeObjectURL(url);
-  }
-
-  function exportPDF() {
-    const doc = new jsPDF();
-    doc.setFontSize(16);
-    doc.text('Tidrapport', 14, 18);
-    doc.setFontSize(10);
-    doc.text(`Period: ${from} – ${to}`, 14, 26);
-    doc.text(`Totalt: ${totalHours.toFixed(2)} h`, 14, 32);
-    autoTable(doc, {
-      startY: 38,
-      head: [['Datum', 'Användare', 'Kund', 'Projekt', 'Timmar', 'Status']],
-      body: filtered.map(e => [
-        e.entry_date,
-        e.user?.full_name || e.user?.email || '',
-        e.project?.customer?.name || '',
-        e.project?.name || '',
-        Number(e.hours).toFixed(2),
-        e.status,
-      ]),
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [40, 60, 110] },
-    });
-    doc.save(`tidrapport_${from}_${to}.pdf`);
-  }
+  // ---- Excel-export ----
 
   function exportExcel() {
     const headers = ['Datum', 'Användare', 'Typ', 'Kund', 'Projekt', 'Aktivitet', 'Frånvaroorsak', 'Timmar', 'Status', 'Beskrivning'];
@@ -269,7 +155,7 @@ export default function ReportsPage() {
     const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Tidrapport');
-    XLSX.writeFile(wb, `tidrapport_${from}_${to}.xlsx`);
+    XLSX.writeFile(wb, `tidrapport_${dimension}_${from}_${to}.xlsx`);
   }
 
   function exportExcelWeekGrid() {
@@ -330,7 +216,61 @@ export default function ReportsPage() {
     XLSX.writeFile(wb, `tidrapport_dag_${from}_${to}.xlsx`);
   }
 
-  function setView(v: string) { setParams({ view: v }); }
+  function exportExcelActivityUsers() {
+    // Aktivitet → användare → timmar (för valt projekt)
+    type Row = { activity: string; user: string; hours: number };
+    const rows: Row[] = [];
+    const map = new Map<string, Row>();
+    filtered.forEach(e => {
+      if (e.is_absence) return;
+      const act = e.activity?.name ?? '(Ingen aktivitet)';
+      const usr = e.user?.full_name || e.user?.email || 'Okänd';
+      const k = `${act}::${usr}`;
+      const ex = map.get(k) ?? { activity: act, user: usr, hours: 0 };
+      ex.hours += Number(e.hours);
+      map.set(k, ex);
+    });
+    rows.push(...Array.from(map.values()).sort((a, b) =>
+      a.activity.localeCompare(b.activity, 'sv') || a.user.localeCompare(b.user, 'sv')
+    ));
+    const headers = ['Aktivitet', 'Användare', 'Timmar'];
+    const data: (string | number)[][] = rows.map(r => [r.activity, r.user, Number(r.hours.toFixed(2))]);
+    const total = rows.reduce((s, r) => s + r.hours, 0);
+    data.push(['Totalt', '', Number(total.toFixed(2))]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Aktivitet per användare');
+    XLSX.writeFile(wb, `tidrapport_aktivitet_anvandare_${from}_${to}.xlsx`);
+  }
+
+  function exportPDF() {
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text('Tidrapport', 14, 18);
+    doc.setFontSize(10);
+    doc.text(`Period: ${from} – ${to}`, 14, 26);
+    doc.text(`Totalt: ${totalHours.toFixed(2)} h`, 14, 32);
+    autoTable(doc, {
+      startY: 38,
+      head: [['Datum', 'Användare', 'Kund', 'Projekt', 'Aktivitet', 'Timmar', 'Status']],
+      body: filtered.map(e => [
+        e.entry_date,
+        e.user?.full_name || e.user?.email || '',
+        e.project?.customer?.name || '',
+        e.project?.name || '',
+        e.activity?.name || '',
+        Number(e.hours).toFixed(2),
+        e.status,
+      ]),
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [40, 60, 110] },
+    });
+    doc.save(`tidrapport_${from}_${to}.pdf`);
+  }
+
+  const dimensionDescription = dimension === 'mine'
+    ? 'Visar din egen inrapporterade tid – alla projekt och frånvaro.'
+    : 'Välj ett projekt för att se all tid (alla användare och aktiviteter) för det projektet.';
 
   return (
     <ProtectedPage>
@@ -342,36 +282,50 @@ export default function ReportsPage() {
           </div>
         </div>
 
+        {/* Dimension tabs */}
+        <div className="flex gap-2 flex-wrap">
+          <Button
+            variant={dimension === 'mine' ? 'secondary' : 'outline'}
+            className={dimension === 'mine' ? 'bg-primary/10 text-primary' : ''}
+            onClick={() => setDimension('mine')}
+          >
+            Min rapport
+          </Button>
+          <Button
+            variant={dimension === 'project' ? 'secondary' : 'outline'}
+            className={dimension === 'project' ? 'bg-primary/10 text-primary' : ''}
+            onClick={() => setDimension('project')}
+          >
+            Projektrapport
+          </Button>
+        </div>
+
         {/* View tabs */}
         <div className="flex gap-2 flex-wrap">
-          {[
-            { v: 'overview', label: 'Översikt', adminOnly: true },
-            { v: 'week-grid', label: 'Veckotabell', adminOnly: false },
-            { v: 'day-grid', label: 'Dagtabell', adminOnly: false },
-            { v: 'project', label: 'Per projekt', adminOnly: true },
-            { v: 'customer', label: 'Per kund', adminOnly: true },
-            { v: 'user', label: 'Per användare', adminOnly: true },
-            { v: 'export', label: 'Export', adminOnly: false },
-          ].filter(t => isAdmin || !t.adminOnly).map(t => (
-            <Button key={t.v} variant={view === t.v ? 'secondary' : 'outline'}
-              className={view === t.v ? 'bg-primary/10 text-primary' : ''}
-              onClick={() => setView(t.v)}>
-              {t.label}
-            </Button>
-          ))}
+          {viewsForDim.map(v => {
+            const labels: Record<View, string> = {
+              'week-grid': 'Veckotabell',
+              'day-grid': 'Dagtabell',
+              'activity-users': 'Per aktivitet & användare',
+              'export': 'Export',
+            };
+            return (
+              <Button key={v} variant={view === v ? 'secondary' : 'outline'}
+                className={view === v ? 'bg-primary/10 text-primary' : ''}
+                onClick={() => setView(v)}>
+                {labels[v]}
+              </Button>
+            );
+          })}
         </div>
 
         <Card>
           <CardHeader>
             <CardTitle>Filter</CardTitle>
-            <CardDescription>
-              {isAdmin
-                ? 'Begränsa data till specifik period, projekt, kund eller användare'
-                : 'Välj projekt och period. Alla aktiviteter för projektet ingår och rapporten visar endast din tid.'}
-            </CardDescription>
+            <CardDescription>{dimensionDescription}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div className="space-y-1">
                 <Label>Från</Label>
                 <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -382,7 +336,7 @@ export default function ReportsPage() {
               </div>
               <div className="space-y-1">
                 <Label>Status</Label>
-                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
+                <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'approved' | 'submitted' | 'draft' | 'all')}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="approved">Godkända</SelectItem>
@@ -392,17 +346,9 @@ export default function ReportsPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1">
-                <Label>Projekt {!isAdmin && <span className="text-destructive">*</span>}</Label>
-                {isAdmin ? (
-                  <Select value={projectFilter} onValueChange={setProjectFilter}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Alla projekt</SelectItem>
-                      {projects.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                ) : (
+              {dimension === 'project' && (
+                <div className="space-y-1">
+                  <Label>Projekt <span className="text-destructive">*</span></Label>
                   <Select value={projectFilter} onValueChange={setProjectFilter}>
                     <SelectTrigger><SelectValue placeholder="Välj projekt …" /></SelectTrigger>
                     <SelectContent>
@@ -411,30 +357,6 @@ export default function ReportsPage() {
                           {p.name}{p.customer_name ? ` (${p.customer_name})` : ''}
                         </SelectItem>
                       ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
-              {isAdmin && (
-                <div className="space-y-1">
-                  <Label>Kund</Label>
-                  <Select value={customerFilter} onValueChange={setCustomerFilter}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Alla kunder</SelectItem>
-                      {customers.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-              {isAdmin && (
-                <div className="space-y-1">
-                  <Label>Användare</Label>
-                  <Select value={userFilter} onValueChange={setUserFilter}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Alla användare</SelectItem>
-                      {usersList.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -448,12 +370,18 @@ export default function ReportsPage() {
                     checked={includeAbsence}
                     onChange={(e) => setIncludeAbsence(e.target.checked)}
                     className="h-4 w-4"
+                    disabled={dimension === 'project'}
                   />
-                  <label htmlFor="includeAbsence" className="text-sm cursor-pointer">Inkludera frånvaro</label>
+                  <label htmlFor="includeAbsence" className="text-sm cursor-pointer">
+                    Inkludera frånvaro
+                  </label>
                 </div>
+                {dimension === 'project' && (
+                  <p className="text-xs text-muted-foreground">Frånvaro ingår inte i projektrapporten.</p>
+                )}
               </div>
             </div>
-            {!isAdmin && !projectFilter && (
+            {dimension === 'project' && !projectFilter && (
               <p className="text-sm text-muted-foreground mt-3">Välj ett projekt för att visa rapporten.</p>
             )}
           </CardContent>
@@ -477,51 +405,11 @@ export default function ReportsPage() {
               <div className="stat-card">
                 <p className="text-sm text-muted-foreground">Snitt per dag</p>
                 <p className="text-3xl font-bold mono mt-1">
-                  {byWeek.length ? (totalHours / Math.max(1, new Set(filtered.map(e => e.entry_date)).size)).toFixed(2) : '0.00'}
+                  {filtered.length ? (totalHours / Math.max(1, new Set(filtered.map(e => e.entry_date)).size)).toFixed(2) : '0.00'}
                 </p>
               </div>
             </div>
 
-            {view === 'overview' && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BarChart3 className="h-5 w-5 text-primary" /> Timmar per vecka
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-72 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={byWeek}>
-                        <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                        <XAxis dataKey="name" />
-                        <YAxis />
-                        <Tooltip />
-                        <Legend />
-                        <Bar dataKey="hours" name="Timmar" fill="hsl(var(--primary))">
-                          <LabelList
-                            dataKey="hours"
-                            position="top"
-                            className="fill-foreground text-xs font-medium"
-                            formatter={(v: number) => v.toFixed(1)}
-                          />
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {view === 'project' && (
-              <GroupedTable title="Per projekt" rows={groupedByProject} />
-            )}
-            {view === 'customer' && (
-              <GroupedTable title="Per kund" rows={groupedByCustomer} />
-            )}
-            {view === 'user' && (
-              <GroupedTable title="Per användare" rows={groupedByUser} />
-            )}
             {view === 'week-grid' && (
               <>
                 <WeekGrid entries={filtered} from={from} to={to} />
@@ -538,6 +426,16 @@ export default function ReportsPage() {
                 <div className="flex justify-end">
                   <Button onClick={exportExcelDayGrid} variant="outline" className="gap-2">
                     <FileSpreadsheet className="h-4 w-4" /> Exportera dagtabell till Excel
+                  </Button>
+                </div>
+              </>
+            )}
+            {view === 'activity-users' && dimension === 'project' && (
+              <>
+                <ActivityUsersTable entries={filtered} />
+                <div className="flex justify-end">
+                  <Button onClick={exportExcelActivityUsers} variant="outline" className="gap-2">
+                    <FileSpreadsheet className="h-4 w-4" /> Exportera till Excel
                   </Button>
                 </div>
               </>
@@ -559,12 +457,11 @@ export default function ReportsPage() {
                   <Button onClick={exportExcelDayGrid} variant="outline" className="gap-2">
                     <FileSpreadsheet className="h-4 w-4" /> Excel (dagtabell)
                   </Button>
-                  <Button onClick={exportCSV} variant="outline" className="gap-2">
-                    <FileSpreadsheet className="h-4 w-4" /> CSV (endast projekt)
-                  </Button>
-                  <Button onClick={exportCSVWithAbsence} variant="outline" className="gap-2">
-                    <FileSpreadsheet className="h-4 w-4" /> CSV (inkl. frånvaro)
-                  </Button>
+                  {dimension === 'project' && (
+                    <Button onClick={exportExcelActivityUsers} variant="outline" className="gap-2">
+                      <FileSpreadsheet className="h-4 w-4" /> Excel (aktivitet/användare)
+                    </Button>
+                  )}
                   <Button onClick={exportPDF} variant="outline" className="gap-2">
                     <FileText className="h-4 w-4" /> PDF
                   </Button>
@@ -575,40 +472,6 @@ export default function ReportsPage() {
         )}
       </div>
     </ProtectedPage>
-  );
-}
-
-function GroupedTable({ title, rows }: { title: string; rows: { name: string; hours: number }[] }) {
-  const total = rows.reduce((s, r) => s + r.hours, 0);
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>Totalt <span className="mono font-semibold">{total.toFixed(2)} h</span></CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Namn</TableHead>
-              <TableHead className="text-right">Timmar</TableHead>
-              <TableHead className="text-right">Andel</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-8">Inga data</TableCell></TableRow>
-            ) : rows.map((r, i) => (
-              <TableRow key={i}>
-                <TableCell className="font-medium">{r.name}</TableCell>
-                <TableCell className="text-right mono">{r.hours.toFixed(2)}</TableCell>
-                <TableCell className="text-right mono">{total ? ((r.hours / total) * 100).toFixed(1) : '0.0'}%</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -638,7 +501,6 @@ function rowLabel(e: GridEntry): { key: string; label: string; sub: string } {
 
 function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to: string }) {
   const data = useMemo(() => {
-    // weeks in range, keyed by ISO year-week (using Monday as start)
     const start = startOfWeek(parseISO(from), { weekStartsOn: 1 });
     const end = endOfWeek(parseISO(to), { weekStartsOn: 1 });
     const weeks: { key: string; label: string; start: Date }[] = [];
@@ -649,7 +511,6 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
       weeks.push({ key: `${yr}-${String(wk).padStart(2, '0')}`, label: `v.${wk}`, start: cur });
       cur = addDays(cur, 7);
     }
-    // rows
     const rowMap = new Map<string, { label: string; sub: string; cells: Record<string, number>; total: number }>();
     entries.forEach(e => {
       const r = rowLabel(e);
@@ -787,6 +648,97 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
             </TableBody>
           </Table>
         </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ActivityUsersTable({ entries }: { entries: Entry[] }) {
+  const groups = useMemo(() => {
+    type UserRow = { userId: string; name: string; hours: number };
+    type ActivityGroup = { activityId: string; name: string; total: number; users: UserRow[] };
+    const map = new Map<string, ActivityGroup>();
+    entries.forEach(e => {
+      if (e.is_absence) return;
+      const aId = e.activity?.id ?? 'none';
+      const aName = e.activity?.name ?? '(Ingen aktivitet)';
+      const g = map.get(aId) ?? { activityId: aId, name: aName, total: 0, users: [] };
+      const uIdx = g.users.findIndex(u => u.userId === e.user_id);
+      const uName = e.user?.full_name || e.user?.email || 'Okänd';
+      if (uIdx === -1) g.users.push({ userId: e.user_id, name: uName, hours: Number(e.hours) });
+      else g.users[uIdx].hours += Number(e.hours);
+      g.total += Number(e.hours);
+      map.set(aId, g);
+    });
+    const result = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+    result.forEach(g => g.users.sort((a, b) => b.hours - a.hours));
+    return result;
+  }, [entries]);
+
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggle = (id: string) => {
+    setExpanded(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const grand = groups.reduce((s, g) => s + g.total, 0);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Per aktivitet & användare</CardTitle>
+        <CardDescription>Klicka på en aktivitet för att se timmar per användare</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Aktivitet / Användare</TableHead>
+              <TableHead className="text-right">Timmar</TableHead>
+              <TableHead className="text-right">Andel</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {groups.length === 0 ? (
+              <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-8">Inga data</TableCell></TableRow>
+            ) : groups.map(g => (
+              <FragmentRow key={g.activityId}>
+                <TableRow className="cursor-pointer hover:bg-muted/40" onClick={() => toggle(g.activityId)}>
+                  <TableCell>
+                    <div className="flex items-center gap-2 font-medium">
+                      {expanded.has(g.activityId)
+                        ? <ChevronDown className="h-4 w-4" />
+                        : <ChevronRight className="h-4 w-4" />}
+                      {g.name}
+                      <span className="text-xs text-muted-foreground ml-1">({g.users.length} användare)</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right mono font-semibold">{g.total.toFixed(2)}</TableCell>
+                  <TableCell className="text-right mono">{grand ? ((g.total / grand) * 100).toFixed(1) : '0.0'}%</TableCell>
+                </TableRow>
+                {expanded.has(g.activityId) && g.users.map(u => (
+                  <TableRow key={`${g.activityId}-${u.userId}`} className="bg-muted/20">
+                    <TableCell className="pl-10 text-sm">{u.name}</TableCell>
+                    <TableCell className="text-right mono">{u.hours.toFixed(2)}</TableCell>
+                    <TableCell className="text-right mono text-muted-foreground">
+                      {g.total ? ((u.hours / g.total) * 100).toFixed(1) : '0.0'}%
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </FragmentRow>
+            ))}
+            {groups.length > 0 && (
+              <TableRow className="bg-muted/40 font-semibold">
+                <TableCell>Totalt</TableCell>
+                <TableCell className="text-right mono">{grand.toFixed(2)}</TableCell>
+                <TableCell className="text-right mono">100.0%</TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   );
