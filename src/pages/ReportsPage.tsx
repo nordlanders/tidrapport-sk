@@ -236,6 +236,8 @@ export default function ReportsPage() {
         <div className="flex gap-2 flex-wrap">
           {[
             { v: 'overview', label: 'Översikt' },
+            { v: 'week-grid', label: 'Veckotabell' },
+            { v: 'day-grid', label: 'Dagtabell' },
             { v: 'project', label: 'Per projekt' },
             { v: 'customer', label: 'Per kund' },
             { v: 'user', label: 'Per användare' },
