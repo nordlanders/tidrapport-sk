@@ -620,7 +620,7 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
               ))}
               {data.rows.length > 0 && (
                 <TableRow className="bg-muted/40 font-semibold">
-                  <TableCell className="sticky left-0 bg-muted/40">Totalt</TableCell>
+                  <TableCell className="sticky left-0 bg-muted z-10">Totalt</TableCell>
                   {data.dayKeys.map(d => (
                     <TableCell key={d.key} className="text-right mono">{data.colTotals[d.key].toFixed(2)}</TableCell>
                   ))}
