@@ -252,10 +252,88 @@ export default function ReportsPage() {
     doc.save(`tidrapport_${from}_${to}.pdf`);
   }
 
+  function exportExcel() {
+    const headers = ['Datum', 'Användare', 'Typ', 'Kund', 'Projekt', 'Aktivitet', 'Frånvaroorsak', 'Timmar', 'Status', 'Beskrivning'];
+    const rows = filtered.map(e => [
+      e.entry_date,
+      e.user?.full_name || e.user?.email || '',
+      e.is_absence ? 'Frånvaro' : 'Projekt',
+      e.is_absence ? '' : (e.project?.customer?.name || ''),
+      e.is_absence ? '' : (e.project?.name || ''),
+      e.is_absence ? '' : (e.activity?.name || ''),
+      e.is_absence ? (e.absence_reason?.name || '') : '',
+      Number(e.hours),
+      e.status,
+      (e.description || '').replace(/\n/g, ' '),
+    ]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Tidrapport');
+    XLSX.writeFile(wb, `tidrapport_${from}_${to}.xlsx`);
+  }
+
+  function exportExcelWeekGrid() {
+    const start = startOfWeek(parseISO(from), { weekStartsOn: 1 });
+    const end = endOfWeek(parseISO(to), { weekStartsOn: 1 });
+    const weeks: { key: string; label: string }[] = [];
+    let cur = start;
+    while (cur <= end) {
+      const wk = getISOWeek(cur);
+      const yr = getISOWeekYear(cur);
+      weeks.push({ key: `${yr}-${String(wk).padStart(2, '0')}`, label: `v.${wk}` });
+      cur = addDays(cur, 7);
+    }
+    const rowMap = new Map<string, { label: string; sub: string; cells: Record<string, number>; total: number }>();
+    filtered.forEach(e => {
+      const r = rowLabel(e as unknown as GridEntry);
+      const d = parseISO(e.entry_date);
+      const wkKey = `${getISOWeekYear(d)}-${String(getISOWeek(d)).padStart(2, '0')}`;
+      const ex = rowMap.get(r.key) ?? { label: r.label, sub: r.sub, cells: {}, total: 0 };
+      ex.cells[wkKey] = (ex.cells[wkKey] ?? 0) + Number(e.hours);
+      ex.total += Number(e.hours);
+      rowMap.set(r.key, ex);
+    });
+    const headers = ['Projekt / Aktivitet', 'Detaljer', ...weeks.map(w => w.label), 'Totalt'];
+    const dataRows: (string | number)[][] = Array.from(rowMap.values())
+      .sort((a, b) => a.label.localeCompare(b.label, 'sv'))
+      .map(r => [r.label, r.sub, ...weeks.map(w => r.cells[w.key] ?? 0), r.total]);
+    const colTotals = weeks.map((_, i) => dataRows.reduce((s, row) => s + (Number(row[2 + i]) || 0), 0));
+    const grand = dataRows.reduce((s, row) => s + (Number(row[row.length - 1]) || 0), 0);
+    dataRows.push(['Totalt', '', ...colTotals, grand]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Veckotabell');
+    XLSX.writeFile(wb, `tidrapport_vecka_${from}_${to}.xlsx`);
+  }
+
+  function exportExcelDayGrid() {
+    const days = eachDayOfInterval({ start: parseISO(from), end: parseISO(to) });
+    const dayKeys = days.map(d => ({ key: format(d, 'yyyy-MM-dd'), label: format(d, 'EEE d/M', { locale: sv }) }));
+    const rowMap = new Map<string, { label: string; sub: string; cells: Record<string, number>; total: number }>();
+    filtered.forEach(e => {
+      const r = rowLabel(e as unknown as GridEntry);
+      const ex = rowMap.get(r.key) ?? { label: r.label, sub: r.sub, cells: {}, total: 0 };
+      ex.cells[e.entry_date] = (ex.cells[e.entry_date] ?? 0) + Number(e.hours);
+      ex.total += Number(e.hours);
+      rowMap.set(r.key, ex);
+    });
+    const headers = ['Projekt / Aktivitet', 'Detaljer', ...dayKeys.map(d => d.label), 'Totalt'];
+    const dataRows: (string | number)[][] = Array.from(rowMap.values())
+      .sort((a, b) => a.label.localeCompare(b.label, 'sv'))
+      .map(r => [r.label, r.sub, ...dayKeys.map(d => r.cells[d.key] ?? 0), r.total]);
+    const colTotals = dayKeys.map((_, i) => dataRows.reduce((s, row) => s + (Number(row[2 + i]) || 0), 0));
+    const grand = dataRows.reduce((s, row) => s + (Number(row[row.length - 1]) || 0), 0);
+    dataRows.push(['Totalt', '', ...colTotals, grand]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Dagtabell');
+    XLSX.writeFile(wb, `tidrapport_dag_${from}_${to}.xlsx`);
+  }
+
   function setView(v: string) { setParams({ view: v }); }
 
   return (
-    <ProtectedPage requireAdmin>
+    <ProtectedPage>
       <div className="space-y-6 fade-in">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
