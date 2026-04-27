@@ -16,7 +16,7 @@ import { BarChart3, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, LabelList
 } from 'recharts';
-import { format, parseISO, startOfMonth, endOfMonth, endOfWeek, subWeeks } from 'date-fns';
+import { format, parseISO, startOfMonth, endOfMonth, endOfWeek, subWeeks, startOfWeek, addDays, eachDayOfInterval, getISOWeek, getISOWeekYear } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
