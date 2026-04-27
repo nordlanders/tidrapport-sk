@@ -73,7 +73,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setMemberIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setIsCapex(false); setEconomicNumber(''); setMemberIds([]);
     setDialogOpen(true);
   }
 
@@ -87,12 +87,23 @@ export default function ProjectsPage() {
     setRestrictActivities(p.restrict_activities);
     setRequireTimeType(p.require_time_type);
     setIsDefault(p.is_default);
+    setIsCapex(p.is_capex);
+    setEconomicNumber(p.economic_project_number ?? '');
     setMemberIds(p.members.map(m => m.user_id));
     setDialogOpen(true);
   }
 
   async function save() {
     if (!name.trim()) { toast({ title: 'Namn krävs', variant: 'destructive' }); return; }
+    const econ = economicNumber.trim();
+    if (econ && !/^[0-9]{5}$/.test(econ)) {
+      toast({ title: 'Ogiltigt projektnummer', description: 'Projektnumret måste bestå av exakt 5 siffror.', variant: 'destructive' });
+      return;
+    }
+    if (isCapex && econ && !econ.startsWith('9')) {
+      toast({ title: 'CAPEX-projekt', description: 'CAPEX-projektnummer måste börja med 9.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -104,6 +115,8 @@ export default function ProjectsPage() {
         restrict_activities: restrictActivities,
         require_time_type: requireTimeType,
         is_default: isDefault,
+        is_capex: isCapex,
+        economic_project_number: econ || null,
       };
       let projectId: string;
       if (editing) {
