@@ -705,8 +705,8 @@ function ActivityUsersTable({ entries }: { entries: Entry[] }) {
             {groups.length === 0 ? (
               <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground py-8">Inga data</TableCell></TableRow>
             ) : groups.map(g => (
-              <>
-                <TableRow key={g.activityId} className="cursor-pointer hover:bg-muted/40" onClick={() => toggle(g.activityId)}>
+              <FragmentRow key={g.activityId}>
+                <TableRow className="cursor-pointer hover:bg-muted/40" onClick={() => toggle(g.activityId)}>
                   <TableCell>
                     <div className="flex items-center gap-2 font-medium">
                       {expanded.has(g.activityId)
@@ -728,7 +728,7 @@ function ActivityUsersTable({ entries }: { entries: Entry[] }) {
                     </TableCell>
                   </TableRow>
                 ))}
-              </>
+              </FragmentRow>
             ))}
             {groups.length > 0 && (
               <TableRow className="bg-muted/40 font-semibold">
