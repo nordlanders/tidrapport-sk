@@ -308,6 +308,19 @@ export default function ReportsPage() {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="space-y-1 flex flex-col">
+                <Label>Frånvaro</Label>
+                <div className="flex items-center gap-2 h-10 px-3 rounded-md border">
+                  <input
+                    id="includeAbsence"
+                    type="checkbox"
+                    checked={includeAbsence}
+                    onChange={(e) => setIncludeAbsence(e.target.checked)}
+                    className="h-4 w-4"
+                  />
+                  <label htmlFor="includeAbsence" className="text-sm cursor-pointer">Inkludera frånvaro</label>
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
