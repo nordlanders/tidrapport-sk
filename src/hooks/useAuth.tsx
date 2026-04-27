@@ -2,6 +2,34 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
+const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
+const MAX_SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
+const SESSION_START_KEY = 'session_start_time';
+const LAST_ACTIVITY_KEY = 'last_activity_time';
+
+function isSessionExpiredByPolicy(): boolean {
+  try {
+    const now = Date.now();
+    const last = localStorage.getItem(LAST_ACTIVITY_KEY);
+    if (last && now - parseInt(last, 10) >= INACTIVITY_TIMEOUT_MS) return true;
+    const start = localStorage.getItem(SESSION_START_KEY);
+    if (start && now - parseInt(start, 10) >= MAX_SESSION_DURATION_MS) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+async function enforceSessionPolicy(): Promise<boolean> {
+  if (isSessionExpiredByPolicy()) {
+    localStorage.removeItem(SESSION_START_KEY);
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
+    await supabase.auth.signOut();
+    return true;
+  }
+  return false;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
