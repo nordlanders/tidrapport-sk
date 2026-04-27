@@ -227,6 +227,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 </div>
               </>
             )}
+            {!isAdmin && (
+              <Link to="/reports?view=week-grid" onClick={() => setMobileMenuOpen(false)}>
+                <Button variant="ghost" className="w-full justify-start gap-3">
+                  <BarChart3 className="h-5 w-5" /> Rapporter
+                </Button>
+              </Link>
+            )}
             {!isAdmin && isApprover && (
               <Link to="/admin/approvals" onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="ghost" className="w-full justify-start gap-3">
