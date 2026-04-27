@@ -388,6 +388,12 @@ export default function ReportsPage() {
             {view === 'user' && (
               <GroupedTable title="Per användare" rows={groupedByUser} />
             )}
+            {view === 'week-grid' && (
+              <WeekGrid entries={filtered} from={from} to={to} />
+            )}
+            {view === 'day-grid' && (
+              <DayGrid entries={filtered} from={from} to={to} />
+            )}
 
             {view === 'export' && (
               <Card>
