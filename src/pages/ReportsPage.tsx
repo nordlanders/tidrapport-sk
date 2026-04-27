@@ -85,8 +85,9 @@ export default function ReportsPage() {
     (projectFilter === 'all' || e.project_id === projectFilter) &&
     (customerFilter === 'all' || e.project?.customer?.id === customerFilter) &&
     (userFilter === 'all' || e.user_id === userFilter) &&
-    (statusFilter === 'all' || e.status === statusFilter)
-  ), [entries, projectFilter, customerFilter, userFilter, statusFilter]);
+    (statusFilter === 'all' || e.status === statusFilter) &&
+    (includeAbsence || !e.is_absence)
+  ), [entries, projectFilter, customerFilter, userFilter, statusFilter, includeAbsence]);
 
   const projects = useMemo(() => {
     const map = new Map<string, string>();
