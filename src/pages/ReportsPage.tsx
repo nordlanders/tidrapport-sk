@@ -16,9 +16,18 @@ import {
 import { ChevronDown, ChevronRight, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
 import { format, parseISO, startOfMonth, endOfWeek, subWeeks, startOfWeek, addDays, eachDayOfInterval, getISOWeek, getISOWeekYear } from 'date-fns';
 import { sv } from 'date-fns/locale';
+import { isNonWorkingDay, isDayBeforeHoliday } from '@/lib/swedishHolidays';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+
+// Förväntad normaltid per dag: 0 h på arbetsfri dag (helg/röd dag/afton),
+// 5 h dag före röd dag, annars 8 h.
+function expectedHoursForDay(d: Date): number {
+  if (isNonWorkingDay(d)) return 0;
+  if (isDayBeforeHoliday(d)) return 5;
+  return 8;
+}
 
 interface Entry {
   id: string; entry_date: string; hours: number; status: string; description: string | null;
