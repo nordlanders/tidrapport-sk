@@ -623,7 +623,10 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
     const colTotals: Record<string, number> = {};
     dayKeys.forEach(d => { colTotals[d.key] = rows.reduce((s, r) => s + (r.cells[d.key] ?? 0), 0); });
     const grandTotal = rows.reduce((s, r) => s + r.total, 0);
-    return { dayKeys, rows, colTotals, grandTotal };
+    const normalPerDay: Record<string, number> = {};
+    days.forEach(d => { normalPerDay[format(d, 'yyyy-MM-dd')] = expectedHoursForDay(d); });
+    const normalTotal = Object.values(normalPerDay).reduce((s, n) => s + n, 0);
+    return { dayKeys, rows, colTotals, grandTotal, normalPerDay, normalTotal };
   }, [entries, from, to]);
 
   return (
