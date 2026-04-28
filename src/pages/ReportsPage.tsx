@@ -665,13 +665,22 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
                 </TableRow>
               ))}
               {data.rows.length > 0 && (
-                <TableRow className="bg-muted/40 font-semibold">
-                  <TableCell className="sticky left-0 bg-muted z-10">Totalt</TableCell>
-                  {data.dayKeys.map(d => (
-                    <TableCell key={d.key} className="text-right mono">{data.colTotals[d.key].toFixed(2)}</TableCell>
-                  ))}
-                  <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
-                </TableRow>
+                <>
+                  <TableRow className="bg-muted/40 font-semibold">
+                    <TableCell className="sticky left-0 bg-muted z-10">Totalt</TableCell>
+                    {data.dayKeys.map(d => (
+                      <TableCell key={d.key} className="text-right mono">{data.colTotals[d.key].toFixed(2)}</TableCell>
+                    ))}
+                    <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
+                  </TableRow>
+                  <TableRow className="bg-muted/20 text-muted-foreground text-xs">
+                    <TableCell className="sticky left-0 bg-background z-10">Normaltid</TableCell>
+                    {data.dayKeys.map(d => (
+                      <TableCell key={d.key} className="text-right mono">{data.normalPerDay[d.key].toFixed(2)}</TableCell>
+                    ))}
+                    <TableCell className="text-right mono">{data.normalTotal.toFixed(2)}</TableCell>
+                  </TableRow>
+                </>
               )}
             </TableBody>
           </Table>
