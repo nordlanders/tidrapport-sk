@@ -536,7 +536,14 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
     const colTotals: Record<string, number> = {};
     weeks.forEach(w => { colTotals[w.key] = rows.reduce((s, r) => s + (r.cells[w.key] ?? 0), 0); });
     const grandTotal = rows.reduce((s, r) => s + r.total, 0);
-    return { weeks, rows, colTotals, grandTotal };
+    // Normaltid per vecka: summa av expectedHoursForDay för varje dag mån–sön i veckan.
+    const normalPerWeek: Record<string, number> = {};
+    weeks.forEach(w => {
+      const wkDays = eachDayOfInterval({ start: w.start, end: addDays(w.start, 6) });
+      normalPerWeek[w.key] = wkDays.reduce((s, d) => s + expectedHoursForDay(d), 0);
+    });
+    const normalTotal = Object.values(normalPerWeek).reduce((s, n) => s + n, 0);
+    return { weeks, rows, colTotals, grandTotal, normalPerWeek, normalTotal };
   }, [entries, from, to]);
 
   return (
