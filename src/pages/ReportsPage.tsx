@@ -582,13 +582,22 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
                 </TableRow>
               ))}
               {data.rows.length > 0 && (
-                <TableRow className="bg-muted/40 font-semibold">
-                  <TableCell>Totalt</TableCell>
-                  {data.weeks.map(w => (
-                    <TableCell key={w.key} className="text-right mono">{data.colTotals[w.key].toFixed(2)}</TableCell>
-                  ))}
-                  <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
-                </TableRow>
+                <>
+                  <TableRow className="bg-muted/40 font-semibold">
+                    <TableCell>Totalt</TableCell>
+                    {data.weeks.map(w => (
+                      <TableCell key={w.key} className="text-right mono">{data.colTotals[w.key].toFixed(2)}</TableCell>
+                    ))}
+                    <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
+                  </TableRow>
+                  <TableRow className="bg-muted/20 text-muted-foreground text-xs">
+                    <TableCell>Normaltid</TableCell>
+                    {data.weeks.map(w => (
+                      <TableCell key={w.key} className="text-right mono">{data.normalPerWeek[w.key].toFixed(2)}</TableCell>
+                    ))}
+                    <TableCell className="text-right mono">{data.normalTotal.toFixed(2)}</TableCell>
+                  </TableRow>
+                </>
               )}
             </TableBody>
           </Table>
