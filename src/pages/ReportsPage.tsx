@@ -414,12 +414,19 @@ export default function ReportsPage() {
                 <p className="text-3xl font-bold mono mt-1">
                   {(() => {
                     // Antal arbetsdagar i intervallet: mån–fre, exklusive svenska
-                    // röda dagar och arbetsbefriade aftnar.
+                    // röda dagar, arbetsbefriade aftnar och dagar där användaren
+                    // har registrerat semester.
+                    const vacationDates = new Set(
+                      entries
+                        .filter(e => e.is_absence && (e.absence_reason?.name ?? '').toLowerCase().startsWith('semester'))
+                        .map(e => e.entry_date)
+                    );
                     const days = eachDayOfInterval({ start: parseISO(from), end: parseISO(to) });
                     const workDays = days.filter(d => {
                       const dow = d.getDay();
                       if (dow === 0 || dow === 6) return false;
-                      return !isNonWorkingDay(d);
+                      if (isNonWorkingDay(d)) return false;
+                      return !vacationDates.has(format(d, 'yyyy-MM-dd'));
                     }).length;
                     return workDays > 0 ? (totalHours / workDays).toFixed(2) : '0.00';
                   })()}
