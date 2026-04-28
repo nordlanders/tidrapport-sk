@@ -59,9 +59,7 @@ export default function ReportsPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [from, setFrom] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
-  const [to, setTo] = useState(
-    format(endOfWeek(subWeeks(new Date(), 1), { weekStartsOn: 1 }), 'yyyy-MM-dd')
-  );
+  const [to, setTo] = useState(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
   const [projectFilter, setProjectFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'approved' | 'submitted' | 'draft' | 'all'>('approved');
   const [includeAbsence, setIncludeAbsence] = useState(false);
