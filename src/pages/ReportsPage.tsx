@@ -412,7 +412,17 @@ export default function ReportsPage() {
               <div className="stat-card">
                 <p className="text-sm text-muted-foreground">Snitt per dag</p>
                 <p className="text-3xl font-bold mono mt-1">
-                  {filtered.length ? (totalHours / Math.max(1, new Set(filtered.map(e => e.entry_date)).size)).toFixed(2) : '0.00'}
+                  {(() => {
+                    // Antal arbetsdagar i intervallet: mån–fre, exklusive svenska
+                    // röda dagar och arbetsbefriade aftnar.
+                    const days = eachDayOfInterval({ start: parseISO(from), end: parseISO(to) });
+                    const workDays = days.filter(d => {
+                      const dow = d.getDay();
+                      if (dow === 0 || dow === 6) return false;
+                      return !isNonWorkingDay(d);
+                    }).length;
+                    return workDays > 0 ? (totalHours / workDays).toFixed(2) : '0.00';
+                  })()}
                 </p>
               </div>
             </div>
