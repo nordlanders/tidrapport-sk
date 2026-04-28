@@ -361,9 +361,9 @@ export default function ReportsPage() {
                   </Select>
                 </div>
               )}
-              <div className="space-y-1 flex flex-col">
+              <div className="space-y-1">
                 <Label>Frånvaro</Label>
-                <div className="flex items-center gap-2 h-10 px-3 rounded-md border">
+                <div className="flex items-center gap-2 h-10 px-3 rounded-md border border-input bg-background">
                   <input
                     id="includeAbsence"
                     type="checkbox"
