@@ -1299,6 +1299,23 @@ export default function TimePage() {
                         <td className="p-2 text-right mono">{totals.week.toFixed(2)}</td>
                         <td></td>
                       </tr>
+                      <tr className="bg-muted/20 text-muted-foreground text-xs">
+                        <td className="p-2" colSpan={4}>Normaltid</td>
+                        {days.map(d => {
+                          const expected = expectedHoursForDay(d);
+                          const wknd = isOffDay(d);
+                          return (
+                            <td
+                              key={d.toISOString()}
+                              className={cn('p-2 text-center mono', wknd && 'bg-muted')}
+                            >
+                              {expected.toFixed(2)}
+                            </td>
+                          );
+                        })}
+                        <td className="p-2 text-right mono">{expectedWeekHours.toFixed(2)}</td>
+                        <td></td>
+                      </tr>
                     </tfoot>
                   )}
                 </table>

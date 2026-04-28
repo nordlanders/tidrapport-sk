@@ -16,9 +16,18 @@ import {
 import { ChevronDown, ChevronRight, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
 import { format, parseISO, startOfMonth, endOfWeek, subWeeks, startOfWeek, addDays, eachDayOfInterval, getISOWeek, getISOWeekYear } from 'date-fns';
 import { sv } from 'date-fns/locale';
+import { isNonWorkingDay, isDayBeforeHoliday } from '@/lib/swedishHolidays';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+
+// Förväntad normaltid per dag: 0 h på arbetsfri dag (helg/röd dag/afton),
+// 5 h dag före röd dag, annars 8 h.
+function expectedHoursForDay(d: Date): number {
+  if (isNonWorkingDay(d)) return 0;
+  if (isDayBeforeHoliday(d)) return 5;
+  return 8;
+}
 
 interface Entry {
   id: string; entry_date: string; hours: number; status: string; description: string | null;
@@ -527,7 +536,14 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
     const colTotals: Record<string, number> = {};
     weeks.forEach(w => { colTotals[w.key] = rows.reduce((s, r) => s + (r.cells[w.key] ?? 0), 0); });
     const grandTotal = rows.reduce((s, r) => s + r.total, 0);
-    return { weeks, rows, colTotals, grandTotal };
+    // Normaltid per vecka: summa av expectedHoursForDay för varje dag mån–sön i veckan.
+    const normalPerWeek: Record<string, number> = {};
+    weeks.forEach(w => {
+      const wkDays = eachDayOfInterval({ start: w.start, end: addDays(w.start, 6) });
+      normalPerWeek[w.key] = wkDays.reduce((s, d) => s + expectedHoursForDay(d), 0);
+    });
+    const normalTotal = Object.values(normalPerWeek).reduce((s, n) => s + n, 0);
+    return { weeks, rows, colTotals, grandTotal, normalPerWeek, normalTotal };
   }, [entries, from, to]);
 
   return (
@@ -566,13 +582,22 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
                 </TableRow>
               ))}
               {data.rows.length > 0 && (
-                <TableRow className="bg-muted/40 font-semibold">
-                  <TableCell>Totalt</TableCell>
-                  {data.weeks.map(w => (
-                    <TableCell key={w.key} className="text-right mono">{data.colTotals[w.key].toFixed(2)}</TableCell>
-                  ))}
-                  <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
-                </TableRow>
+                <>
+                  <TableRow className="bg-muted/40 font-semibold">
+                    <TableCell>Totalt</TableCell>
+                    {data.weeks.map(w => (
+                      <TableCell key={w.key} className="text-right mono">{data.colTotals[w.key].toFixed(2)}</TableCell>
+                    ))}
+                    <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
+                  </TableRow>
+                  <TableRow className="bg-muted/20 text-muted-foreground text-xs">
+                    <TableCell>Normaltid</TableCell>
+                    {data.weeks.map(w => (
+                      <TableCell key={w.key} className="text-right mono">{data.normalPerWeek[w.key].toFixed(2)}</TableCell>
+                    ))}
+                    <TableCell className="text-right mono">{data.normalTotal.toFixed(2)}</TableCell>
+                  </TableRow>
+                </>
               )}
             </TableBody>
           </Table>
@@ -598,7 +623,10 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
     const colTotals: Record<string, number> = {};
     dayKeys.forEach(d => { colTotals[d.key] = rows.reduce((s, r) => s + (r.cells[d.key] ?? 0), 0); });
     const grandTotal = rows.reduce((s, r) => s + r.total, 0);
-    return { dayKeys, rows, colTotals, grandTotal };
+    const normalPerDay: Record<string, number> = {};
+    days.forEach(d => { normalPerDay[format(d, 'yyyy-MM-dd')] = expectedHoursForDay(d); });
+    const normalTotal = Object.values(normalPerDay).reduce((s, n) => s + n, 0);
+    return { dayKeys, rows, colTotals, grandTotal, normalPerDay, normalTotal };
   }, [entries, from, to]);
 
   return (
@@ -637,13 +665,22 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
                 </TableRow>
               ))}
               {data.rows.length > 0 && (
-                <TableRow className="bg-muted/40 font-semibold">
-                  <TableCell className="sticky left-0 bg-muted z-10">Totalt</TableCell>
-                  {data.dayKeys.map(d => (
-                    <TableCell key={d.key} className="text-right mono">{data.colTotals[d.key].toFixed(2)}</TableCell>
-                  ))}
-                  <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
-                </TableRow>
+                <>
+                  <TableRow className="bg-muted/40 font-semibold">
+                    <TableCell className="sticky left-0 bg-muted z-10">Totalt</TableCell>
+                    {data.dayKeys.map(d => (
+                      <TableCell key={d.key} className="text-right mono">{data.colTotals[d.key].toFixed(2)}</TableCell>
+                    ))}
+                    <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
+                  </TableRow>
+                  <TableRow className="bg-muted/20 text-muted-foreground text-xs">
+                    <TableCell className="sticky left-0 bg-background z-10">Normaltid</TableCell>
+                    {data.dayKeys.map(d => (
+                      <TableCell key={d.key} className="text-right mono">{data.normalPerDay[d.key].toFixed(2)}</TableCell>
+                    ))}
+                    <TableCell className="text-right mono">{data.normalTotal.toFixed(2)}</TableCell>
+                  </TableRow>
+                </>
               )}
             </TableBody>
           </Table>
