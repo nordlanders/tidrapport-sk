@@ -292,6 +292,13 @@ export default function TimePage() {
     // If the user has manually reordered rows, respect that order first.
     const orderIndex = new Map<string, number>();
     rowOrder.forEach((k, i) => orderIndex.set(k, i));
+    const lookup = (r: Row) => {
+      // Sök både via stabil innehållsnyckel och via row.key (local_id för tomma rader)
+      const sk = stableKeyForRow(r);
+      if (orderIndex.has(sk)) return orderIndex.get(sk)!;
+      if (orderIndex.has(r.key)) return orderIndex.get(r.key)!;
+      return Number.MAX_SAFE_INTEGER;
+    };
     return result.sort((a, b) => {
       const aHas = a.is_absence ? !!a.absence_reason_id : !!a.project_id;
       const bHas = b.is_absence ? !!b.absence_reason_id : !!b.project_id;
@@ -302,8 +309,8 @@ export default function TimePage() {
       if (aHas && bHas && a.is_absence !== b.is_absence) {
         return a.is_absence ? 1 : -1;
       }
-      const ai = orderIndex.has(a.key) ? orderIndex.get(a.key)! : Number.MAX_SAFE_INTEGER;
-      const bi = orderIndex.has(b.key) ? orderIndex.get(b.key)! : Number.MAX_SAFE_INTEGER;
+      const ai = lookup(a);
+      const bi = lookup(b);
       if (ai !== bi) return ai - bi;
       return 0;
     });
