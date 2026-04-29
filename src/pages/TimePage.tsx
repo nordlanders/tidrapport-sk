@@ -373,17 +373,31 @@ export default function TimePage() {
   // --- Drag and drop reordering of rows ---
   function reorderRows(fromKey: string, toKey: string) {
     if (fromKey === toKey) return;
-    const currentKeys = rows.map(r => r.key);
+    // Mappa visad row.key -> stabil nyckel (innehållsbaserad om möjligt) så att
+    // ordningen överlever en omladdning efter Spara.
+    const keyToStable = new Map<string, string>();
+    for (const r of rows) keyToStable.set(r.key, stableKeyForRow(r));
+    const currentStable = rows.map(r => keyToStable.get(r.key)!);
     const base = rowOrder.length > 0
-      ? [...rowOrder.filter(k => currentKeys.includes(k)), ...currentKeys.filter(k => !rowOrder.includes(k))]
-      : currentKeys;
-    const fromIdx = base.indexOf(fromKey);
-    const toIdx = base.indexOf(toKey);
+      ? [...rowOrder.filter(k => currentStable.includes(k)), ...currentStable.filter(k => !rowOrder.includes(k))]
+      : currentStable;
+    const fromStable = keyToStable.get(fromKey) ?? fromKey;
+    const toStable = keyToStable.get(toKey) ?? toKey;
+    const fromIdx = base.indexOf(fromStable);
+    const toIdx = base.indexOf(toStable);
     if (fromIdx === -1 || toIdx === -1) return;
     const next = [...base];
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
     setRowOrder(next);
+    // Spara per användare och vecka
+    if (user) {
+      try {
+        localStorage.setItem(rowOrderStorageKey(user.id, weekStart), JSON.stringify(next));
+      } catch {
+        /* ignore quota errors */
+      }
+    }
   }
 
   // Buffrar timändringar i `pending` istället för att skriva direkt till DB.
