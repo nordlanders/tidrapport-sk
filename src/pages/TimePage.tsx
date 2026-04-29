@@ -90,6 +90,19 @@ function newLocalId() {
   return `local-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+// Returnerar en innehållsbaserad nyckel om raden är komplett, annars dess local_id.
+// Används för att spara sorteringsordning så att nyckeln överlever en omladdning
+// (då en extra-rad får en ny rowKey-baserad key när den blir sparad i DB).
+function stableKeyForRow(row: { is_absence: boolean; project_id: string | null; activity_id: string | null; absence_reason_id: string | null; time_type: TimeType; key: string; local_id?: string }) {
+  const hasContent = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
+  if (hasContent) return rowKey(row.is_absence, row.project_id, row.activity_id, row.absence_reason_id, row.time_type);
+  return row.local_id ?? row.key;
+}
+
+function rowOrderStorageKey(userId: string, weekStart: Date) {
+  return `time-row-order::${userId}::${format(weekStart, 'yyyy-MM-dd')}`;
+}
+
 export default function TimePage() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -131,7 +144,13 @@ export default function TimePage() {
     setLoading(true);
     setExtraRows([]);
     setPendingRemovals(new Set());
-    setRowOrder([]);
+    // Återställ sparad ordning för aktuell vecka (om den finns)
+    try {
+      const raw = localStorage.getItem(rowOrderStorageKey(user!.id, weekStart));
+      setRowOrder(raw ? JSON.parse(raw) : []);
+    } catch {
+      setRowOrder([]);
+    }
     setDirty(false);
     const ws = fmt(weekStart);
     const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
@@ -273,6 +292,13 @@ export default function TimePage() {
     // If the user has manually reordered rows, respect that order first.
     const orderIndex = new Map<string, number>();
     rowOrder.forEach((k, i) => orderIndex.set(k, i));
+    const lookup = (r: Row) => {
+      // Sök både via stabil innehållsnyckel och via row.key (local_id för tomma rader)
+      const sk = stableKeyForRow(r);
+      if (orderIndex.has(sk)) return orderIndex.get(sk)!;
+      if (orderIndex.has(r.key)) return orderIndex.get(r.key)!;
+      return Number.MAX_SAFE_INTEGER;
+    };
     return result.sort((a, b) => {
       const aHas = a.is_absence ? !!a.absence_reason_id : !!a.project_id;
       const bHas = b.is_absence ? !!b.absence_reason_id : !!b.project_id;
@@ -283,8 +309,8 @@ export default function TimePage() {
       if (aHas && bHas && a.is_absence !== b.is_absence) {
         return a.is_absence ? 1 : -1;
       }
-      const ai = orderIndex.has(a.key) ? orderIndex.get(a.key)! : Number.MAX_SAFE_INTEGER;
-      const bi = orderIndex.has(b.key) ? orderIndex.get(b.key)! : Number.MAX_SAFE_INTEGER;
+      const ai = lookup(a);
+      const bi = lookup(b);
       if (ai !== bi) return ai - bi;
       return 0;
     });
@@ -347,17 +373,31 @@ export default function TimePage() {
   // --- Drag and drop reordering of rows ---
   function reorderRows(fromKey: string, toKey: string) {
     if (fromKey === toKey) return;
-    const currentKeys = rows.map(r => r.key);
+    // Mappa visad row.key -> stabil nyckel (innehållsbaserad om möjligt) så att
+    // ordningen överlever en omladdning efter Spara.
+    const keyToStable = new Map<string, string>();
+    for (const r of rows) keyToStable.set(r.key, stableKeyForRow(r));
+    const currentStable = rows.map(r => keyToStable.get(r.key)!);
     const base = rowOrder.length > 0
-      ? [...rowOrder.filter(k => currentKeys.includes(k)), ...currentKeys.filter(k => !rowOrder.includes(k))]
-      : currentKeys;
-    const fromIdx = base.indexOf(fromKey);
-    const toIdx = base.indexOf(toKey);
+      ? [...rowOrder.filter(k => currentStable.includes(k)), ...currentStable.filter(k => !rowOrder.includes(k))]
+      : currentStable;
+    const fromStable = keyToStable.get(fromKey) ?? fromKey;
+    const toStable = keyToStable.get(toKey) ?? toKey;
+    const fromIdx = base.indexOf(fromStable);
+    const toIdx = base.indexOf(toStable);
     if (fromIdx === -1 || toIdx === -1) return;
     const next = [...base];
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
     setRowOrder(next);
+    // Spara per användare och vecka
+    if (user) {
+      try {
+        localStorage.setItem(rowOrderStorageKey(user.id, weekStart), JSON.stringify(next));
+      } catch {
+        /* ignore quota errors */
+      }
+    }
   }
 
   // Buffrar timändringar i `pending` istället för att skriva direkt till DB.
