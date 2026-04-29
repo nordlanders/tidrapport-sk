@@ -144,7 +144,13 @@ export default function TimePage() {
     setLoading(true);
     setExtraRows([]);
     setPendingRemovals(new Set());
-    setRowOrder([]);
+    // Återställ sparad ordning för aktuell vecka (om den finns)
+    try {
+      const raw = localStorage.getItem(rowOrderStorageKey(user!.id, weekStart));
+      setRowOrder(raw ? JSON.parse(raw) : []);
+    } catch {
+      setRowOrder([]);
+    }
     setDirty(false);
     const ws = fmt(weekStart);
     const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
