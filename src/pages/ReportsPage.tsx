@@ -134,6 +134,12 @@ export default function ReportsPage() {
     (includeAbsence || !e.is_absence)
   ), [entries, statusFilter, includeAbsence]);
 
+  // Frånvaroposter med samma statusfilter som de filtrerade raderna men utan att
+  // ta hänsyn till includeAbsence – används för att alltid kunna reducera ordinarie arbetstid.
+  const absenceEntriesForNormal = useMemo(() => entries.filter(e =>
+    e.is_absence && (statusFilter === 'all' || e.status === statusFilter)
+  ), [entries, statusFilter]);
+
   const totalHours = filtered.reduce((s, e) => s + Number(e.hours), 0);
 
   function setDimension(d: Dimension) {
