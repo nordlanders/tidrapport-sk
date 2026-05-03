@@ -386,7 +386,7 @@ export default function ReportsPage() {
                     disabled={dimension === 'project'}
                   />
                   <label htmlFor="includeAbsence" className="text-sm cursor-pointer">
-                    Inkludera frånvaro
+                    Visa registrerad frånvaro
                   </label>
                 </div>
                 {dimension === 'project' && (
