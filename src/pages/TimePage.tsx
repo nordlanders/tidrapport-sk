@@ -191,6 +191,41 @@ export default function TimePage() {
     setTimeTypes((ttData ?? []) as any);
     setEntries((entryData ?? []) as any);
 
+    // Hämta återsändningskommentarer för veckans återsända poster
+    const returnedIds = (entryData ?? [])
+      .filter((e: any) => e.status === 'returned')
+      .map((e: any) => e.id);
+    if (returnedIds.length > 0) {
+      const { data: cmts } = await supabase
+        .from('timesheet_comments')
+        .select('id, comment, created_at, author_id')
+        .in('time_entry_id', returnedIds)
+        .order('created_at', { ascending: false });
+      const authorIds = Array.from(new Set((cmts ?? []).map((c: any) => c.author_id)));
+      let authorMap: Record<string, string | null> = {};
+      if (authorIds.length > 0) {
+        const { data: profs } = await supabase
+          .from('profiles')
+          .select('id, full_name, email')
+          .in('id', authorIds);
+        authorMap = Object.fromEntries(
+          (profs ?? []).map((p: any) => [p.id, p.full_name ?? p.email ?? null])
+        );
+      }
+      // Avduplicera identiska kommentarer (samma kommentar sparas på alla poster i veckan)
+      const seenC = new Set<string>();
+      const unique: Array<{ id: string; comment: string; created_at: string; author_name: string | null }> = [];
+      for (const c of (cmts ?? []) as any[]) {
+        const k = `${c.author_id}::${c.comment}`;
+        if (seenC.has(k)) continue;
+        seenC.add(k);
+        unique.push({ id: c.id, comment: c.comment, created_at: c.created_at, author_name: authorMap[c.author_id] ?? null });
+      }
+      setReturnComments(unique);
+    } else {
+      setReturnComments([]);
+    }
+
     // Seed extra rows from saved templates (skip combos already in entries)
     const entryKeys = new Set((entryData ?? []).map((e: any) =>
       rowKey(!!e.is_absence, e.project_id, e.activity_id, e.absence_reason_id, e.time_type ?? 'normal')
