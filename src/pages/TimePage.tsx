@@ -382,8 +382,9 @@ export default function TimePage() {
 
   const totals = useMemo(() => {
     const perDay: Record<string, number> = {};
+    const absencePerDay: Record<string, number> = {};
     let week = 0;
-    for (const d of days) perDay[fmt(d)] = 0;
+    for (const d of days) { perDay[fmt(d)] = 0; absencePerDay[fmt(d)] = 0; }
     for (const r of rows) {
       if (pendingRemovals.has(r.key)) continue;
       for (const d of days) {
@@ -393,9 +394,10 @@ export default function TimePage() {
         const v = pendKey in pending ? pending[pendKey] : (cell ? Number(cell.hours) : 0);
         perDay[date] += v;
         week += v;
+        if (r.is_absence) absencePerDay[date] += v;
       }
     }
-    return { perDay, week };
+    return { perDay, absencePerDay, week };
   }, [rows, days, pending, pendingRemovals]);
 
   // Förväntade timmar per dag:
