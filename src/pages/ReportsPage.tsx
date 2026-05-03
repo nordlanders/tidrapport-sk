@@ -529,7 +529,7 @@ function rowLabel(e: GridEntry): { key: string; label: string; sub: string } {
   };
 }
 
-function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to: string }) {
+function WeekGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[]; absenceEntries: GridEntry[]; from: string; to: string }) {
   const data = useMemo(() => {
     const start = startOfWeek(parseISO(from), { weekStartsOn: 1 });
     const end = endOfWeek(parseISO(to), { weekStartsOn: 1 });
