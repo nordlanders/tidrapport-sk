@@ -144,6 +144,31 @@ export default function TimePage() {
 
   useEffect(() => { if (user) load(); }, [user, weekStart]);
 
+  // Hämta alla återsända veckor (oberoende av aktuell vecka) så vi kan notifiera användaren
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from('time_entries')
+        .select('entry_date')
+        .eq('user_id', user.id)
+        .eq('status', 'returned');
+      if (cancelled) return;
+      const counts = new Map<string, number>();
+      for (const r of (data ?? []) as Array<{ entry_date: string }>) {
+        const ws = fmt(startOfWeek(new Date(r.entry_date + 'T00:00:00'), { weekStartsOn: 1 }));
+        counts.set(ws, (counts.get(ws) ?? 0) + 1);
+      }
+      const list = Array.from(counts.entries())
+        .map(([weekStart, count]) => ({ weekStart, count }))
+        .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+      setReturnedWeeks(list);
+    })();
+    return () => { cancelled = true; };
+    // Uppdatera även när entries-status ändras i nuvarande vecka (t.ex. efter omsändning)
+  }, [user, entries]);
+
   async function load() {
     setLoading(true);
     setExtraRows([]);
