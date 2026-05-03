@@ -560,7 +560,7 @@ function WeekGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[];
     // Normaltid per vecka: summa av expectedHoursForDay för varje dag mån–sön i veckan,
     // reducerad med registrerad frånvaro per dag (kappad till dagens förväntade timmar).
     const absencePerDay: Record<string, number> = {};
-    entries.forEach(e => {
+    absenceEntries.forEach(e => {
       if (e.is_absence) {
         absencePerDay[e.entry_date] = (absencePerDay[e.entry_date] ?? 0) + Number(e.hours);
       }
