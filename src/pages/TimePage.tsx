@@ -1062,6 +1062,24 @@ export default function TimePage() {
             </div>
           </CardHeader>
           <CardContent>
+            {!loading && returnComments.length > 0 && (
+              <Alert className="mb-4 border-warning/40 bg-warning/10">
+                <MessageCircle className="h-4 w-4" />
+                <AlertTitle>Veckan har skickats tillbaka</AlertTitle>
+                <AlertDescription>
+                  <ul className="mt-2 space-y-2">
+                    {returnComments.map(c => (
+                      <li key={c.id} className="text-sm">
+                        <div className="whitespace-pre-wrap">{c.comment}</div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          – {c.author_name ?? 'Granskare'} · {format(new Date(c.created_at), 'yyyy-MM-dd HH:mm')}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            )}
             {loading ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
