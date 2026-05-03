@@ -452,7 +452,7 @@ export default function ReportsPage() {
             )}
             {view === 'day-grid' && (
               <>
-                <DayGrid entries={filtered} from={from} to={to} />
+                <DayGrid entries={filtered} absenceEntries={absenceEntriesForNormal} from={from} to={to} />
                 <div className="flex justify-end">
                   <Button onClick={exportExcelDayGrid} variant="outline" className="gap-2">
                     <FileSpreadsheet className="h-4 w-4" /> Exportera dagtabell till Excel
