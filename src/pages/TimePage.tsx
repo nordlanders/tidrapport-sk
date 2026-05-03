@@ -1049,6 +1049,44 @@ export default function TimePage() {
           </div>
         </div>
 
+        {(() => {
+          const currentWs = fmt(weekStart);
+          const others = returnedWeeks.filter(w => w.weekStart !== currentWs);
+          if (others.length === 0) return null;
+          return (
+            <Alert className="border-warning/40 bg-warning/10">
+              <Undo2 className="h-4 w-4" />
+              <AlertTitle>
+                {others.length === 1
+                  ? 'Du har en återsänd vecka som behöver åtgärdas'
+                  : `Du har ${others.length} återsända veckor som behöver åtgärdas`}
+              </AlertTitle>
+              <AlertDescription>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {others.map(w => {
+                    const d = new Date(w.weekStart + 'T00:00:00');
+                    return (
+                      <Button
+                        key={w.weekStart}
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setWeekStart(d)}
+                        className="gap-2"
+                      >
+                        <CalendarDays className="h-4 w-4" />
+                        Vecka {format(d, 'w', { locale: sv })}, {format(d, 'yyyy', { locale: sv })}
+                        <span className="text-xs text-muted-foreground">
+                          ({format(d, 'd MMM', { locale: sv })}–{format(endOfWeek(d, { weekStartsOn: 1 }), 'd MMM', { locale: sv })})
+                        </span>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </AlertDescription>
+            </Alert>
+          );
+        })()}
+
         <Card>
           <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 space-y-0">
             <div>
