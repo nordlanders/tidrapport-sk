@@ -666,14 +666,17 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
       }
     });
     const normalPerDay: Record<string, number> = {};
+    const normalInclPerDay: Record<string, number> = {};
     days.forEach(d => {
       const k = format(d, 'yyyy-MM-dd');
       const exp = expectedHoursForDay(d);
       const abs = absencePerDay[k] ?? 0;
       normalPerDay[k] = Math.max(0, exp - abs);
+      normalInclPerDay[k] = exp;
     });
     const normalTotal = Object.values(normalPerDay).reduce((s, n) => s + n, 0);
-    return { dayKeys, rows, colTotals, grandTotal, normalPerDay, normalTotal };
+    const normalInclTotal = Object.values(normalInclPerDay).reduce((s, n) => s + n, 0);
+    return { dayKeys, rows, colTotals, grandTotal, normalPerDay, normalTotal, normalInclPerDay, normalInclTotal };
   }, [entries, from, to]);
 
   return (
