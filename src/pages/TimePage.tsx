@@ -1481,7 +1481,7 @@ export default function TimePage() {
                       <tr className="bg-muted/20 text-muted-foreground text-xs">
                         <td className="p-2" colSpan={4}>Normaltid</td>
                         {days.map(d => {
-                          const expected = expectedHoursForDay(d);
+                          const expected = expectedHoursForDayWithAbsence(d);
                           const wknd = isOffDay(d);
                           return (
                             <td
