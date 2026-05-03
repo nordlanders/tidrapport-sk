@@ -724,7 +724,7 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
                     <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
                   </TableRow>
                   <TableRow className="bg-muted/20 text-muted-foreground text-xs">
-                    <TableCell className="sticky left-0 bg-background z-10">Normaltid (inkl. frånvaro)</TableCell>
+                    <TableCell className="sticky left-0 bg-background z-10">Ordinarie arbetstid obeaktad ev frånvaro</TableCell>
                     {data.dayKeys.map(d => (
                       <TableCell key={d.key} className="text-right mono">{data.normalInclPerDay[d.key].toFixed(2)}</TableCell>
                     ))}
