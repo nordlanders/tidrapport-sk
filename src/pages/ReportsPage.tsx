@@ -551,11 +551,22 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
     const colTotals: Record<string, number> = {};
     weeks.forEach(w => { colTotals[w.key] = rows.reduce((s, r) => s + (r.cells[w.key] ?? 0), 0); });
     const grandTotal = rows.reduce((s, r) => s + r.total, 0);
-    // Normaltid per vecka: summa av expectedHoursForDay för varje dag mån–sön i veckan.
+    // Normaltid per vecka: summa av expectedHoursForDay för varje dag mån–sön i veckan,
+    // reducerad med registrerad frånvaro per dag (kappad till dagens förväntade timmar).
+    const absencePerDay: Record<string, number> = {};
+    entries.forEach(e => {
+      if (e.is_absence) {
+        absencePerDay[e.entry_date] = (absencePerDay[e.entry_date] ?? 0) + Number(e.hours);
+      }
+    });
     const normalPerWeek: Record<string, number> = {};
     weeks.forEach(w => {
       const wkDays = eachDayOfInterval({ start: w.start, end: addDays(w.start, 6) });
-      normalPerWeek[w.key] = wkDays.reduce((s, d) => s + expectedHoursForDay(d), 0);
+      normalPerWeek[w.key] = wkDays.reduce((s, d) => {
+        const exp = expectedHoursForDay(d);
+        const abs = absencePerDay[format(d, 'yyyy-MM-dd')] ?? 0;
+        return s + Math.max(0, exp - abs);
+      }, 0);
     });
     const normalTotal = Object.values(normalPerWeek).reduce((s, n) => s + n, 0);
     return { weeks, rows, colTotals, grandTotal, normalPerWeek, normalTotal };
@@ -638,8 +649,19 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
     const colTotals: Record<string, number> = {};
     dayKeys.forEach(d => { colTotals[d.key] = rows.reduce((s, r) => s + (r.cells[d.key] ?? 0), 0); });
     const grandTotal = rows.reduce((s, r) => s + r.total, 0);
+    const absencePerDay: Record<string, number> = {};
+    entries.forEach(e => {
+      if (e.is_absence) {
+        absencePerDay[e.entry_date] = (absencePerDay[e.entry_date] ?? 0) + Number(e.hours);
+      }
+    });
     const normalPerDay: Record<string, number> = {};
-    days.forEach(d => { normalPerDay[format(d, 'yyyy-MM-dd')] = expectedHoursForDay(d); });
+    days.forEach(d => {
+      const k = format(d, 'yyyy-MM-dd');
+      const exp = expectedHoursForDay(d);
+      const abs = absencePerDay[k] ?? 0;
+      normalPerDay[k] = Math.max(0, exp - abs);
+    });
     const normalTotal = Object.values(normalPerDay).reduce((s, n) => s + n, 0);
     return { dayKeys, rows, colTotals, grandTotal, normalPerDay, normalTotal };
   }, [entries, from, to]);
