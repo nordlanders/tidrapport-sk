@@ -114,6 +114,7 @@ export default function TimePage() {
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
   const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [returnComments, setReturnComments] = useState<Array<{ id: string; comment: string; created_at: string; author_name: string | null }>>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [pending, setPending] = useState<Record<string, number>>({});
   // Row keys marked for removal — committed to DB only when user clicks Spara
