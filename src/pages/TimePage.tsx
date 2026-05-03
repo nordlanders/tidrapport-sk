@@ -1498,7 +1498,7 @@ export default function TimePage() {
                         <td></td>
                       </tr>
                       <tr className="bg-muted/20 text-muted-foreground text-xs">
-                        <td className="p-2" colSpan={4}>Normaltid (exkl. frånvaro)</td>
+                        <td className="p-2" colSpan={4}>Ordinarie arbetstid nedsatt med registrerad frånvaro</td>
                         {days.map(d => {
                           const expected = expectedHoursForDayWithAbsence(d);
                           const wknd = isOffDay(d);
