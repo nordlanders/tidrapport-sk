@@ -442,7 +442,7 @@ export default function ReportsPage() {
 
             {view === 'week-grid' && (
               <>
-                <WeekGrid entries={filtered} from={from} to={to} />
+                <WeekGrid entries={filtered} absenceEntries={absenceEntriesForNormal} from={from} to={to} />
                 <div className="flex justify-end">
                   <Button onClick={exportExcelWeekGrid} variant="outline" className="gap-2">
                     <FileSpreadsheet className="h-4 w-4" /> Exportera veckotabell till Excel
