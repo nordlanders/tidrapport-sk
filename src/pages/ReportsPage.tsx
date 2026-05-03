@@ -683,7 +683,7 @@ function DayGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[]; 
     const normalTotal = Object.values(normalPerDay).reduce((s, n) => s + n, 0);
     const normalInclTotal = Object.values(normalInclPerDay).reduce((s, n) => s + n, 0);
     return { dayKeys, rows, colTotals, grandTotal, normalPerDay, normalTotal, normalInclPerDay, normalInclTotal };
-  }, [entries, from, to]);
+  }, [entries, absenceEntries, from, to]);
 
   return (
     <Card>
