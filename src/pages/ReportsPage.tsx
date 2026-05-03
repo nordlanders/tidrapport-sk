@@ -579,7 +579,7 @@ function WeekGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[];
     const normalTotal = Object.values(normalPerWeek).reduce((s, n) => s + n, 0);
     const normalInclTotal = Object.values(normalInclPerWeek).reduce((s, n) => s + n, 0);
     return { weeks, rows, colTotals, grandTotal, normalPerWeek, normalTotal, normalInclPerWeek, normalInclTotal };
-  }, [entries, from, to]);
+  }, [entries, absenceEntries, from, to]);
 
   return (
     <Card>
