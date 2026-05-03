@@ -649,7 +649,7 @@ function WeekGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[];
   );
 }
 
-function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to: string }) {
+function DayGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[]; absenceEntries: GridEntry[]; from: string; to: string }) {
   const data = useMemo(() => {
     const days = eachDayOfInterval({ start: parseISO(from), end: parseISO(to) });
     const dayKeys = days.map(d => ({ key: format(d, 'yyyy-MM-dd'), label: format(d, 'EEE d/M', { locale: sv }) }));
