@@ -620,7 +620,7 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
                     <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
                   </TableRow>
                   <TableRow className="bg-muted/20 text-muted-foreground text-xs">
-                    <TableCell>Normaltid (inkl. frånvaro)</TableCell>
+                    <TableCell>Ordinarie arbetstid obeaktad ev frånvaro</TableCell>
                     {data.weeks.map(w => (
                       <TableCell key={w.key} className="text-right mono">{data.normalInclPerWeek[w.key].toFixed(2)}</TableCell>
                     ))}
