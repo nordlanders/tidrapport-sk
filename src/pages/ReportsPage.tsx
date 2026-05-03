@@ -560,6 +560,7 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
       }
     });
     const normalPerWeek: Record<string, number> = {};
+    const normalInclPerWeek: Record<string, number> = {};
     weeks.forEach(w => {
       const wkDays = eachDayOfInterval({ start: w.start, end: addDays(w.start, 6) });
       normalPerWeek[w.key] = wkDays.reduce((s, d) => {
@@ -567,9 +568,11 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
         const abs = absencePerDay[format(d, 'yyyy-MM-dd')] ?? 0;
         return s + Math.max(0, exp - abs);
       }, 0);
+      normalInclPerWeek[w.key] = wkDays.reduce((s, d) => s + expectedHoursForDay(d), 0);
     });
     const normalTotal = Object.values(normalPerWeek).reduce((s, n) => s + n, 0);
-    return { weeks, rows, colTotals, grandTotal, normalPerWeek, normalTotal };
+    const normalInclTotal = Object.values(normalInclPerWeek).reduce((s, n) => s + n, 0);
+    return { weeks, rows, colTotals, grandTotal, normalPerWeek, normalTotal, normalInclPerWeek, normalInclTotal };
   }, [entries, from, to]);
 
   return (
