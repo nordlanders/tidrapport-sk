@@ -412,11 +412,18 @@ export default function TimePage() {
     return 8;
   };
 
-  // Förväntade timmar för veckan: summan av varje dags förväntade timmar.
+  // Förväntade timmar per dag, reducerad med registrerad frånvaro (kappad till 0).
+  const expectedHoursForDayWithAbsence = (d: Date) => {
+    const exp = expectedHoursForDay(d);
+    const abs = totals.absencePerDay[fmt(d)] ?? 0;
+    return Math.max(0, exp - abs);
+  };
+
+  // Förväntade timmar för veckan: summan av varje dags förväntade timmar (efter frånvaroreduktion).
   const expectedWeekHours = useMemo(
-    () => days.reduce((sum, d) => sum + expectedHoursForDay(d), 0),
+    () => days.reduce((sum, d) => sum + expectedHoursForDayWithAbsence(d), 0),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [days, isBridgeDay]
+    [days, isBridgeDay, totals.absencePerDay]
   );
 
   function projectLabel(pid: string | null) {
