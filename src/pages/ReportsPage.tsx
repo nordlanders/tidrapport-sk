@@ -560,6 +560,7 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
       }
     });
     const normalPerWeek: Record<string, number> = {};
+    const normalInclPerWeek: Record<string, number> = {};
     weeks.forEach(w => {
       const wkDays = eachDayOfInterval({ start: w.start, end: addDays(w.start, 6) });
       normalPerWeek[w.key] = wkDays.reduce((s, d) => {
@@ -567,9 +568,11 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
         const abs = absencePerDay[format(d, 'yyyy-MM-dd')] ?? 0;
         return s + Math.max(0, exp - abs);
       }, 0);
+      normalInclPerWeek[w.key] = wkDays.reduce((s, d) => s + expectedHoursForDay(d), 0);
     });
     const normalTotal = Object.values(normalPerWeek).reduce((s, n) => s + n, 0);
-    return { weeks, rows, colTotals, grandTotal, normalPerWeek, normalTotal };
+    const normalInclTotal = Object.values(normalInclPerWeek).reduce((s, n) => s + n, 0);
+    return { weeks, rows, colTotals, grandTotal, normalPerWeek, normalTotal, normalInclPerWeek, normalInclTotal };
   }, [entries, from, to]);
 
   return (
@@ -617,7 +620,14 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
                     <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
                   </TableRow>
                   <TableRow className="bg-muted/20 text-muted-foreground text-xs">
-                    <TableCell>Normaltid</TableCell>
+                    <TableCell>Normaltid (inkl. frånvaro)</TableCell>
+                    {data.weeks.map(w => (
+                      <TableCell key={w.key} className="text-right mono">{data.normalInclPerWeek[w.key].toFixed(2)}</TableCell>
+                    ))}
+                    <TableCell className="text-right mono">{data.normalInclTotal.toFixed(2)}</TableCell>
+                  </TableRow>
+                  <TableRow className="bg-muted/20 text-muted-foreground text-xs">
+                    <TableCell>Normaltid (exkl. frånvaro)</TableCell>
                     {data.weeks.map(w => (
                       <TableCell key={w.key} className="text-right mono">{data.normalPerWeek[w.key].toFixed(2)}</TableCell>
                     ))}
@@ -656,14 +666,17 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
       }
     });
     const normalPerDay: Record<string, number> = {};
+    const normalInclPerDay: Record<string, number> = {};
     days.forEach(d => {
       const k = format(d, 'yyyy-MM-dd');
       const exp = expectedHoursForDay(d);
       const abs = absencePerDay[k] ?? 0;
       normalPerDay[k] = Math.max(0, exp - abs);
+      normalInclPerDay[k] = exp;
     });
     const normalTotal = Object.values(normalPerDay).reduce((s, n) => s + n, 0);
-    return { dayKeys, rows, colTotals, grandTotal, normalPerDay, normalTotal };
+    const normalInclTotal = Object.values(normalInclPerDay).reduce((s, n) => s + n, 0);
+    return { dayKeys, rows, colTotals, grandTotal, normalPerDay, normalTotal, normalInclPerDay, normalInclTotal };
   }, [entries, from, to]);
 
   return (
@@ -711,7 +724,14 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
                     <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
                   </TableRow>
                   <TableRow className="bg-muted/20 text-muted-foreground text-xs">
-                    <TableCell className="sticky left-0 bg-background z-10">Normaltid</TableCell>
+                    <TableCell className="sticky left-0 bg-background z-10">Normaltid (inkl. frånvaro)</TableCell>
+                    {data.dayKeys.map(d => (
+                      <TableCell key={d.key} className="text-right mono">{data.normalInclPerDay[d.key].toFixed(2)}</TableCell>
+                    ))}
+                    <TableCell className="text-right mono">{data.normalInclTotal.toFixed(2)}</TableCell>
+                  </TableRow>
+                  <TableRow className="bg-muted/20 text-muted-foreground text-xs">
+                    <TableCell className="sticky left-0 bg-background z-10">Normaltid (exkl. frånvaro)</TableCell>
                     {data.dayKeys.map(d => (
                       <TableCell key={d.key} className="text-right mono">{data.normalPerDay[d.key].toFixed(2)}</TableCell>
                     ))}
