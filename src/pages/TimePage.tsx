@@ -115,6 +115,8 @@ export default function TimePage() {
   const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [returnComments, setReturnComments] = useState<Array<{ id: string; comment: string; created_at: string; author_name: string | null }>>([]);
+  // Översikt över ALLA återsända veckor för användaren (inte bara aktuell vecka)
+  const [returnedWeeks, setReturnedWeeks] = useState<Array<{ weekStart: string; count: number }>>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [pending, setPending] = useState<Record<string, number>>({});
   // Row keys marked for removal — committed to DB only when user clicks Spara
