@@ -19,8 +19,9 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import {
-  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Save, Undo2, GripVertical
+  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Save, Undo2, GripVertical, MessageCircle
 } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   format, addDays, startOfWeek, endOfWeek, addWeeks, subWeeks, isSameDay
 } from 'date-fns';
@@ -113,6 +114,7 @@ export default function TimePage() {
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
   const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [returnComments, setReturnComments] = useState<Array<{ id: string; comment: string; created_at: string; author_name: string | null }>>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [pending, setPending] = useState<Record<string, number>>({});
   // Row keys marked for removal — committed to DB only when user clicks Spara
@@ -188,6 +190,41 @@ export default function TimePage() {
     setAbsenceReasons((absData ?? []) as any);
     setTimeTypes((ttData ?? []) as any);
     setEntries((entryData ?? []) as any);
+
+    // Hämta återsändningskommentarer för veckans återsända poster
+    const returnedIds = (entryData ?? [])
+      .filter((e: any) => e.status === 'returned')
+      .map((e: any) => e.id);
+    if (returnedIds.length > 0) {
+      const { data: cmts } = await supabase
+        .from('timesheet_comments')
+        .select('id, comment, created_at, author_id')
+        .in('time_entry_id', returnedIds)
+        .order('created_at', { ascending: false });
+      const authorIds = Array.from(new Set((cmts ?? []).map((c: any) => c.author_id)));
+      let authorMap: Record<string, string | null> = {};
+      if (authorIds.length > 0) {
+        const { data: profs } = await supabase
+          .from('profiles')
+          .select('id, full_name, email')
+          .in('id', authorIds);
+        authorMap = Object.fromEntries(
+          (profs ?? []).map((p: any) => [p.id, p.full_name ?? p.email ?? null])
+        );
+      }
+      // Avduplicera identiska kommentarer (samma kommentar sparas på alla poster i veckan)
+      const seenC = new Set<string>();
+      const unique: Array<{ id: string; comment: string; created_at: string; author_name: string | null }> = [];
+      for (const c of (cmts ?? []) as any[]) {
+        const k = `${c.author_id}::${c.comment}`;
+        if (seenC.has(k)) continue;
+        seenC.add(k);
+        unique.push({ id: c.id, comment: c.comment, created_at: c.created_at, author_name: authorMap[c.author_id] ?? null });
+      }
+      setReturnComments(unique);
+    } else {
+      setReturnComments([]);
+    }
 
     // Seed extra rows from saved templates (skip combos already in entries)
     const entryKeys = new Set((entryData ?? []).map((e: any) =>
@@ -1025,6 +1062,24 @@ export default function TimePage() {
             </div>
           </CardHeader>
           <CardContent>
+            {!loading && returnComments.length > 0 && (
+              <Alert className="mb-4 border-warning/40 bg-warning/10">
+                <MessageCircle className="h-4 w-4" />
+                <AlertTitle>Veckan har skickats tillbaka</AlertTitle>
+                <AlertDescription>
+                  <ul className="mt-2 space-y-2">
+                    {returnComments.map(c => (
+                      <li key={c.id} className="text-sm">
+                        <div className="whitespace-pre-wrap">{c.comment}</div>
+                        <div className="text-xs text-muted-foreground mt-1">
+                          – {c.author_name ?? 'Granskare'} · {format(new Date(c.created_at), 'yyyy-MM-dd HH:mm')}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            )}
             {loading ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
