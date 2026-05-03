@@ -134,6 +134,12 @@ export default function ReportsPage() {
     (includeAbsence || !e.is_absence)
   ), [entries, statusFilter, includeAbsence]);
 
+  // Frånvaroposter med samma statusfilter som de filtrerade raderna men utan att
+  // ta hänsyn till includeAbsence – används för att alltid kunna reducera ordinarie arbetstid.
+  const absenceEntriesForNormal = useMemo(() => entries.filter(e =>
+    e.is_absence && (statusFilter === 'all' || e.status === statusFilter)
+  ), [entries, statusFilter]);
+
   const totalHours = filtered.reduce((s, e) => s + Number(e.hours), 0);
 
   function setDimension(d: Dimension) {
@@ -436,7 +442,7 @@ export default function ReportsPage() {
 
             {view === 'week-grid' && (
               <>
-                <WeekGrid entries={filtered} from={from} to={to} />
+                <WeekGrid entries={filtered} absenceEntries={absenceEntriesForNormal} from={from} to={to} />
                 <div className="flex justify-end">
                   <Button onClick={exportExcelWeekGrid} variant="outline" className="gap-2">
                     <FileSpreadsheet className="h-4 w-4" /> Exportera veckotabell till Excel
@@ -446,7 +452,7 @@ export default function ReportsPage() {
             )}
             {view === 'day-grid' && (
               <>
-                <DayGrid entries={filtered} from={from} to={to} />
+                <DayGrid entries={filtered} absenceEntries={absenceEntriesForNormal} from={from} to={to} />
                 <div className="flex justify-end">
                   <Button onClick={exportExcelDayGrid} variant="outline" className="gap-2">
                     <FileSpreadsheet className="h-4 w-4" /> Exportera dagtabell till Excel
@@ -523,7 +529,7 @@ function rowLabel(e: GridEntry): { key: string; label: string; sub: string } {
   };
 }
 
-function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to: string }) {
+function WeekGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[]; absenceEntries: GridEntry[]; from: string; to: string }) {
   const data = useMemo(() => {
     const start = startOfWeek(parseISO(from), { weekStartsOn: 1 });
     const end = endOfWeek(parseISO(to), { weekStartsOn: 1 });
@@ -554,7 +560,7 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
     // Normaltid per vecka: summa av expectedHoursForDay för varje dag mån–sön i veckan,
     // reducerad med registrerad frånvaro per dag (kappad till dagens förväntade timmar).
     const absencePerDay: Record<string, number> = {};
-    entries.forEach(e => {
+    absenceEntries.forEach(e => {
       if (e.is_absence) {
         absencePerDay[e.entry_date] = (absencePerDay[e.entry_date] ?? 0) + Number(e.hours);
       }
@@ -573,7 +579,7 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
     const normalTotal = Object.values(normalPerWeek).reduce((s, n) => s + n, 0);
     const normalInclTotal = Object.values(normalInclPerWeek).reduce((s, n) => s + n, 0);
     return { weeks, rows, colTotals, grandTotal, normalPerWeek, normalTotal, normalInclPerWeek, normalInclTotal };
-  }, [entries, from, to]);
+  }, [entries, absenceEntries, from, to]);
 
   return (
     <Card>
@@ -643,7 +649,7 @@ function WeekGrid({ entries, from, to }: { entries: GridEntry[]; from: string; t
   );
 }
 
-function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to: string }) {
+function DayGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[]; absenceEntries: GridEntry[]; from: string; to: string }) {
   const data = useMemo(() => {
     const days = eachDayOfInterval({ start: parseISO(from), end: parseISO(to) });
     const dayKeys = days.map(d => ({ key: format(d, 'yyyy-MM-dd'), label: format(d, 'EEE d/M', { locale: sv }) }));
@@ -660,7 +666,7 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
     dayKeys.forEach(d => { colTotals[d.key] = rows.reduce((s, r) => s + (r.cells[d.key] ?? 0), 0); });
     const grandTotal = rows.reduce((s, r) => s + r.total, 0);
     const absencePerDay: Record<string, number> = {};
-    entries.forEach(e => {
+    absenceEntries.forEach(e => {
       if (e.is_absence) {
         absencePerDay[e.entry_date] = (absencePerDay[e.entry_date] ?? 0) + Number(e.hours);
       }
@@ -677,7 +683,7 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
     const normalTotal = Object.values(normalPerDay).reduce((s, n) => s + n, 0);
     const normalInclTotal = Object.values(normalInclPerDay).reduce((s, n) => s + n, 0);
     return { dayKeys, rows, colTotals, grandTotal, normalPerDay, normalTotal, normalInclPerDay, normalInclTotal };
-  }, [entries, from, to]);
+  }, [entries, absenceEntries, from, to]);
 
   return (
     <Card>
