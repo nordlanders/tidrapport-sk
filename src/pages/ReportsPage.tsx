@@ -649,8 +649,19 @@ function DayGrid({ entries, from, to }: { entries: GridEntry[]; from: string; to
     const colTotals: Record<string, number> = {};
     dayKeys.forEach(d => { colTotals[d.key] = rows.reduce((s, r) => s + (r.cells[d.key] ?? 0), 0); });
     const grandTotal = rows.reduce((s, r) => s + r.total, 0);
+    const absencePerDay: Record<string, number> = {};
+    entries.forEach(e => {
+      if (e.is_absence) {
+        absencePerDay[e.entry_date] = (absencePerDay[e.entry_date] ?? 0) + Number(e.hours);
+      }
+    });
     const normalPerDay: Record<string, number> = {};
-    days.forEach(d => { normalPerDay[format(d, 'yyyy-MM-dd')] = expectedHoursForDay(d); });
+    days.forEach(d => {
+      const k = format(d, 'yyyy-MM-dd');
+      const exp = expectedHoursForDay(d);
+      const abs = absencePerDay[k] ?? 0;
+      normalPerDay[k] = Math.max(0, exp - abs);
+    });
     const normalTotal = Object.values(normalPerDay).reduce((s, n) => s + n, 0);
     return { dayKeys, rows, colTotals, grandTotal, normalPerDay, normalTotal };
   }, [entries, from, to]);
