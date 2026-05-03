@@ -666,7 +666,7 @@ function DayGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[]; 
     dayKeys.forEach(d => { colTotals[d.key] = rows.reduce((s, r) => s + (r.cells[d.key] ?? 0), 0); });
     const grandTotal = rows.reduce((s, r) => s + r.total, 0);
     const absencePerDay: Record<string, number> = {};
-    entries.forEach(e => {
+    absenceEntries.forEach(e => {
       if (e.is_absence) {
         absencePerDay[e.entry_date] = (absencePerDay[e.entry_date] ?? 0) + Number(e.hours);
       }
