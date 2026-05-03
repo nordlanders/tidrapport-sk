@@ -115,6 +115,8 @@ export default function TimePage() {
   const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [returnComments, setReturnComments] = useState<Array<{ id: string; comment: string; created_at: string; author_name: string | null }>>([]);
+  // Översikt över ALLA återsända veckor för användaren (inte bara aktuell vecka)
+  const [returnedWeeks, setReturnedWeeks] = useState<Array<{ weekStart: string; count: number }>>([]);
   const [extraRows, setExtraRows] = useState<ExtraRow[]>([]);
   const [pending, setPending] = useState<Record<string, number>>({});
   // Row keys marked for removal — committed to DB only when user clicks Spara
@@ -141,6 +143,31 @@ export default function TimePage() {
   const offDayLabel = (d: Date) => getSwedishHolidayName(d) ?? getBridgeDayName(d);
 
   useEffect(() => { if (user) load(); }, [user, weekStart]);
+
+  // Hämta alla återsända veckor (oberoende av aktuell vecka) så vi kan notifiera användaren
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from('time_entries')
+        .select('entry_date')
+        .eq('user_id', user.id)
+        .eq('status', 'returned');
+      if (cancelled) return;
+      const counts = new Map<string, number>();
+      for (const r of (data ?? []) as Array<{ entry_date: string }>) {
+        const ws = fmt(startOfWeek(new Date(r.entry_date + 'T00:00:00'), { weekStartsOn: 1 }));
+        counts.set(ws, (counts.get(ws) ?? 0) + 1);
+      }
+      const list = Array.from(counts.entries())
+        .map(([weekStart, count]) => ({ weekStart, count }))
+        .sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+      setReturnedWeeks(list);
+    })();
+    return () => { cancelled = true; };
+    // Uppdatera även när entries-status ändras i nuvarande vecka (t.ex. efter omsändning)
+  }, [user, entries]);
 
   async function load() {
     setLoading(true);
@@ -1021,6 +1048,44 @@ export default function TimePage() {
             </Button>
           </div>
         </div>
+
+        {(() => {
+          const currentWs = fmt(weekStart);
+          const others = returnedWeeks.filter(w => w.weekStart !== currentWs);
+          if (others.length === 0) return null;
+          return (
+            <Alert className="border-warning/40 bg-warning/10">
+              <Undo2 className="h-4 w-4" />
+              <AlertTitle>
+                {others.length === 1
+                  ? 'Du har en återsänd vecka som behöver åtgärdas'
+                  : `Du har ${others.length} återsända veckor som behöver åtgärdas`}
+              </AlertTitle>
+              <AlertDescription>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {others.map(w => {
+                    const d = new Date(w.weekStart + 'T00:00:00');
+                    return (
+                      <Button
+                        key={w.weekStart}
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setWeekStart(d)}
+                        className="gap-2"
+                      >
+                        <CalendarDays className="h-4 w-4" />
+                        Vecka {format(d, 'w', { locale: sv })}, {format(d, 'yyyy', { locale: sv })}
+                        <span className="text-xs text-muted-foreground">
+                          ({format(d, 'd MMM', { locale: sv })}–{format(endOfWeek(d, { weekStartsOn: 1 }), 'd MMM', { locale: sv })})
+                        </span>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </AlertDescription>
+            </Alert>
+          );
+        })()}
 
         <Card>
           <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 space-y-0">
