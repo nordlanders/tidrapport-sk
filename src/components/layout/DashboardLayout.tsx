@@ -37,6 +37,8 @@ const adminNavItems = [
   { href: '/admin/users', icon: Users, label: 'Användare' },
   { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
   { href: '/admin/approvals', icon: FileCheck, label: 'Godkännanden' },
+  { href: '/admin/history', icon: History, label: 'Historik' },
+  { href: '/admin/adjust', icon: Wrench, label: 'Justera tidrapport' },
   { href: '/admin/customers', icon: Building2, label: 'Kunder' },
   { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },
   { href: '/admin/help', icon: HelpCircle, label: 'Manual (admin)' },
