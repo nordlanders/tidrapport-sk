@@ -19,6 +19,8 @@ import TimeTypesPage from "./pages/TimeTypesPage";
 import BridgeDaysPage from "./pages/BridgeDaysPage";
 import HelpPage from "./pages/HelpPage";
 import AdminHelpPage from "./pages/AdminHelpPage";
+import AdminAdjustPage from "./pages/AdminAdjustPage";
+import AdminHistoryPage from "./pages/AdminHistoryPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
