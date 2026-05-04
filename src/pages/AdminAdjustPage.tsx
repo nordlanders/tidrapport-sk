@@ -171,12 +171,11 @@ export default function AdminAdjustPage() {
 
   return (
     <ProtectedPage requireAdmin>
-      <DashboardLayout>
-        <div className="space-y-6">
-          <div>
-            <h1 className="text-3xl font-bold">Justera tidrapport</h1>
-            <p className="text-muted-foreground">Lås upp, återöppna och redigera en användares vecka.</p>
-          </div>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold">Justera tidrapport</h1>
+          <p className="text-muted-foreground">Lås upp, återöppna och redigera en användares vecka.</p>
+        </div>
 
           <Card>
             <CardHeader>
