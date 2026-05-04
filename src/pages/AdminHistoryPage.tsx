@@ -121,8 +121,7 @@ export default function AdminHistoryPage() {
 
   return (
     <ProtectedPage requireAdmin>
-      <DashboardLayout>
-        <div className="space-y-6">
+      <div className="space-y-6">
           <div className="flex items-end justify-between gap-4 flex-wrap">
             <div>
               <h1 className="text-3xl font-bold">Historik</h1>
