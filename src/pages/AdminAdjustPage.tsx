@@ -148,9 +148,9 @@ export default function AdminAdjustPage() {
     void loadEntries();
   }
 
-  async function updateEntry(entry: Entry, patch: Partial<Entry>) {
+  async function updateEntry(entry: Entry, patch: Record<string, unknown>) {
     setSavingId(entry.id);
-    const { error } = await supabase.from('time_entries').update(patch).eq('id', entry.id);
+    const { error } = await supabase.from('time_entries').update(patch as never).eq('id', entry.id);
     setSavingId(null);
     if (error) {
       toast({ title: 'Fel', description: error.message, variant: 'destructive' });
