@@ -1151,7 +1151,7 @@ export default function TimePage() {
             </div>
           </CardHeader>
           <CardContent>
-            {!loading && returnComments.length > 0 && (
+            {!loading && returnComments.length > 0 && entries.some(e => e.status === 'returned') && (
               <Alert className="mb-4 border-warning/40 bg-warning/10">
                 <MessageCircle className="h-4 w-4" />
                 <AlertTitle>Veckan har skickats tillbaka</AlertTitle>
