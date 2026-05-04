@@ -107,70 +107,27 @@ export default function Auth() {
         <Card className="shadow-[var(--shadow-lg)]">
           <CardHeader className="text-center">
             <CardTitle>Välkommen</CardTitle>
-            <CardDescription>Logga in eller skapa ett konto</CardDescription>
+            <CardDescription>Logga in på ditt konto</CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="signin">
-              <TabsList className="grid w-full grid-cols-2 mb-4">
-                <TabsTrigger value="signin">Logga in</TabsTrigger>
-                <TabsTrigger value="signup">Skapa konto</TabsTrigger>
-              </TabsList>
-              <TabsContent value="signin">
-                <form onSubmit={handleSignIn} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signin-email">E-post</Label>
-                    <Input id="signin-email" type="email" placeholder="du@exempel.se"
-                      value={email} onChange={(e) => setEmail(e.target.value)} required />
-                    {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signin-password">Lösenord</Label>
-                    <Input id="signin-password" type="password" placeholder="••••••••"
-                      value={password} onChange={(e) => setPassword(e.target.value)} required />
-                    {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
-                  </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Logga in
-                  </Button>
-                </form>
-              </TabsContent>
-              <TabsContent value="signup">
-                <form onSubmit={handleSignUp} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-name">Namn</Label>
-                    <Input id="signup-name" type="text" placeholder="För- och efternamn"
-                      value={fullName} onChange={(e) => setFullName(e.target.value)} required />
-                    {errors.fullName && <p className="text-sm text-destructive">{errors.fullName}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-email">E-post</Label>
-                    <Input id="signup-email" type="email" placeholder="du@exempel.se"
-                      value={email} onChange={(e) => setEmail(e.target.value)} required />
-                    {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-password">Lösenord</Label>
-                    <Input id="signup-password" type="password" placeholder="Minst 12 tecken"
-                      value={password} onChange={(e) => setPassword(e.target.value)} required />
-                    {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
-                    <ul className="text-xs text-muted-foreground list-disc pl-5 space-y-0.5">
-                      <li>Minst 12 tecken</li>
-                      <li>Minst en versal (A–Z) och en gemen (a–z)</li>
-                      <li>Minst en siffra och ett specialtecken</li>
-                      <li>Får inte finnas i kända lösenordsläckor</li>
-                    </ul>
-                  </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Skapa konto
-                  </Button>
-                  <p className="text-xs text-muted-foreground text-center">
-                    Den första registrerade användaren blir automatiskt admin.
-                  </p>
-                </form>
-              </TabsContent>
-            </Tabs>
+            <form onSubmit={handleSignIn} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="signin-email">E-post</Label>
+                <Input id="signin-email" type="email" placeholder="du@exempel.se"
+                  value={email} onChange={(e) => setEmail(e.target.value)} required />
+                {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="signin-password">Lösenord</Label>
+                <Input id="signin-password" type="password" placeholder="••••••••"
+                  value={password} onChange={(e) => setPassword(e.target.value)} required />
+                {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
+              </div>
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Logga in
+              </Button>
+            </form>
           </CardContent>
         </Card>
       </div>
