@@ -16,7 +16,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
-import StatusBadge from '@/components/StatusBadge';
+import { StatusBadge } from '@/components/StatusBadge';
 import { addDays, addWeeks, endOfWeek, format, startOfWeek } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import {
