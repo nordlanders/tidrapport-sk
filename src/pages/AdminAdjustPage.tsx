@@ -1,0 +1,384 @@
+import { useEffect, useMemo, useState } from 'react';
+import ProtectedPage from '@/components/layout/ProtectedPage';
+import DashboardLayout from '@/components/layout/DashboardLayout';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
+import { StatusBadge } from '@/components/StatusBadge';
+import { addDays, addWeeks, endOfWeek, format, startOfWeek } from 'date-fns';
+import { sv } from 'date-fns/locale';
+import {
+  CalendarIcon, ChevronLeft, ChevronRight, Loader2, Save, Trash2, Unlock, Undo2,
+} from 'lucide-react';
+
+interface UserOption {
+  id: string;
+  full_name: string | null;
+  email: string;
+}
+
+interface Entry {
+  id: string;
+  entry_date: string;
+  hours: number;
+  status: string;
+  is_absence: boolean;
+  description: string | null;
+  project_id: string | null;
+  activity_id: string | null;
+  absence_reason_id: string | null;
+  time_type: string;
+}
+
+interface ProjectOption { id: string; name: string }
+interface ActivityOption { id: string; name: string }
+interface AbsenceOption { id: string; name: string }
+
+function fmt(d: Date) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export default function AdminAdjustPage() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const [users, setUsers] = useState<UserOption[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState<string>('');
+  const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [projects, setProjects] = useState<ProjectOption[]>([]);
+  const [activities, setActivities] = useState<ActivityOption[]>([]);
+  const [absenceReasons, setAbsenceReasons] = useState<AbsenceOption[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [savingId, setSavingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const [{ data: profs }, { data: projData }, { data: actData }, { data: absData }] = await Promise.all([
+        supabase.from('profiles').select('id, full_name, email').order('full_name'),
+        supabase.from('projects').select('id, name').eq('active', true).order('name'),
+        supabase.from('activities').select('id, name').eq('active', true).order('name'),
+        supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
+      ]);
+      setUsers((profs ?? []) as UserOption[]);
+      setProjects((projData ?? []) as ProjectOption[]);
+      setActivities((actData ?? []) as ActivityOption[]);
+      setAbsenceReasons((absData ?? []) as AbsenceOption[]);
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedUserId) {
+      setEntries([]);
+      return;
+    }
+    void loadEntries();
+  }, [selectedUserId, weekStart]);
+
+  async function loadEntries() {
+    setLoading(true);
+    const ws = fmt(weekStart);
+    const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
+    const { data, error } = await supabase
+      .from('time_entries')
+      .select('id, entry_date, hours, status, is_absence, description, project_id, activity_id, absence_reason_id, time_type')
+      .eq('user_id', selectedUserId)
+      .gte('entry_date', ws)
+      .lte('entry_date', we)
+      .order('entry_date');
+    setLoading(false);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    setEntries((data ?? []) as Entry[]);
+  }
+
+  const weekStatuses = useMemo(() => {
+    const s = new Set<string>();
+    entries.forEach(e => s.add(e.status));
+    return Array.from(s);
+  }, [entries]);
+
+  const hasApproved = entries.some(e => e.status === 'approved');
+  const hasSubmitted = entries.some(e => e.status === 'submitted');
+
+  async function unlockApproved() {
+    const ids = entries.filter(e => e.status === 'approved').map(e => e.id);
+    if (ids.length === 0) return;
+    const { error } = await supabase
+      .from('time_entries')
+      .update({ status: 'draft', reviewed_at: null, reviewed_by: null })
+      .in('id', ids);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Upplåst', description: `${ids.length} godkända poster är upplåsta för redigering.` });
+    void loadEntries();
+  }
+
+  async function returnToUser() {
+    const ids = entries.filter(e => e.status === 'submitted').map(e => e.id);
+    if (ids.length === 0) return;
+    const { error } = await supabase
+      .from('time_entries')
+      .update({ status: 'returned', reviewed_by: user!.id, reviewed_at: new Date().toISOString() })
+      .in('id', ids);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Återöppnad', description: 'Veckan är återöppnad för användaren.' });
+    void loadEntries();
+  }
+
+  async function updateEntry(entry: Entry, patch: Record<string, unknown>) {
+    setSavingId(entry.id);
+    const { error } = await supabase.from('time_entries').update(patch as never).eq('id', entry.id);
+    setSavingId(null);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    setEntries(prev => prev.map(e => (e.id === entry.id ? { ...e, ...patch } as Entry : e)));
+  }
+
+  async function deleteEntry(entry: Entry) {
+    if (!window.confirm('Ta bort denna post?')) return;
+    const { error } = await supabase.from('time_entries').delete().eq('id', entry.id);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    setEntries(prev => prev.filter(e => e.id !== entry.id));
+  }
+
+  return (
+    <ProtectedPage requireAdmin>
+      <DashboardLayout>
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-3xl font-bold">Justera tidrapport</h1>
+            <p className="text-muted-foreground">Lås upp, återöppna och redigera en användares vecka.</p>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Välj användare och vecka</CardTitle>
+              <CardDescription>Alla ändringar loggas i historiken.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-end">
+              <div className="flex-1 min-w-[220px]">
+                <Label className="mb-2 block">Användare</Label>
+                <Select value={selectedUserId} onValueChange={setSelectedUserId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Välj användare" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-popover z-50">
+                    {users.map(u => (
+                      <SelectItem key={u.id} value={u.id}>
+                        {u.full_name ?? u.email} <span className="text-muted-foreground">({u.email})</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-end gap-2">
+                <Button variant="outline" size="icon" onClick={() => setWeekStart(addWeeks(weekStart, -1))}>
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className="gap-2">
+                      <CalendarIcon className="h-4 w-4" />
+                      Vecka {format(weekStart, 'w', { locale: sv })} · {format(weekStart, 'd MMM', { locale: sv })}–
+                      {format(endOfWeek(weekStart, { weekStartsOn: 1 }), 'd MMM yyyy', { locale: sv })}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0 bg-popover z-50" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={weekStart}
+                      weekStartsOn={1}
+                      onSelect={d => d && setWeekStart(startOfWeek(d, { weekStartsOn: 1 }))}
+                    />
+                  </PopoverContent>
+                </Popover>
+                <Button variant="outline" size="icon" onClick={() => setWeekStart(addWeeks(weekStart, 1))}>
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {selectedUserId && (
+            <Card>
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <CardTitle>Veckans poster</CardTitle>
+                  <CardDescription className="flex flex-wrap items-center gap-2">
+                    {weekStatuses.length > 0
+                      ? weekStatuses.map(s => <StatusBadge key={s} status={s} />)
+                      : 'Inga poster.'}
+                  </CardDescription>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {hasApproved && (
+                    <Button variant="outline" className="gap-2" onClick={unlockApproved}>
+                      <Unlock className="h-4 w-4" /> Lås upp godkända
+                    </Button>
+                  )}
+                  {hasSubmitted && (
+                    <Button variant="outline" className="gap-2" onClick={returnToUser}>
+                      <Undo2 className="h-4 w-4" /> Skicka tillbaka till användaren
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                {loading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                  </div>
+                ) : entries.length === 0 ? (
+                  <p className="text-muted-foreground py-4">Inga poster för vald vecka.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Datum</TableHead>
+                          <TableHead>Typ</TableHead>
+                          <TableHead>Projekt / Frånvaro</TableHead>
+                          <TableHead>Aktivitet</TableHead>
+                          <TableHead className="w-28">Timmar</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead className="w-20"></TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {entries.map(e => {
+                          const locked = e.status === 'approved';
+                          return (
+                            <TableRow key={e.id}>
+                              <TableCell className="whitespace-nowrap">
+                                {format(new Date(e.entry_date + 'T00:00:00'), 'EEE d MMM', { locale: sv })}
+                              </TableCell>
+                              <TableCell>{e.is_absence ? 'Frånvaro' : 'Arbete'}</TableCell>
+                              <TableCell>
+                                {e.is_absence ? (
+                                  <Select
+                                    value={e.absence_reason_id ?? ''}
+                                    disabled={locked}
+                                    onValueChange={v => updateEntry(e, { absence_reason_id: v })}
+                                  >
+                                    <SelectTrigger className="h-9 min-w-[180px]">
+                                      <SelectValue placeholder="Välj orsak" />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-popover z-50">
+                                      {absenceReasons.map(a => (
+                                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                ) : (
+                                  <Select
+                                    value={e.project_id ?? ''}
+                                    disabled={locked}
+                                    onValueChange={v => updateEntry(e, { project_id: v })}
+                                  >
+                                    <SelectTrigger className="h-9 min-w-[200px]">
+                                      <SelectValue placeholder="Välj projekt" />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-popover z-50">
+                                      {projects.map(p => (
+                                        <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                {e.is_absence ? (
+                                  <span className="text-muted-foreground">–</span>
+                                ) : (
+                                  <Select
+                                    value={e.activity_id ?? ''}
+                                    disabled={locked}
+                                    onValueChange={v => updateEntry(e, { activity_id: v })}
+                                  >
+                                    <SelectTrigger className="h-9 min-w-[180px]">
+                                      <SelectValue placeholder="Välj aktivitet" />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-popover z-50">
+                                      {activities.map(a => (
+                                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                <Input
+                                  type="number"
+                                  step="0.25"
+                                  min="0"
+                                  defaultValue={e.hours}
+                                  disabled={locked}
+                                  onBlur={ev => {
+                                    const v = Number(ev.currentTarget.value.replace(',', '.'));
+                                    if (!Number.isNaN(v) && v !== e.hours) {
+                                      void updateEntry(e, { hours: v });
+                                    }
+                                  }}
+                                  className="h-9 w-24"
+                                />
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                  <StatusBadge status={e.status} />
+                                  {savingId === e.id && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => deleteEntry(e)}
+                                  disabled={locked}
+                                  title="Ta bort post"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </DashboardLayout>
+    </ProtectedPage>
+  );
+}
