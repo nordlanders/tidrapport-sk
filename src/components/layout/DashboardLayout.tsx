@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Clock, Settings, Users, LogOut, Menu, X, BarChart3,
-  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle
+  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
