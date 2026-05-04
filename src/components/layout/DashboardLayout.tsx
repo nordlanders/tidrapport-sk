@@ -272,13 +272,20 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   </span>
                   {adminNavItems.map((item) => {
                     const isActive = location.pathname === item.href;
+                    const showBadge = item.href === '/admin/approvals' && pendingCount > 0;
                     return (
                       <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
                         <Button
                           variant={isActive ? 'secondary' : 'ghost'}
                           className={cn('w-full justify-start gap-3', isActive && 'bg-primary/10 text-primary')}
                         >
-                          <item.icon className="h-5 w-5" /> {item.label}
+                          <item.icon className="h-5 w-5" />
+                          <span className="flex-1 text-left">{item.label}</span>
+                          {showBadge && (
+                            <Badge className="h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground">
+                              {pendingCount}
+                            </Badge>
+                          )}
                         </Button>
                       </Link>
                     );
