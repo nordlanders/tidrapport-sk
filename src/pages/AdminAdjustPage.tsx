@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import ProtectedPage from '@/components/layout/ProtectedPage';
-import DashboardLayout from '@/components/layout/DashboardLayout';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -171,12 +171,11 @@ export default function AdminAdjustPage() {
 
   return (
     <ProtectedPage requireAdmin>
-      <DashboardLayout>
-        <div className="space-y-6">
-          <div>
-            <h1 className="text-3xl font-bold">Justera tidrapport</h1>
-            <p className="text-muted-foreground">Lås upp, återöppna och redigera en användares vecka.</p>
-          </div>
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold">Justera tidrapport</h1>
+          <p className="text-muted-foreground">Lås upp, återöppna och redigera en användares vecka.</p>
+        </div>
 
           <Card>
             <CardHeader>
@@ -375,10 +374,9 @@ export default function AdminAdjustPage() {
                   </div>
                 )}
               </CardContent>
-            </Card>
-          )}
-        </div>
-      </DashboardLayout>
+          </Card>
+        )}
+      </div>
     </ProtectedPage>
   );
 }

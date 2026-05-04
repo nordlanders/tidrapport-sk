@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import ProtectedPage from '@/components/layout/ProtectedPage';
-import DashboardLayout from '@/components/layout/DashboardLayout';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -121,8 +121,7 @@ export default function AdminHistoryPage() {
 
   return (
     <ProtectedPage requireAdmin>
-      <DashboardLayout>
-        <div className="space-y-6">
+      <div className="space-y-6">
           <div className="flex items-end justify-between gap-4 flex-wrap">
             <div>
               <h1 className="text-3xl font-bold">Historik</h1>
@@ -260,11 +259,10 @@ export default function AdminHistoryPage() {
                     </TableBody>
                   </Table>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </DashboardLayout>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </ProtectedPage>
   );
 }
