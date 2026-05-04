@@ -182,6 +182,59 @@ export default function AdminAdjustPage() {
     setEntries(prev => prev.filter(e => e.id !== entry.id));
   }
 
+  function openAddDialog() {
+    setAddDate(fmt(weekStart));
+    setAddIsAbsence(false);
+    setAddProjectId('');
+    setAddActivityId('');
+    setAddAbsenceId('');
+    setAddHours('8');
+    setAddOpen(true);
+  }
+
+  async function addEntry() {
+    if (!selectedUserId) return;
+    const hours = Number(addHours.replace(',', '.'));
+    if (Number.isNaN(hours) || hours <= 0) {
+      toast({ title: 'Ogiltiga timmar', description: 'Ange ett positivt antal timmar.', variant: 'destructive' });
+      return;
+    }
+    if (!addDate) {
+      toast({ title: 'Datum saknas', description: 'Välj datum för posten.', variant: 'destructive' });
+      return;
+    }
+    if (addIsAbsence) {
+      if (!addAbsenceId) {
+        toast({ title: 'Frånvaroorsak saknas', variant: 'destructive' });
+        return;
+      }
+    } else if (!addProjectId || !addActivityId) {
+      toast({ title: 'Projekt och aktivitet krävs', variant: 'destructive' });
+      return;
+    }
+    setAdding(true);
+    const payload = {
+      user_id: selectedUserId,
+      entry_date: addDate,
+      hours,
+      is_absence: addIsAbsence,
+      project_id: addIsAbsence ? null : addProjectId,
+      activity_id: addIsAbsence ? null : addActivityId,
+      absence_reason_id: addIsAbsence ? addAbsenceId : null,
+      status: 'draft' as const,
+      time_type: 'normal' as const,
+    };
+    const { error } = await supabase.from('time_entries').insert(payload as never);
+    setAdding(false);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Post tillagd' });
+    setAddOpen(false);
+    void loadEntries();
+  }
+
   return (
     <ProtectedPage requireAdmin>
       <div className="space-y-6">
