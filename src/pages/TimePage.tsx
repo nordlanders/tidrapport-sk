@@ -742,7 +742,22 @@ export default function TimePage() {
       });
       return;
     }
-    const draftEntries = entries.filter(e => e.status === 'draft' || e.status === 'returned');
+    // Hämta alla utkast/återsända poster för veckan direkt från databasen
+    // för att inte missa poster som kan ha hamnat utanför lokalt state.
+    const ws = fmt(weekStart);
+    const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
+    const { data: weekRows, error: fetchErr } = await supabase
+      .from('time_entries')
+      .select('id, status, is_absence, activity_id')
+      .eq('user_id', user!.id)
+      .gte('entry_date', ws)
+      .lte('entry_date', we)
+      .in('status', ['draft', 'returned']);
+    if (fetchErr) {
+      toast({ title: 'Fel', description: fetchErr.message, variant: 'destructive' });
+      return;
+    }
+    const draftEntries = (weekRows ?? []) as Array<{ id: string; status: string; is_absence: boolean; activity_id: string | null }>;
     const missingActivity = draftEntries.some(e => !e.is_absence && !e.activity_id);
     if (missingActivity) {
       toast({
