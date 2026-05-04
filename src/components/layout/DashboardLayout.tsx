@@ -44,7 +44,7 @@ const adminNavItems = [
   { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
 ];
 
-export function DashboardLayout({ children }: DashboardLayoutProps) {
+export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user, signOut, isAdmin, isApprover } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
