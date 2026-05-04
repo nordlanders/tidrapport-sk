@@ -742,7 +742,7 @@ export default function TimePage() {
       });
       return;
     }
-    const draftEntries = entries.filter(e => e.status === 'draft');
+    const draftEntries = entries.filter(e => e.status === 'draft' || e.status === 'returned');
     const missingActivity = draftEntries.some(e => !e.is_absence && !e.activity_id);
     if (missingActivity) {
       toast({
@@ -754,7 +754,7 @@ export default function TimePage() {
     }
     const draftIds = draftEntries.map(e => e.id);
     if (draftIds.length === 0) {
-      toast({ title: 'Inget att skicka', description: 'Inga utkast denna vecka.' });
+      toast({ title: 'Inget att skicka', description: 'Inga utkast eller återsända poster denna vecka.' });
       return;
     }
     const minRequired = expectedWeekHours * 0.75;
