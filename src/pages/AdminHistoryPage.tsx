@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import ProtectedPage from '@/components/layout/ProtectedPage';
-import DashboardLayout from '@/components/layout/DashboardLayout';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
