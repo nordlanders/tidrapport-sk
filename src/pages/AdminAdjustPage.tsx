@@ -71,6 +71,15 @@ export default function AdminAdjustPage() {
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
 
+  const [addOpen, setAddOpen] = useState(false);
+  const [addDate, setAddDate] = useState<string>('');
+  const [addIsAbsence, setAddIsAbsence] = useState(false);
+  const [addProjectId, setAddProjectId] = useState<string>('');
+  const [addActivityId, setAddActivityId] = useState<string>('');
+  const [addAbsenceId, setAddAbsenceId] = useState<string>('');
+  const [addHours, setAddHours] = useState<string>('8');
+  const [adding, setAdding] = useState(false);
+
   useEffect(() => {
     (async () => {
       const [{ data: profs }, { data: projData }, { data: actData }, { data: absData }] = await Promise.all([
