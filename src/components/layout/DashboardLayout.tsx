@@ -1,8 +1,10 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import Footer from '@/components/layout/Footer';
+import { supabase } from '@/integrations/supabase/client';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,6 +48,37 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user, signOut, isAdmin, isApprover } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState<number>(0);
+
+  const canApprove = isAdmin || isApprover;
+
+  useEffect(() => {
+    if (!canApprove) {
+      setPendingCount(0);
+      return;
+    }
+    let cancelled = false;
+    const fetchCount = async () => {
+      const { count } = await supabase
+        .from('time_entries')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'submitted');
+      if (!cancelled) setPendingCount(count ?? 0);
+    };
+    fetchCount();
+    const channel = supabase
+      .channel('approvals-pending-count')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'time_entries' }, () => {
+        fetchCount();
+      })
+      .subscribe();
+    const interval = window.setInterval(fetchCount, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, [canApprove, location.pathname]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -126,6 +159,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 >
                   <FileCheck className="h-4 w-4" />
                   Godkännanden
+                  {pendingCount > 0 && (
+                    <Badge
+                      variant="default"
+                      className="ml-1 h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground"
+                      aria-label={`${pendingCount} väntande godkännanden`}
+                    >
+                      {pendingCount}
+                    </Badge>
+                  )}
                 </Button>
               </Link>
             )}
@@ -139,6 +181,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   >
                     <Shield className="h-4 w-4" />
                     Administration
+                    {pendingCount > 0 && (
+                      <Badge
+                        variant="default"
+                        className="ml-1 h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground"
+                        aria-label={`${pendingCount} väntande godkännanden`}
+                      >
+                        {pendingCount}
+                      </Badge>
+                    )}
                     <ChevronDown className="h-3 w-3" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -147,7 +198,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     <DropdownMenuItem key={item.href} asChild>
                       <Link to={item.href} className="flex items-center gap-2 cursor-pointer">
                         <item.icon className="h-4 w-4" />
-                        {item.label}
+                        <span className="flex-1">{item.label}</span>
+                        {item.href === '/admin/approvals' && pendingCount > 0 && (
+                          <Badge
+                            variant="default"
+                            className="h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground"
+                          >
+                            {pendingCount}
+                          </Badge>
+                        )}
                       </Link>
                     </DropdownMenuItem>
                   ))}
@@ -213,13 +272,20 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   </span>
                   {adminNavItems.map((item) => {
                     const isActive = location.pathname === item.href;
+                    const showBadge = item.href === '/admin/approvals' && pendingCount > 0;
                     return (
                       <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
                         <Button
                           variant={isActive ? 'secondary' : 'ghost'}
                           className={cn('w-full justify-start gap-3', isActive && 'bg-primary/10 text-primary')}
                         >
-                          <item.icon className="h-5 w-5" /> {item.label}
+                          <item.icon className="h-5 w-5" />
+                          <span className="flex-1 text-left">{item.label}</span>
+                          {showBadge && (
+                            <Badge className="h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground">
+                              {pendingCount}
+                            </Badge>
+                          )}
                         </Button>
                       </Link>
                     );
@@ -237,7 +303,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             {!isAdmin && isApprover && (
               <Link to="/admin/approvals" onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="ghost" className="w-full justify-start gap-3">
-                  <FileCheck className="h-5 w-5" /> Godkännanden
+                  <FileCheck className="h-5 w-5" />
+                  <span className="flex-1 text-left">Godkännanden</span>
+                  {pendingCount > 0 && (
+                    <Badge className="h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground">
+                      {pendingCount}
+                    </Badge>
+                  )}
                 </Button>
               </Link>
             )}
