@@ -259,11 +259,10 @@ export default function AdminHistoryPage() {
                     </TableBody>
                   </Table>
                 </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </DashboardLayout>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </ProtectedPage>
   );
 }
