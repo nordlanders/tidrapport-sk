@@ -304,6 +304,9 @@ export default function AdminAdjustPage() {
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <Button variant="default" className="gap-2" onClick={openAddDialog}>
+                    <Plus className="h-4 w-4" /> Lägg till rad
+                  </Button>
                   {hasApproved && (
                     <Button variant="outline" className="gap-2" onClick={unlockApproved}>
                       <Unlock className="h-4 w-4" /> Lås upp godkända
