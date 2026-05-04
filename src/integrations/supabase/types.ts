@@ -352,6 +352,45 @@ export type Database = {
           },
         ]
       }
+      time_entry_history: {
+        Row: {
+          action: string
+          changed_by: string | null
+          changed_fields: string[] | null
+          created_at: string
+          entry_date: string | null
+          entry_owner_id: string
+          id: string
+          new_data: Json | null
+          old_data: Json | null
+          time_entry_id: string | null
+        }
+        Insert: {
+          action: string
+          changed_by?: string | null
+          changed_fields?: string[] | null
+          created_at?: string
+          entry_date?: string | null
+          entry_owner_id: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          time_entry_id?: string | null
+        }
+        Update: {
+          action?: string
+          changed_by?: string | null
+          changed_fields?: string[] | null
+          created_at?: string
+          entry_date?: string | null
+          entry_owner_id?: string
+          id?: string
+          new_data?: Json | null
+          old_data?: Json | null
+          time_entry_id?: string | null
+        }
+        Relationships: []
+      }
       time_types: {
         Row: {
           active: boolean
