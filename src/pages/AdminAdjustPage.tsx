@@ -374,10 +374,9 @@ export default function AdminAdjustPage() {
                   </div>
                 )}
               </CardContent>
-            </Card>
-          )}
-        </div>
-      </DashboardLayout>
+          </Card>
+        )}
+      </div>
     </ProtectedPage>
   );
 }
