@@ -44,10 +44,41 @@ const adminNavItems = [
   { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
 ];
 
-export default function DashboardLayout({ children }: DashboardLayoutProps) {
+export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user, signOut, isAdmin, isApprover } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState<number>(0);
+
+  const canApprove = isAdmin || isApprover;
+
+  useEffect(() => {
+    if (!canApprove) {
+      setPendingCount(0);
+      return;
+    }
+    let cancelled = false;
+    const fetchCount = async () => {
+      const { count } = await supabase
+        .from('time_entries')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'submitted');
+      if (!cancelled) setPendingCount(count ?? 0);
+    };
+    fetchCount();
+    const channel = supabase
+      .channel('approvals-pending-count')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'time_entries' }, () => {
+        fetchCount();
+      })
+      .subscribe();
+    const interval = window.setInterval(fetchCount, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, [canApprove, location.pathname]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
