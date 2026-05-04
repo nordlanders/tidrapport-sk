@@ -13,6 +13,10 @@ import { Calendar } from '@/components/ui/calendar';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+} from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -20,7 +24,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { addDays, addWeeks, endOfWeek, format, startOfWeek } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import {
-  CalendarIcon, ChevronLeft, ChevronRight, Loader2, Save, Trash2, Unlock, Undo2,
+  CalendarIcon, ChevronLeft, ChevronRight, Loader2, Plus, Trash2, Unlock, Undo2,
 } from 'lucide-react';
 
 interface UserOption {
@@ -66,6 +70,15 @@ export default function AdminAdjustPage() {
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [addDate, setAddDate] = useState<string>('');
+  const [addIsAbsence, setAddIsAbsence] = useState(false);
+  const [addProjectId, setAddProjectId] = useState<string>('');
+  const [addActivityId, setAddActivityId] = useState<string>('');
+  const [addAbsenceId, setAddAbsenceId] = useState<string>('');
+  const [addHours, setAddHours] = useState<string>('8');
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -169,6 +182,59 @@ export default function AdminAdjustPage() {
     setEntries(prev => prev.filter(e => e.id !== entry.id));
   }
 
+  function openAddDialog() {
+    setAddDate(fmt(weekStart));
+    setAddIsAbsence(false);
+    setAddProjectId('');
+    setAddActivityId('');
+    setAddAbsenceId('');
+    setAddHours('8');
+    setAddOpen(true);
+  }
+
+  async function addEntry() {
+    if (!selectedUserId) return;
+    const hours = Number(addHours.replace(',', '.'));
+    if (Number.isNaN(hours) || hours <= 0) {
+      toast({ title: 'Ogiltiga timmar', description: 'Ange ett positivt antal timmar.', variant: 'destructive' });
+      return;
+    }
+    if (!addDate) {
+      toast({ title: 'Datum saknas', description: 'Välj datum för posten.', variant: 'destructive' });
+      return;
+    }
+    if (addIsAbsence) {
+      if (!addAbsenceId) {
+        toast({ title: 'Frånvaroorsak saknas', variant: 'destructive' });
+        return;
+      }
+    } else if (!addProjectId || !addActivityId) {
+      toast({ title: 'Projekt och aktivitet krävs', variant: 'destructive' });
+      return;
+    }
+    setAdding(true);
+    const payload = {
+      user_id: selectedUserId,
+      entry_date: addDate,
+      hours,
+      is_absence: addIsAbsence,
+      project_id: addIsAbsence ? null : addProjectId,
+      activity_id: addIsAbsence ? null : addActivityId,
+      absence_reason_id: addIsAbsence ? addAbsenceId : null,
+      status: 'draft' as const,
+      time_type: 'normal' as const,
+    };
+    const { error } = await supabase.from('time_entries').insert(payload as never);
+    setAdding(false);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Post tillagd' });
+    setAddOpen(false);
+    void loadEntries();
+  }
+
   return (
     <ProtectedPage requireAdmin>
       <div className="space-y-6">
@@ -238,6 +304,9 @@ export default function AdminAdjustPage() {
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <Button variant="default" className="gap-2" onClick={openAddDialog}>
+                    <Plus className="h-4 w-4" /> Lägg till rad
+                  </Button>
                   {hasApproved && (
                     <Button variant="outline" className="gap-2" onClick={unlockApproved}>
                       <Unlock className="h-4 w-4" /> Lås upp godkända
@@ -376,6 +445,80 @@ export default function AdminAdjustPage() {
               </CardContent>
           </Card>
         )}
+
+        <Dialog open={addOpen} onOpenChange={setAddOpen}>
+          <DialogContent className="bg-background">
+            <DialogHeader>
+              <DialogTitle>Lägg till rad</DialogTitle>
+              <DialogDescription>Skapa en ny tidpost för vald användare.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="add-absence" className="cursor-pointer">Frånvaro</Label>
+                <Switch id="add-absence" checked={addIsAbsence} onCheckedChange={setAddIsAbsence} />
+              </div>
+              <div>
+                <Label className="mb-2 block">Datum</Label>
+                <Input type="date" value={addDate} onChange={ev => setAddDate(ev.currentTarget.value)} />
+              </div>
+              {addIsAbsence ? (
+                <div>
+                  <Label className="mb-2 block">Frånvaroorsak</Label>
+                  <Select value={addAbsenceId} onValueChange={setAddAbsenceId}>
+                    <SelectTrigger><SelectValue placeholder="Välj frånvaroorsak" /></SelectTrigger>
+                    <SelectContent className="bg-popover z-50">
+                      {absenceReasons.map(a => (
+                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <Label className="mb-2 block">Projekt</Label>
+                    <Select value={addProjectId} onValueChange={setAddProjectId}>
+                      <SelectTrigger><SelectValue placeholder="Välj projekt" /></SelectTrigger>
+                      <SelectContent className="bg-popover z-50">
+                        {projects.map(p => (
+                          <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="mb-2 block">Aktivitet</Label>
+                    <Select value={addActivityId} onValueChange={setAddActivityId}>
+                      <SelectTrigger><SelectValue placeholder="Välj aktivitet" /></SelectTrigger>
+                      <SelectContent className="bg-popover z-50">
+                        {activities.map(a => (
+                          <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </>
+              )}
+              <div>
+                <Label className="mb-2 block">Timmar</Label>
+                <Input
+                  type="number"
+                  step="0.25"
+                  min="0"
+                  value={addHours}
+                  onChange={ev => setAddHours(ev.currentTarget.value)}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setAddOpen(false)} disabled={adding}>Avbryt</Button>
+              <Button onClick={addEntry} disabled={adding} className="gap-2">
+                {adding && <Loader2 className="h-4 w-4 animate-spin" />}
+                Lägg till
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </ProtectedPage>
   );
