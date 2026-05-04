@@ -445,6 +445,80 @@ export default function AdminAdjustPage() {
               </CardContent>
           </Card>
         )}
+
+        <Dialog open={addOpen} onOpenChange={setAddOpen}>
+          <DialogContent className="bg-background">
+            <DialogHeader>
+              <DialogTitle>Lägg till rad</DialogTitle>
+              <DialogDescription>Skapa en ny tidpost för vald användare.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="add-absence" className="cursor-pointer">Frånvaro</Label>
+                <Switch id="add-absence" checked={addIsAbsence} onCheckedChange={setAddIsAbsence} />
+              </div>
+              <div>
+                <Label className="mb-2 block">Datum</Label>
+                <Input type="date" value={addDate} onChange={ev => setAddDate(ev.currentTarget.value)} />
+              </div>
+              {addIsAbsence ? (
+                <div>
+                  <Label className="mb-2 block">Frånvaroorsak</Label>
+                  <Select value={addAbsenceId} onValueChange={setAddAbsenceId}>
+                    <SelectTrigger><SelectValue placeholder="Välj frånvaroorsak" /></SelectTrigger>
+                    <SelectContent className="bg-popover z-50">
+                      {absenceReasons.map(a => (
+                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <Label className="mb-2 block">Projekt</Label>
+                    <Select value={addProjectId} onValueChange={setAddProjectId}>
+                      <SelectTrigger><SelectValue placeholder="Välj projekt" /></SelectTrigger>
+                      <SelectContent className="bg-popover z-50">
+                        {projects.map(p => (
+                          <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label className="mb-2 block">Aktivitet</Label>
+                    <Select value={addActivityId} onValueChange={setAddActivityId}>
+                      <SelectTrigger><SelectValue placeholder="Välj aktivitet" /></SelectTrigger>
+                      <SelectContent className="bg-popover z-50">
+                        {activities.map(a => (
+                          <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </>
+              )}
+              <div>
+                <Label className="mb-2 block">Timmar</Label>
+                <Input
+                  type="number"
+                  step="0.25"
+                  min="0"
+                  value={addHours}
+                  onChange={ev => setAddHours(ev.currentTarget.value)}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setAddOpen(false)} disabled={adding}>Avbryt</Button>
+              <Button onClick={addEntry} disabled={adding} className="gap-2">
+                {adding && <Loader2 className="h-4 w-4 animate-spin" />}
+                Lägg till
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </ProtectedPage>
   );
