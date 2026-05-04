@@ -159,6 +159,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 >
                   <FileCheck className="h-4 w-4" />
                   Godkännanden
+                  {pendingCount > 0 && (
+                    <Badge
+                      variant="default"
+                      className="ml-1 h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground"
+                      aria-label={`${pendingCount} väntande godkännanden`}
+                    >
+                      {pendingCount}
+                    </Badge>
+                  )}
                 </Button>
               </Link>
             )}
@@ -172,6 +181,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   >
                     <Shield className="h-4 w-4" />
                     Administration
+                    {pendingCount > 0 && (
+                      <Badge
+                        variant="default"
+                        className="ml-1 h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground"
+                        aria-label={`${pendingCount} väntande godkännanden`}
+                      >
+                        {pendingCount}
+                      </Badge>
+                    )}
                     <ChevronDown className="h-3 w-3" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -180,7 +198,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     <DropdownMenuItem key={item.href} asChild>
                       <Link to={item.href} className="flex items-center gap-2 cursor-pointer">
                         <item.icon className="h-4 w-4" />
-                        {item.label}
+                        <span className="flex-1">{item.label}</span>
+                        {item.href === '/admin/approvals' && pendingCount > 0 && (
+                          <Badge
+                            variant="default"
+                            className="h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground"
+                          >
+                            {pendingCount}
+                          </Badge>
+                        )}
                       </Link>
                     </DropdownMenuItem>
                   ))}
