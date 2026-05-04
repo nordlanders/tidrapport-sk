@@ -303,7 +303,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             {!isAdmin && isApprover && (
               <Link to="/admin/approvals" onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="ghost" className="w-full justify-start gap-3">
-                  <FileCheck className="h-5 w-5" /> Godkännanden
+                  <FileCheck className="h-5 w-5" />
+                  <span className="flex-1 text-left">Godkännanden</span>
+                  {pendingCount > 0 && (
+                    <Badge className="h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground">
+                      {pendingCount}
+                    </Badge>
+                  )}
                 </Button>
               </Link>
             )}
