@@ -61,11 +61,23 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     }
     let cancelled = false;
     const fetchCount = async () => {
-      const { count } = await supabase
+      const { data } = await supabase
         .from('time_entries')
-        .select('id', { count: 'exact', head: true })
+        .select('user_id, entry_date')
         .eq('status', 'submitted');
-      if (!cancelled) setPendingCount(count ?? 0);
+      if (cancelled) return;
+      const weeks = new Set<string>();
+      (data ?? []).forEach((row) => {
+        const d = new Date(row.entry_date as string);
+        // ISO week calculation
+        const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+        const dayNr = (target.getUTCDay() + 6) % 7;
+        target.setUTCDate(target.getUTCDate() - dayNr + 3);
+        const firstThursday = new Date(Date.UTC(target.getUTCFullYear(), 0, 4));
+        const week = 1 + Math.round(((target.getTime() - firstThursday.getTime()) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
+        weeks.add(`${row.user_id}-${target.getUTCFullYear()}-${week}`);
+      });
+      setPendingCount(weeks.size);
     };
     fetchCount();
     const channel = supabase
