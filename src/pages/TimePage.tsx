@@ -104,6 +104,11 @@ function rowOrderStorageKey(userId: string, weekStart: Date) {
   return `time-row-order::${userId}::${format(weekStart, 'yyyy-MM-dd')}`;
 }
 
+// Standardordning per användare som används för veckor utan egen sparad ordning.
+function rowOrderDefaultStorageKey(userId: string) {
+  return `time-row-order::${userId}::default`;
+}
+
 export default function TimePage() {
   const { user } = useAuth();
   const { toast } = useToast();
