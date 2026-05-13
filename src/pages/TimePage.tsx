@@ -104,6 +104,11 @@ function rowOrderStorageKey(userId: string, weekStart: Date) {
   return `time-row-order::${userId}::${format(weekStart, 'yyyy-MM-dd')}`;
 }
 
+// Standardordning per användare som används för veckor utan egen sparad ordning.
+function rowOrderDefaultStorageKey(userId: string) {
+  return `time-row-order::${userId}::default`;
+}
+
 export default function TimePage() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -173,9 +178,13 @@ export default function TimePage() {
     setLoading(true);
     setExtraRows([]);
     setPendingRemovals(new Set());
-    // Återställ sparad ordning för aktuell vecka (om den finns)
+    // Återställ sparad ordning för aktuell vecka. Om ingen finns används
+    // användarens standardordning (senast sparade ordning från någon vecka),
+    // så att en ny sortering slår igenom på kommande veckor automatiskt.
     try {
-      const raw = localStorage.getItem(rowOrderStorageKey(user!.id, weekStart));
+      const raw =
+        localStorage.getItem(rowOrderStorageKey(user!.id, weekStart)) ??
+        localStorage.getItem(rowOrderDefaultStorageKey(user!.id));
       setRowOrder(raw ? JSON.parse(raw) : []);
     } catch {
       setRowOrder([]);
@@ -470,10 +479,13 @@ export default function TimePage() {
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
     setRowOrder(next);
-    // Spara per användare och vecka
+    // Spara per användare och vecka, samt som standardordning så att den
+    // slår igenom på kommande veckor som inte har en egen ordning.
     if (user) {
       try {
-        localStorage.setItem(rowOrderStorageKey(user.id, weekStart), JSON.stringify(next));
+        const json = JSON.stringify(next);
+        localStorage.setItem(rowOrderStorageKey(user.id, weekStart), json);
+        localStorage.setItem(rowOrderDefaultStorageKey(user.id), json);
       } catch {
         /* ignore quota errors */
       }
