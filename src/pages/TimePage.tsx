@@ -376,7 +376,14 @@ export default function TimePage() {
       const ai = lookup(a);
       const bi = lookup(b);
       if (ai !== bi) return ai - bi;
-      return 0;
+      // Default sort: by project name (or absence reason name) alphabetically
+      const nameFor = (r: Row) => {
+        if (r.is_absence) {
+          return absenceReasons.find(x => x.id === r.absence_reason_id)?.name ?? '';
+        }
+        return projects.find(x => x.id === r.project_id)?.name ?? '';
+      };
+      return nameFor(a).localeCompare(nameFor(b), 'sv');
     });
   }, [entries, extraRows, projects, activities, absenceReasons, rowOrder]);
 
