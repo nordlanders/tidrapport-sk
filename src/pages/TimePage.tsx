@@ -178,9 +178,13 @@ export default function TimePage() {
     setLoading(true);
     setExtraRows([]);
     setPendingRemovals(new Set());
-    // Återställ sparad ordning för aktuell vecka (om den finns)
+    // Återställ sparad ordning för aktuell vecka. Om ingen finns används
+    // användarens standardordning (senast sparade ordning från någon vecka),
+    // så att en ny sortering slår igenom på kommande veckor automatiskt.
     try {
-      const raw = localStorage.getItem(rowOrderStorageKey(user!.id, weekStart));
+      const raw =
+        localStorage.getItem(rowOrderStorageKey(user!.id, weekStart)) ??
+        localStorage.getItem(rowOrderDefaultStorageKey(user!.id));
       setRowOrder(raw ? JSON.parse(raw) : []);
     } catch {
       setRowOrder([]);
