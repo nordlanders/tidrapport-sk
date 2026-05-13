@@ -479,10 +479,13 @@ export default function TimePage() {
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
     setRowOrder(next);
-    // Spara per användare och vecka
+    // Spara per användare och vecka, samt som standardordning så att den
+    // slår igenom på kommande veckor som inte har en egen ordning.
     if (user) {
       try {
-        localStorage.setItem(rowOrderStorageKey(user.id, weekStart), JSON.stringify(next));
+        const json = JSON.stringify(next);
+        localStorage.setItem(rowOrderStorageKey(user.id, weekStart), json);
+        localStorage.setItem(rowOrderDefaultStorageKey(user.id), json);
       } catch {
         /* ignore quota errors */
       }
