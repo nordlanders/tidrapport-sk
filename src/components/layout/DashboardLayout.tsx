@@ -110,7 +110,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               <div className="p-2 rounded-lg bg-primary">
                 <Clock className="h-5 w-5 text-primary-foreground" />
               </div>
-              <span className="font-semibold text-lg hidden sm:block">Tidrapport</span>
+              <span className="font-semibold text-lg hidden sm:block">Tidrapportering</span>
             </Link>
           </div>
 
