@@ -28,8 +28,35 @@ export default function UsersPage() {
   const { toast } = useToast();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pwTarget, setPwTarget] = useState<UserRow | null>(null);
+  const [pwValue, setPwValue] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
 
   useEffect(() => { load(); }, []);
+
+  async function handleSetPassword() {
+    if (!pwTarget) return;
+    if (pwValue.length < 12) {
+      toast({ title: 'För kort lösenord', description: 'Minst 12 tecken.', variant: 'destructive' });
+      return;
+    }
+    setPwSaving(true);
+    const { data, error } = await supabase.functions.invoke('admin-set-password', {
+      body: { user_id: pwTarget.id, new_password: pwValue },
+    });
+    setPwSaving(false);
+    if (error || (data && (data as { error?: string }).error)) {
+      const msg = (data as { error?: string } | null)?.error ?? error?.message ?? 'Okänt fel';
+      toast({ title: 'Kunde inte sätta lösenord', description: msg, variant: 'destructive' });
+      return;
+    }
+    toast({
+      title: 'Lösenord uppdaterat',
+      description: `${pwTarget.full_name || pwTarget.email} måste byta lösenord vid nästa inloggning.`,
+    });
+    setPwTarget(null);
+    setPwValue('');
+  }
 
   async function load() {
     setLoading(true);
