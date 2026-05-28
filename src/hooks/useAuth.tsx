@@ -37,6 +37,8 @@ interface AuthContextType {
   isAdmin: boolean;
   isApprover: boolean;
   fullName: string | null;
+  mustChangePassword: boolean;
+  refreshUserMeta: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
