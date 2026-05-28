@@ -53,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isApprover, setIsApprover] = useState(false);
   const [fullName, setFullName] = useState<string | null>(null);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, sess) => {
@@ -64,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsAdmin(false);
         setIsApprover(false);
         setFullName(null);
+        setMustChangePassword(false);
         return;
       }
       setSession(sess);
@@ -74,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsAdmin(false);
         setIsApprover(false);
         setFullName(null);
+        setMustChangePassword(false);
       }
     });
 
@@ -108,12 +111,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function loadUserMeta(userId: string) {
     const [{ data: roles }, { data: profile }] = await Promise.all([
       supabase.from('user_roles').select('role').eq('user_id', userId),
-      supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle(),
+      supabase
+        .from('profiles')
+        .select('full_name, must_change_password')
+        .eq('id', userId)
+        .maybeSingle(),
     ]);
     setIsAdmin(!!roles?.some((r) => r.role === 'admin'));
     setIsApprover(!!roles?.some((r) => r.role === 'approver'));
     setFullName(profile?.full_name ?? null);
+    setMustChangePassword(!!profile?.must_change_password);
   }
+
+  const refreshUserMeta = async () => {
+    if (user) await loadUserMeta(user.id);
+  };
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -135,7 +147,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => { await supabase.auth.signOut(); };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, isApprover, fullName, signIn, signUp, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        loading,
+        isAdmin,
+        isApprover,
+        fullName,
+        mustChangePassword,
+        refreshUserMeta,
+        signIn,
+        signUp,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
