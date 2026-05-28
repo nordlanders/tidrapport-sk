@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Clock, Settings, Users, LogOut, Menu, X, BarChart3,
-  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History
+  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -230,21 +230,36 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-4">
-            <div className="hidden sm:flex flex-col items-end">
-              <span className="text-sm font-medium">{user?.email}</span>
-              {isAdmin ? (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-accent text-accent-foreground">
-                  Admin
-                </span>
-              ) : isApprover ? (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-accent text-accent-foreground">
-                  Godkännare
-                </span>
-              ) : null}
-            </div>
-            <Button variant="ghost" size="icon" onClick={signOut} title="Logga ut">
-              <LogOut className="h-4 w-4" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="gap-2 px-2 sm:px-3">
+                  <UserIcon className="h-4 w-4" />
+                  <div className="hidden sm:flex flex-col items-start leading-tight">
+                    <span className="text-sm font-medium">{user?.email}</span>
+                    {isAdmin ? (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">
+                        Admin
+                      </span>
+                    ) : isApprover ? (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">
+                        Godkännare
+                      </span>
+                    ) : null}
+                  </div>
+                  <ChevronDown className="h-3 w-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="bg-popover z-50">
+                <DropdownMenuItem asChild>
+                  <Link to="/change-password" className="flex items-center gap-2 cursor-pointer">
+                    <KeyRound className="h-4 w-4" /> Byt lösenord
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={signOut} className="cursor-pointer">
+                  <LogOut className="h-4 w-4 mr-2" /> Logga ut
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>

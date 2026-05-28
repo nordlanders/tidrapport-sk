@@ -5,7 +5,17 @@ import ProtectedPage from '@/components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface UserRow {
@@ -18,8 +28,35 @@ export default function UsersPage() {
   const { toast } = useToast();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pwTarget, setPwTarget] = useState<UserRow | null>(null);
+  const [pwValue, setPwValue] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
 
   useEffect(() => { load(); }, []);
+
+  async function handleSetPassword() {
+    if (!pwTarget) return;
+    if (pwValue.length < 12) {
+      toast({ title: 'För kort lösenord', description: 'Minst 12 tecken.', variant: 'destructive' });
+      return;
+    }
+    setPwSaving(true);
+    const { data, error } = await supabase.functions.invoke('admin-set-password', {
+      body: { user_id: pwTarget.id, new_password: pwValue },
+    });
+    setPwSaving(false);
+    if (error || (data && (data as { error?: string }).error)) {
+      const msg = (data as { error?: string } | null)?.error ?? error?.message ?? 'Okänt fel';
+      toast({ title: 'Kunde inte sätta lösenord', description: msg, variant: 'destructive' });
+      return;
+    }
+    toast({
+      title: 'Lösenord uppdaterat',
+      description: `${pwTarget.full_name || pwTarget.email} måste byta lösenord vid nästa inloggning.`,
+    });
+    setPwTarget(null);
+    setPwValue('');
+  }
 
   async function load() {
     setLoading(true);
@@ -110,6 +147,9 @@ export default function UsersPage() {
                         <p className="text-xs text-muted-foreground mt-1">{u.email}</p>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
+                        <Button variant="outline" size="sm" onClick={() => { setPwTarget(u); setPwValue(''); }} className="gap-2">
+                          <KeyRound className="h-4 w-4" /> Sätt lösenord
+                        </Button>
                         <Button variant="outline" size="sm" onClick={() => toggleApprover(u)} className="gap-2">
                           {isApprover ? (
                             <><FileX className="h-4 w-4" /> Ta bort godkännare</>
@@ -132,6 +172,40 @@ export default function UsersPage() {
             )}
           </CardContent>
         </Card>
+
+        <Dialog open={!!pwTarget} onOpenChange={(open) => { if (!open) { setPwTarget(null); setPwValue(''); } }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Sätt nytt lösenord</DialogTitle>
+              <DialogDescription>
+                {pwTarget?.full_name || pwTarget?.email} kommer tvingas byta lösenord vid nästa inloggning.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2">
+              <Label htmlFor="admin-new-password">Nytt lösenord</Label>
+              <Input
+                id="admin-new-password"
+                type="text"
+                value={pwValue}
+                onChange={(e) => setPwValue(e.target.value)}
+                placeholder="Minst 12 tecken"
+                autoComplete="off"
+              />
+              <p className="text-xs text-muted-foreground">
+                Skicka det nya lösenordet säkert till användaren. De byter sedan själv vid första inloggningen.
+              </p>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setPwTarget(null); setPwValue(''); }} disabled={pwSaving}>
+                Avbryt
+              </Button>
+              <Button onClick={handleSetPassword} disabled={pwSaving}>
+                {pwSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Spara lösenord
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </ProtectedPage>
   );

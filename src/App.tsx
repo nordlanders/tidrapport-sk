@@ -22,6 +22,7 @@ import AdminHelpPage from "./pages/AdminHelpPage";
 import AdminAdjustPage from "./pages/AdminAdjustPage";
 import AdminHistoryPage from "./pages/AdminHistoryPage";
 import NotFound from "./pages/NotFound";
+import ChangePasswordPage from "./pages/ChangePasswordPage";
 
 const queryClient = new QueryClient();
 
@@ -41,6 +42,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<TimePage />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/change-password" element={<ChangePasswordPage />} />
             <Route path="/time" element={<TimePage />} />
             
             <Route path="/reports" element={<ReportsPage />} />

@@ -1,5 +1,5 @@
 import { useEffect, ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -11,12 +11,19 @@ interface Props {
 }
 
 export default function ProtectedPage({ children, requireAdmin, requireApproverOrAdmin }: Props) {
-  const { user, loading, isAdmin, isApprover } = useAuth();
+  const { user, loading, isAdmin, isApprover, mustChangePassword } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     if (!loading && !user) navigate('/auth');
   }, [user, loading, navigate]);
+
+  useEffect(() => {
+    if (!loading && user && mustChangePassword && location.pathname !== '/change-password') {
+      navigate('/change-password', { replace: true });
+    }
+  }, [loading, user, mustChangePassword, location.pathname, navigate]);
 
   if (loading) {
     return (
@@ -26,6 +33,7 @@ export default function ProtectedPage({ children, requireAdmin, requireApproverO
     );
   }
   if (!user) return null;
+  if (mustChangePassword) return null;
   const denied =
     (requireAdmin && !isAdmin) ||
     (requireApproverOrAdmin && !isAdmin && !isApprover);
