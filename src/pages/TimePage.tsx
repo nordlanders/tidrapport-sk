@@ -917,7 +917,7 @@ export default function TimePage() {
       if (existing) {
         if (existing.status === 'approved') continue;
         if (num === 0) {
-          if (existing.status === 'draft') deletes.push(existing.id);
+          deletes.push(existing.id);
         } else if (Number(existing.hours) !== num) {
           updates.push({ id: existing.id, hours: num });
         }
