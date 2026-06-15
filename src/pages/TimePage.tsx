@@ -385,16 +385,29 @@ export default function TimePage() {
       const ai = lookup(a);
       const bi = lookup(b);
       if (ai !== bi) return ai - bi;
-      // Default sort: by project name (or absence reason name) alphabetically
-      const nameFor = (r: Row) => {
+      // Default sort: by project name (or absence reason name), then activity name, then time type
+      const projectNameFor = (r: Row) => {
         if (r.is_absence) {
           return absenceReasons.find(x => x.id === r.absence_reason_id)?.name ?? '';
         }
         return projects.find(x => x.id === r.project_id)?.name ?? '';
       };
-      return nameFor(a).localeCompare(nameFor(b), 'sv');
+      const activityNameFor = (r: Row) => {
+        if (r.is_absence) return '';
+        return activities.find(x => x.id === r.activity_id)?.name ?? '';
+      };
+      const timeTypeOrderFor = (r: Row) => {
+        return timeTypes.find(x => x.code === r.time_type)?.sort_order ?? Number.MAX_SAFE_INTEGER;
+      };
+      const projectCmp = projectNameFor(a).localeCompare(projectNameFor(b), 'sv');
+      if (projectCmp !== 0) return projectCmp;
+      const activityCmp = activityNameFor(a).localeCompare(activityNameFor(b), 'sv');
+      if (activityCmp !== 0) return activityCmp;
+      const ttOrder = timeTypeOrderFor(a) - timeTypeOrderFor(b);
+      if (ttOrder !== 0) return ttOrder;
+      return TIME_TYPE_LABELS[a.time_type].localeCompare(TIME_TYPE_LABELS[b.time_type], 'sv');
     });
-  }, [entries, extraRows, projects, activities, absenceReasons, rowOrder]);
+  }, [entries, extraRows, projects, activities, absenceReasons, timeTypes, rowOrder]);
 
   const totals = useMemo(() => {
     const perDay: Record<string, number> = {};
