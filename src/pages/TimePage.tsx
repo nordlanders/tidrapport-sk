@@ -1662,6 +1662,7 @@ export default function TimePage() {
                         })}
                         <td className="p-2 text-right mono">{expectedWeekHours.toFixed(2)}</td>
                         <td></td>
+                        <td></td>
                       </tr>
                     </tfoot>
                   )}
