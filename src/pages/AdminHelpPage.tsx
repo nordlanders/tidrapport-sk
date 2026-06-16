@@ -2,7 +2,8 @@ import ProtectedPage from '@/components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import {
-  Shield, FileCheck, FolderKanban, Building2, ListChecks, CalendarOff, Timer, CalendarX, Users, BarChart3
+  Shield, FileCheck, FolderKanban, Building2, ListChecks, CalendarOff,
+  Timer, CalendarX, Users, BarChart3, Wrench, History, FileSpreadsheet,
 } from 'lucide-react';
 
 export default function AdminHelpPage() {
@@ -31,11 +32,31 @@ export default function AdminHelpPage() {
                   <span className="flex items-center gap-2"><FileCheck className="h-4 w-4" /> Godkännanden</span>
                 </AccordionTrigger>
                 <AccordionContent className="text-sm text-muted-foreground space-y-2">
-                  <p>Här ser du veckor som anställda skickat in. Du kan:</p>
+                  <p>Här ser du veckor som anställda skickat in. Antalet väntande veckor visas också som en gul siffra på menyn <em>Administration</em>.</p>
                   <ul className="list-disc pl-5 space-y-1">
-                    <li><strong>Godkänna</strong> – låser perioden.</li>
-                    <li><strong>Återskicka</strong> – skicka tillbaka med en kommentar så användaren kan rätta till.</li>
+                    <li><strong>Godkänn</strong> – låser perioden för användaren.</li>
+                    <li><strong>Återsänd</strong> – skickar tillbaka veckan med en kommentar så användaren kan rätta till. Kommentaren visas både i listan över återsända veckor och på själva veckan.</li>
                   </ul>
+                  <p>Godkännare (utan adminrättigheter) ser samma sida i huvudmenyn.</p>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="adjust">
+                <AccordionTrigger>
+                  <span className="flex items-center gap-2"><Wrench className="h-4 w-4" /> Justera tidrapport</span>
+                </AccordionTrigger>
+                <AccordionContent className="text-sm text-muted-foreground space-y-2">
+                  <p>Som admin kan du gå in och justera en användares vecka direkt – även om den är godkänd. Välj användare och vecka, ändra timmar eller rader och spara.</p>
+                  <p>Alla justeringar loggas under <em>Historik</em> så det går att spåra vad som ändrats och av vem.</p>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="history">
+                <AccordionTrigger>
+                  <span className="flex items-center gap-2"><History className="h-4 w-4" /> Historik</span>
+                </AccordionTrigger>
+                <AccordionContent className="text-sm text-muted-foreground">
+                  Granskningslogg över ändringar på tidposter: vem som skapade, ändrade eller tog bort en rad och när. Filtrera på datumintervall och användare.
                 </AccordionContent>
               </AccordionItem>
 
@@ -45,7 +66,7 @@ export default function AdminHelpPage() {
                 </AccordionTrigger>
                 <AccordionContent className="text-sm text-muted-foreground space-y-2">
                   <p>Skapa, redigera eller ta bort projekt. Varje projekt kopplas till en kund och kan ha medlemmar.</p>
-                  <p>Inaktivera ett projekt istället för att ta bort om det redan finns inrapporterad tid på det.</p>
+                  <p>Inaktivera ett projekt istället för att ta bort det om det redan finns inrapporterad tid på det.</p>
                 </AccordionContent>
               </AccordionItem>
 
@@ -102,8 +123,9 @@ export default function AdminHelpPage() {
                 <AccordionContent className="text-sm text-muted-foreground space-y-2">
                   <p>Lista över alla användare och deras roller. Här kan du:</p>
                   <ul className="list-disc pl-5 space-y-1">
-                    <li>Tilldela eller ta bort <strong>admin</strong>-rollen.</li>
-                    <li>Se vem som är aktiv.</li>
+                    <li>Tilldela eller ta bort rollerna <strong>admin</strong> och <strong>godkännare</strong>.</li>
+                    <li>Återställa en användares lösenord (användaren tvingas välja nytt vid nästa inloggning).</li>
+                    <li>Se status på konton.</li>
                   </ul>
                   <p>Den första registrerade användaren blir automatiskt admin.</p>
                 </AccordionContent>
@@ -111,11 +133,12 @@ export default function AdminHelpPage() {
 
               <AccordionItem value="reports">
                 <AccordionTrigger>
-                  <span className="flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Rapporter & Export</span>
+                  <span className="flex items-center gap-2"><BarChart3 className="h-4 w-4" /> Rapporter & export</span>
                 </AccordionTrigger>
                 <AccordionContent className="text-sm text-muted-foreground space-y-2">
-                  <p>Under <em>Rapporter</em> hittar du översikter per projekt, kund och användare samt exportfunktion.</p>
-                  <p>Filtrera på datumintervall, användare, projekt eller kund. Exportera till CSV eller PDF.</p>
+                  <p>Under <em>Rapporter</em> finns vyer för <strong>Översikt</strong>, <strong>Per kund</strong>, <strong>Per projekt</strong>, <strong>Per användare</strong> och <strong>Export</strong>.</p>
+                  <p>Filtrera på datumintervall, användare, projekt eller kund.</p>
+                  <p className="flex items-center gap-2"><FileSpreadsheet className="h-4 w-4" /> Exportera vecko- och dagrapporter samt aktivitet per användare till Excel, eller skapa en sammanfattning som PDF.</p>
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
@@ -127,9 +150,11 @@ export default function AdminHelpPage() {
             <CardTitle>Bra att veta</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground space-y-2">
-            <p>• Endast administratörer ser administrationsmenyn och rapporterna.</p>
-            <p>• Återställning av lösenord hanteras av administratör om en användare inte kommer åt sitt konto.</p>
-            <p>• Återskickade veckor får en kommentar så användaren förstår vad som behöver justeras.</p>
+            <p>• Endast administratörer ser administrationsmenyn och de fullständiga rapporterna.</p>
+            <p>• Godkännare har bara åtkomst till sidan <em>Godkännanden</em>, inte resten av administrationen.</p>
+            <p>• Återställning av lösenord görs via <em>Användare</em> – användaren tvingas välja ett nytt vid nästa inloggning.</p>
+            <p>• Återsända veckor får en kommentar så användaren förstår vad som behöver justeras.</p>
+            <p>• Justeringar som admin gör på en användares vecka loggas i <em>Historik</em>.</p>
           </CardContent>
         </Card>
       </div>
