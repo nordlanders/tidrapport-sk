@@ -1644,6 +1644,7 @@ export default function TimePage() {
                           {days.reduce((s, d) => s + expectedHoursForDay(d), 0).toFixed(2)}
                         </td>
                         <td></td>
+                        <td></td>
                       </tr>
                       <tr className="bg-muted/20 text-muted-foreground text-xs">
                         <td className="p-2" colSpan={4}>Ordinarie arbetstid nedsatt med registrerad frånvaro</td>
