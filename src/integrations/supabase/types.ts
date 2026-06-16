@@ -394,6 +394,36 @@ export type Database = {
         }
         Relationships: []
       }
+      time_row_notes: {
+        Row: {
+          created_at: string
+          id: string
+          note: string
+          row_key: string
+          updated_at: string
+          user_id: string
+          week_start: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string
+          row_key: string
+          updated_at?: string
+          user_id: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string
+          row_key?: string
+          updated_at?: string
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
       time_types: {
         Row: {
           active: boolean
