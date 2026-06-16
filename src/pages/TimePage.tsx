@@ -1765,3 +1765,45 @@ function CellInput({
     />
   );
 }
+
+function RowNoteEditor({ initial, onSave }: { initial: string; onSave: (v: string) => Promise<void> | void }) {
+  const [local, setLocal] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setLocal(initial); }, [initial]);
+
+  async function handleSave() {
+    setSaving(true);
+    try {
+      await onSave(local);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <Label className="text-xs text-muted-foreground">Kommentar för raden (denna vecka)</Label>
+      <Textarea
+        rows={4}
+        value={local}
+        onChange={(e) => setLocal(e.target.value)}
+        placeholder="Skriv en kommentar..."
+      />
+      <div className="flex justify-end gap-2">
+        {initial && (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={saving}
+            onClick={() => { setLocal(''); onSave(''); }}
+          >
+            Ta bort
+          </Button>
+        )}
+        <Button size="sm" onClick={handleSave} disabled={saving || local === initial}>
+          {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Spara'}
+        </Button>
+      </div>
+    </div>
+  );
+}
