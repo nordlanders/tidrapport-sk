@@ -34,8 +34,8 @@ export default function CustomersPage() {
 
   async function load() {
     setLoading(true);
-    const { data } = await supabase.from('customers').select('*').order('name');
-    setItems(data ?? []);
+    const { data } = await supabase.rpc('admin_get_customers');
+    setItems((data ?? []) as Customer[]);
     setLoading(false);
   }
 

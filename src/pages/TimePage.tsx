@@ -255,10 +255,7 @@ export default function TimePage() {
       const authorIds = Array.from(new Set((cmts ?? []).map((c: any) => c.author_id)));
       let authorMap: Record<string, string | null> = {};
       if (authorIds.length > 0) {
-        const { data: profs } = await supabase
-          .from('profiles')
-          .select('id, full_name, email')
-          .in('id', authorIds);
+        const { data: profs } = await supabase.rpc('get_users_display', { _ids: authorIds });
         authorMap = Object.fromEntries(
           (profs ?? []).map((p: any) => [p.id, p.full_name ?? p.email ?? null])
         );
