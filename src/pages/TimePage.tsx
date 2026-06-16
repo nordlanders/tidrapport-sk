@@ -1624,6 +1624,7 @@ export default function TimePage() {
                         })}
                         <td className="p-2 text-right mono">{totals.week.toFixed(2)}</td>
                         <td></td>
+                        <td></td>
                       </tr>
                       <tr className="bg-muted/20 text-muted-foreground text-xs">
                         <td className="p-2" colSpan={4}>Ordinarie arbetstid obeaktad ev frånvaro</td>
