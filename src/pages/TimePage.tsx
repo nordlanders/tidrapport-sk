@@ -136,6 +136,8 @@ export default function TimePage() {
   const [rowOrder, setRowOrder] = useState<string[]>([]);
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
+  // Per-row, per-week notes. Keyed by stableKeyForRow (content-based for fully selected rows).
+  const [rowNotes, setRowNotes] = useState<Record<string, string>>({});
   const { isBridgeDay, getBridgeDayName } = useBridgeDays();
 
   // Varna användaren om de försöker navigera bort med osparade ändringar
