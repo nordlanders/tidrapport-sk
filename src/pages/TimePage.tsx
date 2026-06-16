@@ -1545,6 +1545,41 @@ export default function TimePage() {
                           })}
                           <td className="p-2 text-right mono font-semibold">{rowTotal.toFixed(2)}</td>
                           <td className="p-1 text-center">
+                            {(() => {
+                              const sk = stableKeyForRow(row);
+                              const fullySelected = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
+                              const note = fullySelected ? (rowNotes[sk] ?? '') : '';
+                              const hasNote = note.trim().length > 0;
+                              return (
+                                <Popover>
+                                  <PopoverTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-7 w-7"
+                                      disabled={!fullySelected || markedForRemoval}
+                                      title={hasNote ? note : 'Lägg till kommentar'}
+                                      aria-label="Kommentar för raden"
+                                    >
+                                      <MessageCircle
+                                        className={cn(
+                                          'h-4 w-4',
+                                          hasNote ? 'text-primary fill-primary/20' : 'text-muted-foreground',
+                                        )}
+                                      />
+                                    </Button>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-80" align="end">
+                                    <RowNoteEditor
+                                      initial={note}
+                                      onSave={(v) => saveRowNote(row, v)}
+                                    />
+                                  </PopoverContent>
+                                </Popover>
+                              );
+                            })()}
+                          </td>
+                          <td className="p-1 text-center">
                             {markedForRemoval ? (
                               <Button
                                 variant="ghost"
