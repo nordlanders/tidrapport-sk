@@ -1310,6 +1310,7 @@ export default function TimePage() {
                         );
                       })}
                       <th className="text-right font-medium text-muted-foreground p-2 min-w-[72px]">Summa</th>
+                      <th className="text-center font-medium text-muted-foreground p-2 min-w-[80px]">Kommentar</th>
                       <th className="w-10"></th>
                     </tr>
                   </thead>
