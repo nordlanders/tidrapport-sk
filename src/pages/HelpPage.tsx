@@ -96,8 +96,15 @@ export default function HelpPage() {
                 <AccordionTrigger>
                   <span className="flex items-center gap-2"><GripVertical className="h-4 w-4" /> Ordna om rader</span>
                 </AccordionTrigger>
-                <AccordionContent className="text-sm text-muted-foreground">
-                  Använd handtaget längst till vänster på varje rad för att dra raden uppåt eller nedåt. Ordningen sparas per vecka och används även som standard nästa gång du öppnar veckan.
+                <AccordionContent className="text-sm text-muted-foreground space-y-2">
+                  <p>Använd handtaget längst till vänster på varje rad för att dra raden uppåt eller nedåt. Ordningen sparas per vecka och används även som standard på kommande veckor som du inte sorterat manuellt.</p>
+                  <p>Sorteringen bestäms i tre steg:</p>
+                  <ol className="list-decimal pl-5 space-y-1">
+                    <li><strong>Gruppering (alltid först):</strong> projektrader visas före frånvarorader, och ofullständiga rader (utan valt projekt eller frånvaroorsak) hamnar alltid sist.</li>
+                    <li><strong>Din egen ordning:</strong> inom varje grupp gäller den ordning du satt med drag och släpp. Ordningen är knuten till radens innehåll (projekt, aktivitet, tidstyp eller frånvaroorsak), så den ligger kvar även efter att veckan sparats och laddats om.</li>
+                    <li><strong>Automatisk ordning:</strong> rader du inte dragit sorteras alfabetiskt på projekt-/frånvaronamn, därefter aktivitet och slutligen tidstyp.</li>
+                  </ol>
+                  <p>Nya rader läggs sist i sin grupp tills du själv drar dem på plats.</p>
                 </AccordionContent>
               </AccordionItem>
 
