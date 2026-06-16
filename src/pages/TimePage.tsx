@@ -772,6 +772,55 @@ export default function TimePage() {
     updateRow(row, { time_type: timeType });
   }
 
+  // Sparar en kommentar för en rad i den aktuella veckan.
+  // Tom kommentar = ta bort. Kräver att raden är fullt vald (projekt/aktivitet eller frånvaroorsak).
+  async function saveRowNote(row: Row, note: string) {
+    const fullySelected = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
+    if (!fullySelected) {
+      toast({
+        title: 'Välj projekt/orsak först',
+        description: 'Slutför raden innan du sparar en kommentar.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const sk = stableKeyForRow(row);
+    const prev = rowNotes[sk] ?? '';
+    const next = note;
+    if (prev === next) return;
+    const ws = fmt(weekStart);
+    if (next.trim() === '') {
+      const { error } = await supabase
+        .from('time_row_notes')
+        .delete()
+        .eq('user_id', user!.id)
+        .eq('week_start', ws)
+        .eq('row_key', sk);
+      if (error) {
+        toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+        return;
+      }
+      setRowNotes(p => {
+        const c = { ...p };
+        delete c[sk];
+        return c;
+      });
+    } else {
+      const { error } = await supabase
+        .from('time_row_notes')
+        .upsert(
+          { user_id: user!.id, week_start: ws, row_key: sk, note: next },
+          { onConflict: 'user_id,week_start,row_key' },
+        );
+      if (error) {
+        toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+        return;
+      }
+      setRowNotes(p => ({ ...p, [sk]: next }));
+    }
+  }
+
+
   async function submitWeek() {
     // Flush any pending edit in the currently focused input (saves on blur)
     const active = document.activeElement as HTMLElement | null;
