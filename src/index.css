@@ -29,6 +29,9 @@
     --accent: 199 89% 48%;
     --accent-foreground: 0 0% 100%;
 
+    --note: 48 95% 65%;
+    --note-foreground: 222 47% 11%;
+
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
 
@@ -85,6 +88,8 @@
     --muted-foreground: 220 9% 65%;
     --accent: 199 89% 48%;
     --accent-foreground: 0 0% 100%;
+    --note: 48 90% 70%;
+    --note-foreground: 222 47% 8%;
     --destructive: 0 62% 45%;
     --destructive-foreground: 210 40% 98%;
     --border: 222 47% 18%;

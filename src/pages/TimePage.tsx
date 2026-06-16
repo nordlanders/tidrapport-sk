@@ -1564,7 +1564,7 @@ export default function TimePage() {
                                       <MessageCircle
                                         className={cn(
                                           'h-4 w-4',
-                                          hasNote ? 'text-warning fill-warning' : 'text-muted-foreground',
+                                          hasNote ? 'text-note fill-note' : 'text-muted-foreground',
                                         )}
                                       />
                                     </Button>
