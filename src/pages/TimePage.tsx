@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger
 } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Popover, PopoverContent, PopoverTrigger
 } from '@/components/ui/popover';
@@ -135,6 +136,8 @@ export default function TimePage() {
   const [rowOrder, setRowOrder] = useState<string[]>([]);
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
+  // Per-row, per-week notes. Keyed by stableKeyForRow (content-based for fully selected rows).
+  const [rowNotes, setRowNotes] = useState<Record<string, string>>({});
   const { isBridgeDay, getBridgeDayName } = useBridgeDays();
 
   // Varna användaren om de försöker navigera bort med osparade ändringar
@@ -226,6 +229,18 @@ export default function TimePage() {
     setAbsenceReasons((absData ?? []) as any);
     setTimeTypes((ttData ?? []) as any);
     setEntries((entryData ?? []) as any);
+
+    // Hämta radkommentarer för veckan
+    const { data: noteData } = await supabase
+      .from('time_row_notes')
+      .select('row_key, note')
+      .eq('user_id', user!.id)
+      .eq('week_start', ws);
+    const noteMap: Record<string, string> = {};
+    for (const n of (noteData ?? []) as Array<{ row_key: string; note: string }>) {
+      noteMap[n.row_key] = n.note;
+    }
+    setRowNotes(noteMap);
 
     // Hämta återsändningskommentarer för veckans återsända poster
     const returnedIds = (entryData ?? [])
@@ -757,6 +772,55 @@ export default function TimePage() {
     updateRow(row, { time_type: timeType });
   }
 
+  // Sparar en kommentar för en rad i den aktuella veckan.
+  // Tom kommentar = ta bort. Kräver att raden är fullt vald (projekt/aktivitet eller frånvaroorsak).
+  async function saveRowNote(row: Row, note: string) {
+    const fullySelected = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
+    if (!fullySelected) {
+      toast({
+        title: 'Välj projekt/orsak först',
+        description: 'Slutför raden innan du sparar en kommentar.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const sk = stableKeyForRow(row);
+    const prev = rowNotes[sk] ?? '';
+    const next = note;
+    if (prev === next) return;
+    const ws = fmt(weekStart);
+    if (next.trim() === '') {
+      const { error } = await supabase
+        .from('time_row_notes')
+        .delete()
+        .eq('user_id', user!.id)
+        .eq('week_start', ws)
+        .eq('row_key', sk);
+      if (error) {
+        toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+        return;
+      }
+      setRowNotes(p => {
+        const c = { ...p };
+        delete c[sk];
+        return c;
+      });
+    } else {
+      const { error } = await supabase
+        .from('time_row_notes')
+        .upsert(
+          { user_id: user!.id, week_start: ws, row_key: sk, note: next },
+          { onConflict: 'user_id,week_start,row_key' },
+        );
+      if (error) {
+        toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+        return;
+      }
+      setRowNotes(p => ({ ...p, [sk]: next }));
+    }
+  }
+
+
   async function submitWeek() {
     // Flush any pending edit in the currently focused input (saves on blur)
     const active = document.activeElement as HTMLElement | null;
@@ -1246,13 +1310,14 @@ export default function TimePage() {
                         );
                       })}
                       <th className="text-right font-medium text-muted-foreground p-2 min-w-[72px]">Summa</th>
+                      <th className="text-center font-medium text-muted-foreground p-2 min-w-[80px]">Kommentar</th>
                       <th className="w-10"></th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.length === 0 ? (
                       <tr>
-                        <td colSpan={13} className="text-center text-muted-foreground py-10">
+                        <td colSpan={14} className="text-center text-muted-foreground py-10">
                           Inga rader än. Klicka <strong>Lägg till rad</strong> för att börja.
                         </td>
                       </tr>
@@ -1480,6 +1545,41 @@ export default function TimePage() {
                           })}
                           <td className="p-2 text-right mono font-semibold">{rowTotal.toFixed(2)}</td>
                           <td className="p-1 text-center">
+                            {(() => {
+                              const sk = stableKeyForRow(row);
+                              const fullySelected = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
+                              const note = fullySelected ? (rowNotes[sk] ?? '') : '';
+                              const hasNote = note.trim().length > 0;
+                              return (
+                                <Popover>
+                                  <PopoverTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-7 w-7"
+                                      disabled={!fullySelected || markedForRemoval}
+                                      title={hasNote ? note : 'Lägg till kommentar'}
+                                      aria-label="Kommentar för raden"
+                                    >
+                                      <MessageCircle
+                                        className={cn(
+                                          'h-4 w-4',
+                                          hasNote ? 'text-primary fill-primary/20' : 'text-muted-foreground',
+                                        )}
+                                      />
+                                    </Button>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-80" align="end">
+                                    <RowNoteEditor
+                                      initial={note}
+                                      onSave={(v) => saveRowNote(row, v)}
+                                    />
+                                  </PopoverContent>
+                                </Popover>
+                              );
+                            })()}
+                          </td>
+                          <td className="p-1 text-center">
                             {markedForRemoval ? (
                               <Button
                                 variant="ghost"
@@ -1524,6 +1624,7 @@ export default function TimePage() {
                         })}
                         <td className="p-2 text-right mono">{totals.week.toFixed(2)}</td>
                         <td></td>
+                        <td></td>
                       </tr>
                       <tr className="bg-muted/20 text-muted-foreground text-xs">
                         <td className="p-2" colSpan={4}>Ordinarie arbetstid obeaktad ev frånvaro</td>
@@ -1543,6 +1644,7 @@ export default function TimePage() {
                           {days.reduce((s, d) => s + expectedHoursForDay(d), 0).toFixed(2)}
                         </td>
                         <td></td>
+                        <td></td>
                       </tr>
                       <tr className="bg-muted/20 text-muted-foreground text-xs">
                         <td className="p-2" colSpan={4}>Ordinarie arbetstid nedsatt med registrerad frånvaro</td>
@@ -1559,6 +1661,7 @@ export default function TimePage() {
                           );
                         })}
                         <td className="p-2 text-right mono">{expectedWeekHours.toFixed(2)}</td>
+                        <td></td>
                         <td></td>
                       </tr>
                     </tfoot>
@@ -1660,5 +1763,47 @@ function CellInput({
         status === 'approved' && 'border-success/40 bg-success/5',
       )}
     />
+  );
+}
+
+function RowNoteEditor({ initial, onSave }: { initial: string; onSave: (v: string) => Promise<void> | void }) {
+  const [local, setLocal] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setLocal(initial); }, [initial]);
+
+  async function handleSave() {
+    setSaving(true);
+    try {
+      await onSave(local);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <Label className="text-xs text-muted-foreground">Kommentar för raden (denna vecka)</Label>
+      <Textarea
+        rows={4}
+        value={local}
+        onChange={(e) => setLocal(e.target.value)}
+        placeholder="Skriv en kommentar..."
+      />
+      <div className="flex justify-end gap-2">
+        {initial && (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={saving}
+            onClick={() => { setLocal(''); onSave(''); }}
+          >
+            Ta bort
+          </Button>
+        )}
+        <Button size="sm" onClick={handleSave} disabled={saving || local === initial}>
+          {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Spara'}
+        </Button>
+      </div>
+    </div>
   );
 }
