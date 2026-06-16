@@ -230,6 +230,18 @@ export default function TimePage() {
     setTimeTypes((ttData ?? []) as any);
     setEntries((entryData ?? []) as any);
 
+    // Hämta radkommentarer för veckan
+    const { data: noteData } = await supabase
+      .from('time_row_notes')
+      .select('row_key, note')
+      .eq('user_id', user!.id)
+      .eq('week_start', ws);
+    const noteMap: Record<string, string> = {};
+    for (const n of (noteData ?? []) as Array<{ row_key: string; note: string }>) {
+      noteMap[n.row_key] = n.note;
+    }
+    setRowNotes(noteMap);
+
     // Hämta återsändningskommentarer för veckans återsända poster
     const returnedIds = (entryData ?? [])
       .filter((e: any) => e.status === 'returned')
