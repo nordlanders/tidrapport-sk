@@ -63,8 +63,6 @@ export default function ApprovalsPage() {
 
   useEffect(() => { load(); }, [statusFilter]);
 
-  useEffect(() => { load(); }, []);
-
   async function load() {
     setLoading(true);
     const { data, error } = await supabase
@@ -76,7 +74,7 @@ export default function ApprovalsPage() {
         activity:activities(name),
         absence_reason:absence_reasons(name)
       `)
-      .eq('status', 'submitted')
+      .eq('status', statusFilter)
       .order('entry_date', { ascending: true });
 
     if (error) {
