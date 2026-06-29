@@ -40,7 +40,7 @@ interface Entry {
 }
 
 type Dimension = 'mine' | 'project';
-type View = 'week-grid' | 'day-grid' | 'activity-users' | 'export';
+type View = 'overview' | 'week-grid' | 'day-grid' | 'activity-users' | 'export';
 
 export default function ReportsPage() {
   const { user } = useAuth();
@@ -51,8 +51,8 @@ export default function ReportsPage() {
 
   // Tillgängliga vyer per dimension
   const viewsForDim: View[] = dimension === 'mine'
-    ? ['week-grid', 'day-grid', 'export']
-    : ['week-grid', 'day-grid', 'activity-users', 'export'];
+    ? ['overview', 'week-grid', 'day-grid', 'export']
+    : ['overview', 'week-grid', 'day-grid', 'activity-users', 'export'];
   const requestedView = params.get('view') as View | null;
   const view: View = viewsForDim.includes(requestedView as View) ? (requestedView as View) : viewsForDim[0];
 
