@@ -52,6 +52,7 @@ function weekKeyFromDate(dateStr: string) {
 export default function ApprovalsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [statusFilter, setStatusFilter] = useState<'submitted' | 'approved'>('submitted');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [profilesById, setProfilesById] = useState<Record<string, UserInfo>>({});
   const [loading, setLoading] = useState(true);
@@ -59,6 +60,8 @@ export default function ApprovalsPage() {
   const [returnDialog, setReturnDialog] = useState<{ userId: string; weekStart: string } | null>(null);
   const [returnComment, setReturnComment] = useState('');
   const [editing, setEditing] = useState<Record<string, string>>({});
+
+  useEffect(() => { load(); }, [statusFilter]);
 
   useEffect(() => { load(); }, []);
 
