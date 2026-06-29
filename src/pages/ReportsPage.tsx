@@ -317,6 +317,7 @@ export default function ReportsPage() {
         <div className="flex gap-2 flex-wrap">
           {viewsForDim.map(v => {
             const labels: Record<View, string> = {
+              'overview': 'Översikt',
               'week-grid': 'Veckotabell',
               'day-grid': 'Dagtabell',
               'activity-users': 'Per aktivitet & användare',
