@@ -177,9 +177,14 @@ export default function UsersPage() {
   return (
     <ProtectedPage requireAdmin>
       <div className="space-y-6 fade-in">
-        <div>
-          <h1 className="text-3xl font-bold">Användare</h1>
-          <p className="text-muted-foreground mt-1">Hantera teammedlemmar, roller och organisationer</p>
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h1 className="text-3xl font-bold">Användare</h1>
+            <p className="text-muted-foreground mt-1">Hantera teammedlemmar, roller och organisationer</p>
+          </div>
+          <Button onClick={() => { setCreateOpen(true); setNewEmail(''); setNewName(''); setNewPassword(''); setNewOrgId(NO_ORG); }} className="gap-2">
+            <UserPlus className="h-4 w-4" /> Skapa användare
+          </Button>
         </div>
 
         <Card>
