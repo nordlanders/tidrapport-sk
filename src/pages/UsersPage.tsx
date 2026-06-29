@@ -14,7 +14,7 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2 } from 'lucide-react';
+import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface UserRow {
@@ -40,8 +40,50 @@ export default function UsersPage() {
   const [orgTarget, setOrgTarget] = useState<UserRow | null>(null);
   const [orgSelection, setOrgSelection] = useState<Set<string>>(new Set());
   const [orgSaving, setOrgSaving] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createSaving, setCreateSaving] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newOrgId, setNewOrgId] = useState<string>(NO_ORG);
 
   useEffect(() => { load(); }, []);
+
+  async function handleCreateUser() {
+    const email = newEmail.trim();
+    const fullName = newName.trim();
+    if (!email || !email.includes('@')) {
+      toast({ title: 'Giltig e-post krävs', variant: 'destructive' });
+      return;
+    }
+    if (!fullName) {
+      toast({ title: 'Namn krävs', variant: 'destructive' });
+      return;
+    }
+    if (newPassword.length < 12) {
+      toast({ title: 'För kort lösenord', description: 'Minst 12 tecken.', variant: 'destructive' });
+      return;
+    }
+    setCreateSaving(true);
+    const { data, error } = await supabase.functions.invoke('admin-create-user', {
+      body: {
+        email,
+        full_name: fullName,
+        password: newPassword,
+        organization_id: newOrgId === NO_ORG ? null : newOrgId,
+      },
+    });
+    setCreateSaving(false);
+    if (error || (data && (data as { error?: string }).error)) {
+      const msg = (data as { error?: string } | null)?.error ?? error?.message ?? 'Okänt fel';
+      toast({ title: 'Kunde inte skapa användare', description: msg, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Användare skapad', description: `${fullName} kan logga in och måste byta lösenord.` });
+    setCreateOpen(false);
+    load();
+  }
+
 
   async function handleSetPassword() {
     if (!pwTarget) return;
@@ -171,9 +213,14 @@ export default function UsersPage() {
   return (
     <ProtectedPage requireAdmin>
       <div className="space-y-6 fade-in">
-        <div>
-          <h1 className="text-3xl font-bold">Användare</h1>
-          <p className="text-muted-foreground mt-1">Hantera teammedlemmar, roller och organisationer</p>
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h1 className="text-3xl font-bold">Användare</h1>
+            <p className="text-muted-foreground mt-1">Hantera teammedlemmar, roller och organisationer</p>
+          </div>
+          <Button onClick={() => { setCreateOpen(true); setNewEmail(''); setNewName(''); setNewPassword(''); setNewOrgId(NO_ORG); }} className="gap-2">
+            <UserPlus className="h-4 w-4" /> Skapa användare
+          </Button>
         </div>
 
         <Card>
@@ -332,6 +379,50 @@ export default function UsersPage() {
               <Button onClick={saveApproverOrgs} disabled={orgSaving}>
                 {orgSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Spara
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={createOpen} onOpenChange={(open) => { if (!open) setCreateOpen(false); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Skapa ny användare</DialogTitle>
+              <DialogDescription>
+                Användaren får ett temporärt lösenord och tvingas byta det vid första inloggningen.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <Label htmlFor="new-user-name">Namn</Label>
+                <Input id="new-user-name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="För- och efternamn" />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="new-user-email">E-post</Label>
+                <Input id="new-user-email" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="namn@exempel.se" />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="new-user-password">Temporärt lösenord</Label>
+                <Input id="new-user-password" type="text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Minst 12 tecken" autoComplete="off" />
+              </div>
+              <div className="space-y-1">
+                <Label>Organisation</Label>
+                <Select value={newOrgId} onValueChange={setNewOrgId}>
+                  <SelectTrigger><SelectValue placeholder="Välj organisation" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_ORG}>– Ingen organisation –</SelectItem>
+                    {orgs.map((o) => (
+                      <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setCreateOpen(false)} disabled={createSaving}>Avbryt</Button>
+              <Button onClick={handleCreateUser} disabled={createSaving}>
+                {createSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Skapa
               </Button>
             </DialogFooter>
           </DialogContent>
