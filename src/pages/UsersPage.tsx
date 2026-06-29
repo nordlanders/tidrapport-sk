@@ -49,6 +49,42 @@ export default function UsersPage() {
 
   useEffect(() => { load(); }, []);
 
+  async function handleCreateUser() {
+    const email = newEmail.trim();
+    const fullName = newName.trim();
+    if (!email || !email.includes('@')) {
+      toast({ title: 'Giltig e-post krävs', variant: 'destructive' });
+      return;
+    }
+    if (!fullName) {
+      toast({ title: 'Namn krävs', variant: 'destructive' });
+      return;
+    }
+    if (newPassword.length < 12) {
+      toast({ title: 'För kort lösenord', description: 'Minst 12 tecken.', variant: 'destructive' });
+      return;
+    }
+    setCreateSaving(true);
+    const { data, error } = await supabase.functions.invoke('admin-create-user', {
+      body: {
+        email,
+        full_name: fullName,
+        password: newPassword,
+        organization_id: newOrgId === NO_ORG ? null : newOrgId,
+      },
+    });
+    setCreateSaving(false);
+    if (error || (data && (data as { error?: string }).error)) {
+      const msg = (data as { error?: string } | null)?.error ?? error?.message ?? 'Okänt fel';
+      toast({ title: 'Kunde inte skapa användare', description: msg, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Användare skapad', description: `${fullName} kan logga in och måste byta lösenord.` });
+    setCreateOpen(false);
+    load();
+  }
+
+
   async function handleSetPassword() {
     if (!pwTarget) return;
     if (pwValue.length < 12) {
