@@ -168,7 +168,7 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
         <CardContent>
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weekData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+              <ComposedChart data={weekData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={12} />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
@@ -179,8 +179,8 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                 <Legend />
                 <Bar dataKey="Arbete" stackId="a" fill={CHART_COLORS[0]} />
                 <Bar dataKey="Frånvaro" stackId="a" fill={CHART_COLORS[3]} />
-                <Line type="monotone" dataKey="Normaltid" stroke={CHART_COLORS[1]} />
-              </BarChart>
+                <Line type="monotone" dataKey="Normaltid" stroke={CHART_COLORS[1]} strokeWidth={2} dot={false} />
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
         </CardContent>
