@@ -20,6 +20,7 @@ import { isNonWorkingDay, isDayBeforeHoliday } from '@/lib/swedishHolidays';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import { OverviewCharts } from '@/components/reports/OverviewCharts';
 
 // Förväntad normaltid per dag: 0 h på arbetsfri dag (helg/röd dag/afton),
 // 5 h dag före röd dag, annars 8 h.
@@ -40,7 +41,7 @@ interface Entry {
 }
 
 type Dimension = 'mine' | 'project';
-type View = 'week-grid' | 'day-grid' | 'activity-users' | 'export';
+type View = 'overview' | 'week-grid' | 'day-grid' | 'activity-users' | 'export';
 
 export default function ReportsPage() {
   const { user } = useAuth();
@@ -51,8 +52,8 @@ export default function ReportsPage() {
 
   // Tillgängliga vyer per dimension
   const viewsForDim: View[] = dimension === 'mine'
-    ? ['week-grid', 'day-grid', 'export']
-    : ['week-grid', 'day-grid', 'activity-users', 'export'];
+    ? ['overview', 'week-grid', 'day-grid', 'export']
+    : ['overview', 'week-grid', 'day-grid', 'activity-users', 'export'];
   const requestedView = params.get('view') as View | null;
   const view: View = viewsForDim.includes(requestedView as View) ? (requestedView as View) : viewsForDim[0];
 
@@ -317,6 +318,7 @@ export default function ReportsPage() {
         <div className="flex gap-2 flex-wrap">
           {viewsForDim.map(v => {
             const labels: Record<View, string> = {
+              'overview': 'Översikt',
               'week-grid': 'Veckotabell',
               'day-grid': 'Dagtabell',
               'activity-users': 'Per aktivitet & användare',
@@ -440,6 +442,15 @@ export default function ReportsPage() {
               </div>
             </div>
 
+            {view === 'overview' && (
+              <OverviewCharts
+                dimension={dimension}
+                entries={filtered}
+                absenceEntries={absenceEntriesForNormal}
+                from={from}
+                to={to}
+              />
+            )}
             {view === 'week-grid' && (
               <>
                 <WeekGrid entries={filtered} absenceEntries={absenceEntriesForNormal} from={from} to={to} />
