@@ -4,7 +4,7 @@ import {
 } from '@/components/ui/card';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
-  PieChart, Pie, Cell, LineChart, Line,
+  PieChart, Pie, Cell, LineChart, Line, ComposedChart,
 } from 'recharts';
 import {
   addDays, eachDayOfInterval, format, getISOWeek, getISOWeekYear, parseISO,
