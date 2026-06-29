@@ -383,6 +383,50 @@ export default function UsersPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <Dialog open={createOpen} onOpenChange={(open) => { if (!open) setCreateOpen(false); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Skapa ny användare</DialogTitle>
+              <DialogDescription>
+                Användaren får ett temporärt lösenord och tvingas byta det vid första inloggningen.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <Label htmlFor="new-user-name">Namn</Label>
+                <Input id="new-user-name" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="För- och efternamn" />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="new-user-email">E-post</Label>
+                <Input id="new-user-email" type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="namn@exempel.se" />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="new-user-password">Temporärt lösenord</Label>
+                <Input id="new-user-password" type="text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Minst 12 tecken" autoComplete="off" />
+              </div>
+              <div className="space-y-1">
+                <Label>Organisation</Label>
+                <Select value={newOrgId} onValueChange={setNewOrgId}>
+                  <SelectTrigger><SelectValue placeholder="Välj organisation" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_ORG}>– Ingen organisation –</SelectItem>
+                    {orgs.map((o) => (
+                      <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setCreateOpen(false)} disabled={createSaving}>Avbryt</Button>
+              <Button onClick={handleCreateUser} disabled={createSaving}>
+                {createSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Skapa
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </ProtectedPage>
   );
