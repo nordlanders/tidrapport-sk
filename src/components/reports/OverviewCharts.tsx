@@ -1,0 +1,305 @@
+import { useMemo } from 'react';
+import {
+  Card, CardContent, CardDescription, CardHeader, CardTitle,
+} from '@/components/ui/card';
+import {
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
+  PieChart, Pie, Cell, LineChart, Line,
+} from 'recharts';
+import {
+  addDays, eachDayOfInterval, format, getISOWeek, getISOWeekYear, parseISO,
+  startOfWeek, endOfWeek,
+} from 'date-fns';
+import { sv } from 'date-fns/locale';
+import { isNonWorkingDay, isDayBeforeHoliday } from '@/lib/swedishHolidays';
+
+interface OverviewEntry {
+  entry_date: string;
+  hours: number;
+  is_absence: boolean;
+  project: { name: string; customer: { id: string; name: string } | null } | null;
+  activity: { id: string; name: string } | null;
+  absence_reason: { id: string; name: string } | null;
+  user: { full_name: string | null; email: string } | null;
+}
+
+const CHART_COLORS = [
+  'hsl(var(--chart-1))',
+  'hsl(var(--chart-2))',
+  'hsl(var(--chart-3))',
+  'hsl(var(--chart-4))',
+  'hsl(var(--chart-5))',
+  'hsl(var(--primary))',
+  'hsl(var(--success))',
+  'hsl(var(--warning))',
+  'hsl(var(--info))',
+];
+
+function expectedHoursForDay(d: Date): number {
+  if (isNonWorkingDay(d)) return 0;
+  if (isDayBeforeHoliday(d)) return 5;
+  return 8;
+}
+
+const numberFmt = (v: number) => v.toLocaleString('sv-SE', { maximumFractionDigits: 2 });
+
+interface Props {
+  dimension: 'mine' | 'project';
+  entries: OverviewEntry[];
+  absenceEntries: OverviewEntry[];
+  from: string;
+  to: string;
+}
+
+export function OverviewCharts({ dimension, entries, absenceEntries, from, to }: Props) {
+  // Veckodata: timmar per vecka + normaltid (reducerad med frånvaro)
+  const weekData = useMemo(() => {
+    const start = startOfWeek(parseISO(from), { weekStartsOn: 1 });
+    const end = endOfWeek(parseISO(to), { weekStartsOn: 1 });
+    const weeks: { key: string; label: string; start: Date }[] = [];
+    let cur = start;
+    while (cur <= end) {
+      const wk = getISOWeek(cur);
+      const yr = getISOWeekYear(cur);
+      weeks.push({ key: `${yr}-${String(wk).padStart(2, '0')}`, label: `v.${wk}`, start: cur });
+      cur = addDays(cur, 7);
+    }
+    const absPerDay: Record<string, number> = {};
+    absenceEntries.forEach(e => {
+      if (e.is_absence) absPerDay[e.entry_date] = (absPerDay[e.entry_date] ?? 0) + Number(e.hours);
+    });
+    const workByWeek: Record<string, number> = {};
+    const absByWeek: Record<string, number> = {};
+    entries.forEach(e => {
+      const d = parseISO(e.entry_date);
+      const k = `${getISOWeekYear(d)}-${String(getISOWeek(d)).padStart(2, '0')}`;
+      if (e.is_absence) absByWeek[k] = (absByWeek[k] ?? 0) + Number(e.hours);
+      else workByWeek[k] = (workByWeek[k] ?? 0) + Number(e.hours);
+    });
+    return weeks.map(w => {
+      const days = eachDayOfInterval({ start: w.start, end: addDays(w.start, 6) });
+      const normal = days.reduce((s, d) => {
+        const exp = expectedHoursForDay(d);
+        const abs = absPerDay[format(d, 'yyyy-MM-dd')] ?? 0;
+        return s + Math.max(0, exp - abs);
+      }, 0);
+      return {
+        label: w.label,
+        Arbete: Number((workByWeek[w.key] ?? 0).toFixed(2)),
+        Frånvaro: Number((absByWeek[w.key] ?? 0).toFixed(2)),
+        Normaltid: Number(normal.toFixed(2)),
+      };
+    });
+  }, [entries, absenceEntries, from, to]);
+
+  // Projektfördelning (för "mine") respektive användarfördelning (för "project")
+  const breakdownData = useMemo(() => {
+    const map = new Map<string, number>();
+    entries.forEach(e => {
+      if (e.is_absence) return;
+      const key = dimension === 'mine'
+        ? (e.project?.name ?? 'Okänt projekt')
+        : (e.user?.full_name || e.user?.email || 'Okänd');
+      map.set(key, (map.get(key) ?? 0) + Number(e.hours));
+    });
+    return Array.from(map.entries())
+      .map(([name, hours]) => ({ name, hours: Number(hours.toFixed(2)) }))
+      .sort((a, b) => b.hours - a.hours);
+  }, [entries, dimension]);
+
+  // Aktivitetsfördelning – relevant för projektrapporten, även illustrativ för min rapport
+  const activityData = useMemo(() => {
+    const map = new Map<string, number>();
+    entries.forEach(e => {
+      if (e.is_absence) return;
+      const k = e.activity?.name ?? '(Ingen aktivitet)';
+      map.set(k, (map.get(k) ?? 0) + Number(e.hours));
+    });
+    return Array.from(map.entries())
+      .map(([name, hours]) => ({ name, hours: Number(hours.toFixed(2)) }))
+      .sort((a, b) => b.hours - a.hours);
+  }, [entries]);
+
+  // Frånvarofördelning per orsak (endast min rapport)
+  const absenceByReason = useMemo(() => {
+    const map = new Map<string, number>();
+    absenceEntries.forEach(e => {
+      const k = e.absence_reason?.name ?? 'Frånvaro';
+      map.set(k, (map.get(k) ?? 0) + Number(e.hours));
+    });
+    return Array.from(map.entries())
+      .map(([name, hours]) => ({ name, hours: Number(hours.toFixed(2)) }))
+      .sort((a, b) => b.hours - a.hours);
+  }, [absenceEntries]);
+
+  // Daglig trend
+  const dailyData = useMemo(() => {
+    const days = eachDayOfInterval({ start: parseISO(from), end: parseISO(to) });
+    const byDay: Record<string, { work: number; abs: number }> = {};
+    entries.forEach(e => {
+      const k = e.entry_date;
+      if (!byDay[k]) byDay[k] = { work: 0, abs: 0 };
+      if (e.is_absence) byDay[k].abs += Number(e.hours);
+      else byDay[k].work += Number(e.hours);
+    });
+    return days.map(d => {
+      const k = format(d, 'yyyy-MM-dd');
+      const entry = byDay[k] ?? { work: 0, abs: 0 };
+      return {
+        label: format(d, 'd/M', { locale: sv }),
+        Arbete: Number(entry.work.toFixed(2)),
+        Frånvaro: Number(entry.abs.toFixed(2)),
+      };
+    });
+  }, [entries, from, to]);
+
+  const breakdownTitle = dimension === 'mine' ? 'Timmar per projekt' : 'Timmar per användare';
+  const breakdownDesc = dimension === 'mine'
+    ? 'Fördelning av arbetad tid över dina projekt'
+    : 'Fördelning av arbetad tid över projektets användare';
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Timmar per vecka</CardTitle>
+          <CardDescription>Arbete och frånvaro jämfört med ordinarie arbetstid (reducerad med frånvaro)</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="h-80 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={weekData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <Tooltip
+                  formatter={(v: number) => `${numberFmt(v)} h`}
+                  contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
+                />
+                <Legend />
+                <Bar dataKey="Arbete" stackId="a" fill={CHART_COLORS[0]} />
+                <Bar dataKey="Frånvaro" stackId="a" fill={CHART_COLORS[3]} />
+                <Line type="monotone" dataKey="Normaltid" stroke={CHART_COLORS[1]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle>{breakdownTitle}</CardTitle>
+            <CardDescription>{breakdownDesc}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {breakdownData.length === 0 ? (
+              <p className="text-muted-foreground text-sm py-8 text-center">Ingen arbetstid att visa.</p>
+            ) : (
+              <div className="h-80 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={breakdownData}
+                      dataKey="hours"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      outerRadius={110}
+                      label={(d: { name: string; hours: number }) => `${d.name}: ${numberFmt(d.hours)}h`}
+                    >
+                      {breakdownData.map((_, i) => (
+                        <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(v: number) => `${numberFmt(v)} h`}
+                      contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Timmar per aktivitet</CardTitle>
+            <CardDescription>Fördelning av arbetad tid över aktiviteter</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {activityData.length === 0 ? (
+              <p className="text-muted-foreground text-sm py-8 text-center">Ingen arbetstid att visa.</p>
+            ) : (
+              <div className="h-80 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={activityData} layout="vertical" margin={{ top: 8, right: 24, left: 16, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                    <YAxis type="category" dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} width={140} />
+                    <Tooltip
+                      formatter={(v: number) => `${numberFmt(v)} h`}
+                      contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
+                    />
+                    <Bar dataKey="hours" fill={CHART_COLORS[3]} radius={[0, 4, 4, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Daglig trend</CardTitle>
+          <CardDescription>Rapporterade timmar per dag i vald period</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={dailyData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <Tooltip
+                  formatter={(v: number) => `${numberFmt(v)} h`}
+                  contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
+                />
+                <Legend />
+                <Line type="monotone" dataKey="Arbete" stroke={CHART_COLORS[0]} strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="Frånvaro" stroke={CHART_COLORS[3]} strokeWidth={2} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
+
+      {dimension === 'mine' && absenceByReason.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Frånvaro per orsak</CardTitle>
+            <CardDescription>Fördelning av registrerad frånvaro</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={absenceByReason} layout="vertical" margin={{ top: 8, right: 24, left: 16, bottom: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                  <YAxis type="category" dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} width={140} />
+                  <Tooltip
+                    formatter={(v: number) => `${numberFmt(v)} h`}
+                    contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
+                  />
+                  <Bar dataKey="hours" fill={CHART_COLORS[2]} radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
