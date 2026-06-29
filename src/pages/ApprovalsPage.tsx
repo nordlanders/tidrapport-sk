@@ -10,7 +10,8 @@ import { Label } from '@/components/ui/label';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle
 } from '@/components/ui/dialog';
-import { Loader2, FileCheck, Check, Undo2 } from 'lucide-react';
+import { Loader2, FileCheck, Check, Undo2, RotateCcw } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format, parseISO, startOfWeek, addDays, getISOWeek, getISOWeekYear } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
@@ -51,6 +52,7 @@ function weekKeyFromDate(dateStr: string) {
 export default function ApprovalsPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [statusFilter, setStatusFilter] = useState<'submitted' | 'approved'>('submitted');
   const [entries, setEntries] = useState<Entry[]>([]);
   const [profilesById, setProfilesById] = useState<Record<string, UserInfo>>({});
   const [loading, setLoading] = useState(true);
@@ -59,7 +61,7 @@ export default function ApprovalsPage() {
   const [returnComment, setReturnComment] = useState('');
   const [editing, setEditing] = useState<Record<string, string>>({});
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [statusFilter]);
 
   async function load() {
     setLoading(true);
@@ -72,7 +74,7 @@ export default function ApprovalsPage() {
         activity:activities(name),
         absence_reason:absence_reasons(name)
       `)
-      .eq('status', 'submitted')
+      .eq('status', statusFilter)
       .order('entry_date', { ascending: true });
 
     if (error) {
@@ -160,6 +162,26 @@ export default function ApprovalsPage() {
     setEntries(prev => prev.filter(e => !ids.includes(e.id)));
   }
 
+  async function recallApproval(userId: string, weekStart: string) {
+    const ids = entries
+      .filter(e => e.user_id === userId && weekKeyFromDate(e.entry_date) === weekStart)
+      .map(e => e.id);
+    if (ids.length === 0) return;
+    if (!window.confirm('Återkalla godkännandet? Veckan får status "Inskickad" igen så att den kan granskas eller skickas tillbaka.')) return;
+    setBusy(`${userId}::${weekStart}`);
+    const { error } = await supabase
+      .from('time_entries')
+      .update({ status: 'submitted', reviewed_by: null, reviewed_at: null })
+      .in('id', ids);
+    setBusy(null);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Godkännande återkallat', description: `${ids.length} poster återställda till Inskickad.` });
+    setEntries(prev => prev.filter(e => !ids.includes(e.id)));
+  }
+
   async function returnWeek() {
     if (!returnDialog) return;
     const { userId, weekStart } = returnDialog;
@@ -194,8 +216,15 @@ export default function ApprovalsPage() {
       <div className="space-y-6 fade-in">
         <div>
           <h1 className="text-3xl font-bold">Godkännanden</h1>
-          <p className="text-muted-foreground mt-1">Granska och godkänn inskickade veckor. Du kan korrigera enskilda timmar innan godkännande.</p>
+          <p className="text-muted-foreground mt-1">Granska inskickade veckor eller hantera redan godkända – återkalla, redigera timmar och skicka tillbaka.</p>
         </div>
+
+        <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'submitted' | 'approved')}>
+          <TabsList>
+            <TabsTrigger value="submitted">Väntande</TabsTrigger>
+            <TabsTrigger value="approved">Godkända</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {loading ? (
           <div className="flex items-center justify-center py-16">
@@ -204,7 +233,7 @@ export default function ApprovalsPage() {
         ) : groups.length === 0 ? (
           <Card>
             <CardContent className="text-center py-16 text-muted-foreground">
-              Inga väntande godkännanden. 🎉
+              {statusFilter === 'submitted' ? 'Inga väntande godkännanden. 🎉' : 'Inga godkända veckor att visa.'}
             </CardContent>
           </Card>
         ) : (
@@ -271,6 +300,17 @@ export default function ApprovalsPage() {
                     </CardDescription>
                   </div>
                   <div className="flex gap-2 shrink-0">
+                    {statusFilter === 'approved' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => recallApproval(group.userId, group.weekStart)}
+                        disabled={isBusy}
+                        className="gap-1"
+                      >
+                        <RotateCcw className="h-4 w-4" /> Återkalla godkännande
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
@@ -278,17 +318,19 @@ export default function ApprovalsPage() {
                       disabled={isBusy}
                       className="gap-1"
                     >
-                      <Undo2 className="h-4 w-4" /> Återsänd vecka
+                      <Undo2 className="h-4 w-4" /> Skicka tillbaka
                     </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => approveWeek(group.userId, group.weekStart)}
-                      disabled={isBusy}
-                      className="gap-1"
-                    >
-                      {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                      Godkänn vecka
-                    </Button>
+                    {statusFilter === 'submitted' && (
+                      <Button
+                        size="sm"
+                        onClick={() => approveWeek(group.userId, group.weekStart)}
+                        disabled={isBusy}
+                        className="gap-1"
+                      >
+                        {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                        Godkänn vecka
+                      </Button>
+                    )}
                   </div>
                 </CardHeader>
                 <CardContent>
