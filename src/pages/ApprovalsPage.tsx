@@ -216,8 +216,15 @@ export default function ApprovalsPage() {
       <div className="space-y-6 fade-in">
         <div>
           <h1 className="text-3xl font-bold">Godkännanden</h1>
-          <p className="text-muted-foreground mt-1">Granska och godkänn inskickade veckor. Du kan korrigera enskilda timmar innan godkännande.</p>
+          <p className="text-muted-foreground mt-1">Granska inskickade veckor eller hantera redan godkända – återkalla, redigera timmar och skicka tillbaka.</p>
         </div>
+
+        <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'submitted' | 'approved')}>
+          <TabsList>
+            <TabsTrigger value="submitted">Väntande</TabsTrigger>
+            <TabsTrigger value="approved">Godkända</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {loading ? (
           <div className="flex items-center justify-center py-16">
@@ -226,7 +233,7 @@ export default function ApprovalsPage() {
         ) : groups.length === 0 ? (
           <Card>
             <CardContent className="text-center py-16 text-muted-foreground">
-              Inga väntande godkännanden. 🎉
+              {statusFilter === 'submitted' ? 'Inga väntande godkännanden. 🎉' : 'Inga godkända veckor att visa.'}
             </CardContent>
           </Card>
         ) : (
