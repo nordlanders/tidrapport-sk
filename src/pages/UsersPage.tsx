@@ -40,6 +40,12 @@ export default function UsersPage() {
   const [orgTarget, setOrgTarget] = useState<UserRow | null>(null);
   const [orgSelection, setOrgSelection] = useState<Set<string>>(new Set());
   const [orgSaving, setOrgSaving] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createSaving, setCreateSaving] = useState(false);
+  const [newEmail, setNewEmail] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newOrgId, setNewOrgId] = useState<string>(NO_ORG);
 
   useEffect(() => { load(); }, []);
 
