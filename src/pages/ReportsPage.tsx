@@ -442,6 +442,15 @@ export default function ReportsPage() {
               </div>
             </div>
 
+            {view === 'overview' && (
+              <OverviewCharts
+                dimension={dimension}
+                entries={filtered}
+                absenceEntries={absenceEntriesForNormal}
+                from={from}
+                to={to}
+              />
+            )}
             {view === 'week-grid' && (
               <>
                 <WeekGrid entries={filtered} absenceEntries={absenceEntriesForNormal} from={from} to={to} />
