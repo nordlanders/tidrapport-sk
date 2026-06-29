@@ -42,6 +42,7 @@ const adminNavItems = [
   { href: '/admin/customers', icon: Building2, label: 'Kunder' },
   { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },
   { href: '/admin/help', icon: HelpCircle, label: 'Manual (admin)' },
+  { href: '/admin/organizations', icon: Building2, label: 'Organisationer' },
   { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' },
   { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
 ];
