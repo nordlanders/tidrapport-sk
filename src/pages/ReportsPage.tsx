@@ -20,6 +20,7 @@ import { isNonWorkingDay, isDayBeforeHoliday } from '@/lib/swedishHolidays';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import { OverviewCharts } from '@/components/reports/OverviewCharts';
 
 // Förväntad normaltid per dag: 0 h på arbetsfri dag (helg/röd dag/afton),
 // 5 h dag före röd dag, annars 8 h.
