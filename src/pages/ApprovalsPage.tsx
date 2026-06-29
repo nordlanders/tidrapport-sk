@@ -300,6 +300,17 @@ export default function ApprovalsPage() {
                     </CardDescription>
                   </div>
                   <div className="flex gap-2 shrink-0">
+                    {statusFilter === 'approved' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => recallApproval(group.userId, group.weekStart)}
+                        disabled={isBusy}
+                        className="gap-1"
+                      >
+                        <RotateCcw className="h-4 w-4" /> Återkalla godkännande
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
@@ -307,17 +318,19 @@ export default function ApprovalsPage() {
                       disabled={isBusy}
                       className="gap-1"
                     >
-                      <Undo2 className="h-4 w-4" /> Återsänd vecka
+                      <Undo2 className="h-4 w-4" /> Skicka tillbaka
                     </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => approveWeek(group.userId, group.weekStart)}
-                      disabled={isBusy}
-                      className="gap-1"
-                    >
-                      {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                      Godkänn vecka
-                    </Button>
+                    {statusFilter === 'submitted' && (
+                      <Button
+                        size="sm"
+                        onClick={() => approveWeek(group.userId, group.weekStart)}
+                        disabled={isBusy}
+                        className="gap-1"
+                      >
+                        {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                        Godkänn vecka
+                      </Button>
+                    )}
                   </div>
                 </CardHeader>
                 <CardContent>
