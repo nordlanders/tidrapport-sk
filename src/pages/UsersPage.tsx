@@ -7,30 +7,39 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound } from 'lucide-react';
+import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface UserRow {
   id: string; email: string; full_name: string | null;
+  organization_id: string | null;
   roles: string[];
 }
+
+interface Organization { id: string; name: string; }
+
+const NO_ORG = '__none__';
 
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
   const { toast } = useToast();
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [orgs, setOrgs] = useState<Organization[]>([]);
+  const [approverOrgs, setApproverOrgs] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [pwTarget, setPwTarget] = useState<UserRow | null>(null);
   const [pwValue, setPwValue] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
+  const [orgTarget, setOrgTarget] = useState<UserRow | null>(null);
+  const [orgSelection, setOrgSelection] = useState<Set<string>>(new Set());
+  const [orgSaving, setOrgSaving] = useState(false);
 
   useEffect(() => { load(); }, []);
 
@@ -60,16 +69,74 @@ export default function UsersPage() {
 
   async function load() {
     setLoading(true);
-    const [{ data: profiles }, { data: roles }] = await Promise.all([
-      supabase.from('profiles').select('id, email, full_name').order('full_name'),
+    const [{ data: profiles }, { data: roles }, { data: orgRows }, { data: ao }] = await Promise.all([
+      supabase.from('profiles').select('id, email, full_name, organization_id').order('full_name'),
       supabase.from('user_roles').select('user_id, role'),
+      supabase.from('organizations').select('id, name').order('name'),
+      supabase.from('approver_organizations').select('approver_id, organization_id'),
     ]);
     const rolesByUser = (roles ?? []).reduce((acc, r: any) => {
       (acc[r.user_id] ||= []).push(r.role);
       return acc;
     }, {} as Record<string, string[]>);
-    setUsers((profiles ?? []).map(p => ({ ...p, roles: rolesByUser[p.id] ?? [] })));
+    setUsers((profiles ?? []).map((p: any) => ({ ...p, roles: rolesByUser[p.id] ?? [] })));
+    setOrgs((orgRows ?? []) as Organization[]);
+    const aoMap: Record<string, string[]> = {};
+    (ao ?? []).forEach((row: any) => {
+      (aoMap[row.approver_id] ||= []).push(row.organization_id);
+    });
+    setApproverOrgs(aoMap);
     setLoading(false);
+  }
+
+  async function setUserOrganization(u: UserRow, value: string) {
+    const newOrg = value === NO_ORG ? null : value;
+    const { error } = await supabase.from('profiles').update({ organization_id: newOrg }).eq('id', u.id);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Organisation uppdaterad' });
+    load();
+  }
+
+  function openApproverOrgs(u: UserRow) {
+    setOrgTarget(u);
+    setOrgSelection(new Set(approverOrgs[u.id] ?? []));
+  }
+
+  async function saveApproverOrgs() {
+    if (!orgTarget) return;
+    setOrgSaving(true);
+    const current = new Set(approverOrgs[orgTarget.id] ?? []);
+    const toAdd = [...orgSelection].filter((id) => !current.has(id));
+    const toRemove = [...current].filter((id) => !orgSelection.has(id));
+    if (toRemove.length) {
+      const { error } = await supabase
+        .from('approver_organizations')
+        .delete()
+        .eq('approver_id', orgTarget.id)
+        .in('organization_id', toRemove);
+      if (error) {
+        toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+        setOrgSaving(false);
+        return;
+      }
+    }
+    if (toAdd.length) {
+      const { error } = await supabase
+        .from('approver_organizations')
+        .insert(toAdd.map((organization_id) => ({ approver_id: orgTarget.id, organization_id })));
+      if (error) {
+        toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+        setOrgSaving(false);
+        return;
+      }
+    }
+    setOrgSaving(false);
+    setOrgTarget(null);
+    toast({ title: 'Organisationer för godkännare uppdaterade' });
+    load();
   }
 
   async function toggleAdmin(u: UserRow) {
@@ -106,7 +173,7 @@ export default function UsersPage() {
       <div className="space-y-6 fade-in">
         <div>
           <h1 className="text-3xl font-bold">Användare</h1>
-          <p className="text-muted-foreground mt-1">Hantera teammedlemmar och roller</p>
+          <p className="text-muted-foreground mt-1">Hantera teammedlemmar, roller och organisationer</p>
         </div>
 
         <Card>
@@ -115,7 +182,7 @@ export default function UsersPage() {
               <Users className="h-5 w-5 text-primary" /> Alla användare
             </CardTitle>
             <CardDescription>
-              {users.length} användare. Nya användare registrerar sig själva via inloggningssidan.
+              {users.length} användare. Nya användare skapas av admin.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -128,42 +195,66 @@ export default function UsersPage() {
                 {users.map((u) => {
                   const isAdmin = u.roles.includes('admin');
                   const isApprover = u.roles.includes('approver');
+                  const orgName = orgs.find((o) => o.id === u.organization_id)?.name;
+                  const approverOrgCount = (approverOrgs[u.id] ?? []).length;
                   return (
-                    <div key={u.id} className="border rounded-lg p-4 flex items-center justify-between gap-3 flex-wrap">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-semibold">{u.full_name || u.email}</h3>
-                          {isAdmin && (
-                            <Badge className="bg-accent text-accent-foreground">Admin</Badge>
-                          )}
-                          {isApprover && (
-                            <Badge className="bg-primary/15 text-primary">Godkännare</Badge>
-                          )}
-                          {!isAdmin && !isApprover && (
-                            <Badge variant="secondary">Medarbetare</Badge>
-                          )}
-                          {u.id === currentUser?.id && <Badge variant="outline">Du</Badge>}
+                    <div key={u.id} className="border rounded-lg p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="font-semibold">{u.full_name || u.email}</h3>
+                            {isAdmin && <Badge className="bg-accent text-accent-foreground">Admin</Badge>}
+                            {isApprover && <Badge className="bg-primary/15 text-primary">Godkännare</Badge>}
+                            {!isAdmin && !isApprover && <Badge variant="secondary">Medarbetare</Badge>}
+                            {u.id === currentUser?.id && <Badge variant="outline">Du</Badge>}
+                            {orgName && (
+                              <Badge variant="outline" className="gap-1">
+                                <Building2 className="h-3 w-3" /> {orgName}
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">{u.email}</p>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1">{u.email}</p>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Button variant="outline" size="sm" onClick={() => { setPwTarget(u); setPwValue(''); }} className="gap-2">
+                            <KeyRound className="h-4 w-4" /> Sätt lösenord
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => toggleApprover(u)} className="gap-2">
+                            {isApprover ? (<><FileX className="h-4 w-4" /> Ta bort godkännare</>) : (<><FileCheck className="h-4 w-4" /> Gör till godkännare</>)}
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => toggleAdmin(u)} className="gap-2">
+                            {isAdmin ? (<><ShieldOff className="h-4 w-4" /> Ta bort admin</>) : (<><Shield className="h-4 w-4" /> Gör till admin</>)}
+                          </Button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Button variant="outline" size="sm" onClick={() => { setPwTarget(u); setPwValue(''); }} className="gap-2">
-                          <KeyRound className="h-4 w-4" /> Sätt lösenord
-                        </Button>
-                        <Button variant="outline" size="sm" onClick={() => toggleApprover(u)} className="gap-2">
-                          {isApprover ? (
-                            <><FileX className="h-4 w-4" /> Ta bort godkännare</>
-                          ) : (
-                            <><FileCheck className="h-4 w-4" /> Gör till godkännare</>
-                          )}
-                        </Button>
-                        <Button variant="outline" size="sm" onClick={() => toggleAdmin(u)} className="gap-2">
-                          {isAdmin ? (
-                            <><ShieldOff className="h-4 w-4" /> Ta bort admin</>
-                          ) : (
-                            <><Shield className="h-4 w-4" /> Gör till admin</>
-                          )}
-                        </Button>
+
+                      <div className="flex flex-wrap items-end gap-4 pt-2 border-t">
+                        <div className="space-y-1 min-w-[240px]">
+                          <Label className="text-xs">Tillhör organisation</Label>
+                          <Select
+                            value={u.organization_id ?? NO_ORG}
+                            onValueChange={(value) => setUserOrganization(u, value)}
+                          >
+                            <SelectTrigger><SelectValue placeholder="Välj organisation" /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={NO_ORG}>– Ingen organisation –</SelectItem>
+                              {orgs.map((o) => (
+                                <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        {isApprover && (
+                          <div className="space-y-1">
+                            <Label className="text-xs">Godkänner för organisationer</Label>
+                            <div>
+                              <Button variant="outline" size="sm" onClick={() => openApproverOrgs(u)} className="gap-2">
+                                <Building2 className="h-4 w-4" />
+                                {approverOrgCount > 0 ? `${approverOrgCount} valda` : 'Välj organisationer'}
+                              </Button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
@@ -196,12 +287,51 @@ export default function UsersPage() {
               </p>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => { setPwTarget(null); setPwValue(''); }} disabled={pwSaving}>
-                Avbryt
-              </Button>
+              <Button variant="outline" onClick={() => { setPwTarget(null); setPwValue(''); }} disabled={pwSaving}>Avbryt</Button>
               <Button onClick={handleSetPassword} disabled={pwSaving}>
                 {pwSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Spara lösenord
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={!!orgTarget} onOpenChange={(open) => { if (!open) setOrgTarget(null); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Organisationer för godkännare</DialogTitle>
+              <DialogDescription>
+                Välj vilka organisationer {orgTarget?.full_name || orgTarget?.email} ska kunna godkänna tidrapporter för.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2 max-h-80 overflow-y-auto">
+              {orgs.length === 0 && (
+                <p className="text-sm text-muted-foreground">Inga organisationer finns. Skapa under Organisationer.</p>
+              )}
+              {orgs.map((o) => {
+                const checked = orgSelection.has(o.id);
+                return (
+                  <label key={o.id} className="flex items-center gap-3 border rounded-md p-2 cursor-pointer hover:bg-muted/50">
+                    <Checkbox
+                      checked={checked}
+                      onCheckedChange={(v) => {
+                        setOrgSelection((prev) => {
+                          const next = new Set(prev);
+                          if (v) next.add(o.id); else next.delete(o.id);
+                          return next;
+                        });
+                      }}
+                    />
+                    <span>{o.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOrgTarget(null)} disabled={orgSaving}>Avbryt</Button>
+              <Button onClick={saveApproverOrgs} disabled={orgSaving}>
+                {orgSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Spara
               </Button>
             </DialogFooter>
           </DialogContent>
