@@ -13,6 +13,7 @@ import ApprovalsPage from "./pages/ApprovalsPage";
 import ProjectsPage from "./pages/ProjectsPage";
 import CustomersPage from "./pages/CustomersPage";
 import UsersPage from "./pages/UsersPage";
+import OrganizationsPage from "./pages/OrganizationsPage";
 import ActivitiesPage from "./pages/ActivitiesPage";
 import AbsencePage from "./pages/AbsencePage";
 import TimeTypesPage from "./pages/TimeTypesPage";
@@ -50,6 +51,7 @@ const App = () => (
             <Route path="/admin/projects" element={<ProjectsPage />} />
             <Route path="/admin/customers" element={<CustomersPage />} />
             <Route path="/admin/users" element={<UsersPage />} />
+            <Route path="/admin/organizations" element={<OrganizationsPage />} />
             <Route path="/admin/activities" element={<ActivitiesPage />} />
             <Route path="/admin/absence" element={<AbsencePage />} />
             <Route path="/admin/time-types" element={<TimeTypesPage />} />

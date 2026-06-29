@@ -107,6 +107,32 @@ export type Database = {
           },
         ]
       }
+      approver_organizations: {
+        Row: {
+          approver_id: string
+          created_at: string
+          organization_id: string
+        }
+        Insert: {
+          approver_id: string
+          created_at?: string
+          organization_id: string
+        }
+        Update: {
+          approver_id?: string
+          created_at?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approver_organizations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bridge_days: {
         Row: {
           created_at: string
@@ -161,6 +187,27 @@ export type Database = {
         }
         Relationships: []
       }
+      organizations: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -168,6 +215,7 @@ export type Database = {
           full_name: string | null
           id: string
           must_change_password: boolean
+          organization_id: string | null
           updated_at: string
         }
         Insert: {
@@ -176,6 +224,7 @@ export type Database = {
           full_name?: string | null
           id: string
           must_change_password?: boolean
+          organization_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -184,9 +233,18 @@ export type Database = {
           full_name?: string | null
           id?: string
           must_change_password?: boolean
+          organization_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       project_members: {
         Row: {
@@ -596,6 +654,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      approver_can_access_user: {
+        Args: { _approver: string; _user: string }
+        Returns: boolean
       }
       get_users_display: {
         Args: { _ids: string[] }
