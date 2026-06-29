@@ -162,6 +162,26 @@ export default function ApprovalsPage() {
     setEntries(prev => prev.filter(e => !ids.includes(e.id)));
   }
 
+  async function recallApproval(userId: string, weekStart: string) {
+    const ids = entries
+      .filter(e => e.user_id === userId && weekKeyFromDate(e.entry_date) === weekStart)
+      .map(e => e.id);
+    if (ids.length === 0) return;
+    if (!window.confirm('Återkalla godkännandet? Veckan får status "Inskickad" igen så att den kan granskas eller skickas tillbaka.')) return;
+    setBusy(`${userId}::${weekStart}`);
+    const { error } = await supabase
+      .from('time_entries')
+      .update({ status: 'submitted', reviewed_by: null, reviewed_at: null })
+      .in('id', ids);
+    setBusy(null);
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Godkännande återkallat', description: `${ids.length} poster återställda till Inskickad.` });
+    setEntries(prev => prev.filter(e => !ids.includes(e.id)));
+  }
+
   async function returnWeek() {
     if (!returnDialog) return;
     const { userId, weekStart } = returnDialog;
