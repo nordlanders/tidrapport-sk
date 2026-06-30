@@ -171,12 +171,24 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
               <ComposedChart data={weekData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <YAxis
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={12}
+                  domain={[0, (dataMax: number) => Math.max(45, Math.ceil((dataMax + 5) / 5) * 5)]}
+                  ticks={[0, 8, 16, 24, 32, 40, 48]}
+                  allowDecimals={false}
+                />
                 <Tooltip
                   formatter={(v: number) => `${numberFmt(v)} h`}
                   contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
                 />
                 <Legend />
+                <ReferenceLine
+                  y={40}
+                  stroke="hsl(var(--muted-foreground))"
+                  strokeDasharray="4 4"
+                  label={{ value: 'Normalvecka 40 h', position: 'insideTopRight', fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+                />
                 <Bar dataKey="Arbete" stackId="a" fill={CHART_COLORS[0]} />
                 <Bar dataKey="Frånvaro" stackId="a" fill={CHART_COLORS[3]} />
                 <Line type="monotone" dataKey="Normaltid" stroke={CHART_COLORS[1]} strokeWidth={2} dot={false} />
