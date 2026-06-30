@@ -78,6 +78,7 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
     });
     return weeks.map(w => {
       const days = eachDayOfInterval({ start: w.start, end: addDays(w.start, 6) });
+      const ordinary = days.reduce((s, d) => s + expectedHoursForDay(d), 0);
       const normal = days.reduce((s, d) => {
         const exp = expectedHoursForDay(d);
         const abs = absPerDay[format(d, 'yyyy-MM-dd')] ?? 0;
@@ -88,6 +89,7 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
         Arbete: Number((workByWeek[w.key] ?? 0).toFixed(2)),
         Frånvaro: Number((absByWeek[w.key] ?? 0).toFixed(2)),
         Normaltid: Number(normal.toFixed(2)),
+        Ordinarie: Number(ordinary.toFixed(2)),
       };
     });
   }, [entries, absenceEntries, from, to]);
