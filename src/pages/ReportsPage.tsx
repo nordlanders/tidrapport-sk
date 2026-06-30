@@ -431,7 +431,7 @@ export default function ReportsPage() {
                 </div>
                 {dimension === 'project' && (
                   <p className="text-xs text-muted-foreground">Frånvaro ingår inte i projektrapporten.</p>
-                )}
+              </div>
               {dimension === 'mine' && isAdmin && (
                 <div className="space-y-1">
                   <Label>Användare</Label>
