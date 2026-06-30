@@ -285,10 +285,19 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                     />
                     <Bar dataKey="hours" fill={CHART_COLORS[3]} radius={[0, 4, 4, 0]}>
                       <LabelList
-                        dataKey="hours"
+                        content={({ x, y, value }: { x?: number; y?: number; value?: number }) => (
+                          <text
+                            x={x}
+                            y={y}
+                            textAnchor="start"
+                            dominantBaseline="middle"
+                            fill="hsl(var(--muted-foreground))"
+                            fontSize={12}
+                          >
+                            {typeof value === 'number' ? `${numberFmt(value)} h` : value}
+                          </text>
+                        )}
                         position="right"
-                        formatter={(v: number) => `${numberFmt(v)} h`}
-                        style={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                       />
                     </Bar>
                   </BarChart>
