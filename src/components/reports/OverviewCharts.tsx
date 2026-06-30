@@ -328,27 +328,25 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
         <Card>
           <CardHeader>
             <CardTitle>Frånvaro per orsak</CardTitle>
-            <CardDescription>Fördelning av registrerad frånvaro. Dagar beräknas som 8 timmar per heldag.</CardDescription>
+            <CardDescription>
+              Fördelning av registrerad frånvaro. Dagar beräknas för semester med 8 timmar per heldag.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={absenceByReason} layout="vertical" margin={{ top: 8, right: 24, left: 16, bottom: 8 }}>
+                <BarChart data={absenceByReason} layout="vertical" margin={{ top: 8, right: 80, left: 16, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} />
                   <YAxis type="category" dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} width={140} />
                   <Tooltip
-                    formatter={(v: number, name: string) => {
-                      if (name === 'Dagar') return [`${numberFmt(v)} dagar`, name];
-                      return [`${numberFmt(v)} h`, name];
-                    }}
+                    formatter={(v: number) => `${numberFmt(v)} h`}
                     contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
                   />
                   <Bar dataKey="hours" name="Timmar" fill={CHART_COLORS[2]} radius={[0, 4, 4, 0]}>
                     <LabelList
-                      dataKey="hours"
+                      dataKey="label"
                       position="right"
-                      formatter={(v: number) => `${numberFmt(v)} h`}
                       style={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
                     />
                   </Bar>
@@ -368,13 +366,17 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                   <TableRow key={r.name}>
                     <TableCell>{r.name}</TableCell>
                     <TableCell className="text-right mono">{numberFmt(r.hours)}</TableCell>
-                    <TableCell className="text-right mono">{numberFmt(r.days)}</TableCell>
+                    <TableCell className="text-right mono">
+                      {r.isVacation ? numberFmt(r.days) : '–'}
+                    </TableCell>
                   </TableRow>
                 ))}
                 <TableRow className="bg-muted/40 font-semibold">
                   <TableCell>Totalt</TableCell>
                   <TableCell className="text-right mono">{numberFmt(absenceTotals.hours)}</TableCell>
-                  <TableCell className="text-right mono">{numberFmt(absenceTotals.days)}</TableCell>
+                  <TableCell className="text-right mono">
+                    {absenceTotals.days > 0 ? numberFmt(absenceTotals.days) : '–'}
+                  </TableCell>
                 </TableRow>
               </TableBody>
             </Table>
