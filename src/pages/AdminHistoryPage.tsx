@@ -61,6 +61,21 @@ function formatValue(field: string, value: unknown, lookup: Record<string, strin
   return String(value);
 }
 
+function projectName(data: Record<string, unknown> | null, lookup: Record<string, string>): string {
+  if (!data) return '—';
+  return formatValue('project_id', data.project_id, lookup);
+}
+
+function activityName(data: Record<string, unknown> | null, lookup: Record<string, string>): string {
+  if (!data) return '—';
+  return formatValue('activity_id', data.activity_id, lookup);
+}
+
+function absenceReason(data: Record<string, unknown> | null, lookup: Record<string, string>): string {
+  if (!data) return '—';
+  return formatValue('absence_reason_id', data.absence_reason_id, lookup);
+}
+
 export default function AdminHistoryPage() {
   const { toast } = useToast();
   const [rows, setRows] = useState<HistoryRow[]>([]);
@@ -69,14 +84,16 @@ export default function AdminHistoryPage() {
   const [filterAction, setFilterAction] = useState<string>('all');
   const [loading, setLoading] = useState(true);
   const [lookup, setLookup] = useState<Record<string, string>>({});
+  const [lookupReady, setLookupReady] = useState(false);
 
   useEffect(() => {
     void loadAll();
   }, []);
 
   useEffect(() => {
+    if (!lookupReady) return;
     void loadHistory();
-  }, [filterUserId, filterAction]);
+  }, [filterUserId, filterAction, lookupReady]);
 
   async function loadAll() {
     const [{ data: profs }, { data: projData }, { data: actData }, { data: absData }] = await Promise.all([
@@ -92,7 +109,7 @@ export default function AdminHistoryPage() {
     (actData ?? []).forEach((a: { id: string; name: string }) => { map[a.id] = a.name; });
     (absData ?? []).forEach((a: { id: string; name: string }) => { map[a.id] = a.name; });
     setLookup(map);
-    void loadHistory();
+    setLookupReady(true);
   }
 
   async function loadHistory() {
@@ -223,34 +240,54 @@ export default function AdminHistoryPage() {
                             </TableCell>
                             <TableCell>
                               {r.action === 'insert' && r.new_data && (
-                                <span className="text-xs text-muted-foreground">
-                                  {formatValue('hours', r.new_data.hours, lookup)} h ·{' '}
-                                  {r.new_data.is_absence
-                                    ? `Frånvaro: ${formatValue('absence_reason_id', r.new_data.absence_reason_id, lookup)}`
-                                    : `Projekt: ${formatValue('project_id', r.new_data.project_id, lookup)}`}
-                                </span>
+                                <div className="text-xs space-y-0.5">
+                                  <div className="text-muted-foreground">
+                                    {formatValue('hours', r.new_data.hours, lookup)} h
+                                  </div>
+                                  {r.new_data.is_absence ? (
+                                    <div>Frånvaro: {absenceReason(r.new_data, lookup)}</div>
+                                  ) : (
+                                    <>
+                                      <div>Projekt: {projectName(r.new_data, lookup)}</div>
+                                      <div>Aktivitet: {activityName(r.new_data, lookup)}</div>
+                                    </>
+                                  )}
+                                </div>
                               )}
                               {r.action === 'delete' && r.old_data && (
-                                <span className="text-xs text-muted-foreground">
-                                  Borttagen: {formatValue('hours', r.old_data.hours, lookup)} h ·{' '}
-                                  {r.old_data.is_absence
-                                    ? `Frånvaro: ${formatValue('absence_reason_id', r.old_data.absence_reason_id, lookup)}`
-                                    : `Projekt: ${formatValue('project_id', r.old_data.project_id, lookup)}`}
-                                </span>
+                                <div className="text-xs space-y-0.5">
+                                  <div className="text-muted-foreground">
+                                    {formatValue('hours', r.old_data.hours, lookup)} h
+                                  </div>
+                                  {r.old_data.is_absence ? (
+                                    <div>Frånvaro: {absenceReason(r.old_data, lookup)}</div>
+                                  ) : (
+                                    <>
+                                      <div>Projekt: {projectName(r.old_data, lookup)}</div>
+                                      <div>Aktivitet: {activityName(r.old_data, lookup)}</div>
+                                    </>
+                                  )}
+                                </div>
                               )}
                               {r.action === 'update' && r.changed_fields && r.changed_fields.length > 0 && (
-                                <ul className="text-xs space-y-1">
-                                  {r.changed_fields.map(f => (
-                                    <li key={f}>
-                                      <span className="font-medium">{FIELD_LABEL[f] ?? f}:</span>{' '}
-                                      <span className="text-muted-foreground">
-                                        {formatValue(f, r.old_data?.[f], lookup)}
-                                      </span>
-                                      {' → '}
-                                      <span>{formatValue(f, r.new_data?.[f], lookup)}</span>
-                                    </li>
-                                  ))}
-                                </ul>
+                                <div className="text-xs space-y-1">
+                                  <div className="text-muted-foreground space-y-0.5">
+                                    <div>Projekt: {projectName(r.new_data, lookup)}</div>
+                                    <div>Aktivitet: {activityName(r.new_data, lookup)}</div>
+                                  </div>
+                                  <ul className="space-y-1">
+                                    {r.changed_fields.map(f => (
+                                      <li key={f}>
+                                        <span className="font-medium">{FIELD_LABEL[f] ?? f}:</span>{' '}
+                                        <span className="text-muted-foreground">
+                                          {formatValue(f, r.old_data?.[f], lookup)}
+                                        </span>
+                                        {' → '}
+                                        <span>{formatValue(f, r.new_data?.[f], lookup)}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
                               )}
                             </TableCell>
                           </TableRow>
