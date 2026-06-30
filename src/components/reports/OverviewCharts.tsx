@@ -250,7 +250,7 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
             ) : (
               <div className="h-80 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={activityData} layout="vertical" margin={{ top: 8, right: 24, left: 16, bottom: 8 }}>
+                  <BarChart data={activityData} layout="vertical" margin={{ top: 8, right: 56, left: 16, bottom: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} />
                     <YAxis type="category" dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} width={140} />
@@ -258,7 +258,14 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                       formatter={(v: number) => `${numberFmt(v)} h`}
                       contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
                     />
-                    <Bar dataKey="hours" fill={CHART_COLORS[3]} radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="hours" fill={CHART_COLORS[3]} radius={[0, 4, 4, 0]}>
+                      <LabelList
+                        dataKey="hours"
+                        position="right"
+                        formatter={(v: number) => `${numberFmt(v)} h`}
+                        style={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                      />
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
