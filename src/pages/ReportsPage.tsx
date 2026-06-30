@@ -63,7 +63,7 @@ export default function ReportsPage() {
   const [to, setTo] = useState(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
   const [projectFilter, setProjectFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'approved' | 'submitted' | 'draft' | 'all'>('approved');
-  const [includeAbsence, setIncludeAbsence] = useState(false);
+  const [includeAbsence, setIncludeAbsence] = useState(true);
   // Vald användare för "Min rapport" – default inloggad användare. Endast admin kan välja annan.
   const [userFilter, setUserFilter] = useState<string>('');
 
