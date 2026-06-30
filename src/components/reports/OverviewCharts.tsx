@@ -126,17 +126,25 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
       .sort((a, b) => b.hours - a.hours);
   }, [entries]);
 
-  // Frånvarofördelning per orsak (endast min rapport)
+  // Frånvarofördelning per orsak (endast min rapport). Dagar räknas med 8h/dag.
   const absenceByReason = useMemo(() => {
-    const map = new Map<string, number>();
+    const map = new Map<string, { name: string; hours: number; days: number }>();
     absenceEntries.forEach(e => {
       const k = e.absence_reason?.name ?? 'Frånvaro';
-      map.set(k, (map.get(k) ?? 0) + Number(e.hours));
+      const ex = map.get(k) ?? { name: k, hours: 0, days: 0 };
+      ex.hours += Number(e.hours);
+      ex.days += Number(e.hours) / 8;
+      map.set(k, ex);
     });
-    return Array.from(map.entries())
-      .map(([name, hours]) => ({ name, hours: Number(hours.toFixed(2)) }))
+    return Array.from(map.values())
+      .map(r => ({ name: r.name, hours: Number(r.hours.toFixed(2)), days: Number(r.days.toFixed(2)) }))
       .sort((a, b) => b.hours - a.hours);
   }, [absenceEntries]);
+  const absenceTotals = useMemo(() => ({
+    hours: absenceByReason.reduce((s, r) => s + r.hours, 0),
+    days: absenceByReason.reduce((s, r) => s + r.days, 0),
+  }), [absenceByReason]);
+
 
   // Daglig trend
   const dailyData = useMemo(() => {
