@@ -188,12 +188,14 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                 <ReferenceLine
                   y={40}
                   stroke="hsl(var(--muted-foreground))"
-                  strokeDasharray="4 4"
+                  strokeDasharray="2 6"
+                  ifOverflow="extendDomain"
                   label={{ value: 'Normalvecka 40 h', position: 'insideTopRight', fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
                 />
                 <Bar dataKey="Arbete" stackId="a" fill={CHART_COLORS[0]} />
                 <Bar dataKey="Frånvaro" stackId="a" fill={CHART_COLORS[3]} />
-                <Line type="monotone" dataKey="Normaltid" stroke={CHART_COLORS[1]} strokeWidth={2} dot={false} />
+                <Line type="stepAfter" dataKey="Ordinarie" name="Ordinarie veckotid" stroke={CHART_COLORS[4]} strokeWidth={2} strokeDasharray="5 3" dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="Normaltid" name="Normaltid (efter frånvaro)" stroke={CHART_COLORS[1]} strokeWidth={2} dot={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
