@@ -432,10 +432,26 @@ export default function ReportsPage() {
                 {dimension === 'project' && (
                   <p className="text-xs text-muted-foreground">Frånvaro ingår inte i projektrapporten.</p>
                 )}
-              </div>
+              {dimension === 'mine' && isAdmin && (
+                <div className="space-y-1">
+                  <Label>Användare</Label>
+                  <Select value={userFilter || user!.id} onValueChange={setUserFilter}>
+                    <SelectTrigger><SelectValue placeholder="Välj användare …" /></SelectTrigger>
+                    <SelectContent>
+                      {availableUsers.map(u => (
+                        <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
             {dimension === 'project' && !projectFilter && (
-              <p className="text-sm text-muted-foreground mt-3">Välj ett projekt för att visa rapporten.</p>
+              <p className="text-sm text-muted-foreground mt-3">
+                {availableProjects.length === 0
+                  ? 'Du har inte rättighet att se något projekt. Kontakta administratör för att läggas till som medlem.'
+                  : 'Välj ett projekt för att visa rapporten.'}
+              </p>
             )}
           </CardContent>
         </Card>
