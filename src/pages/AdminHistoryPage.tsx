@@ -65,14 +65,18 @@ function projectName(data: Record<string, unknown> | null, lookup: Record<string
   if (!data) return '—';
   const name = data.project_name;
   if (typeof name === 'string' && name.trim() !== '') return name;
-  return formatValue('project_id', data.project_id, lookup);
+  const id = data.project_id;
+  if (id === null || id === undefined || id === '') return '—';
+  return lookup[String(id)] ?? 'Borttaget projekt';
 }
 
 function activityName(data: Record<string, unknown> | null, lookup: Record<string, string>): string {
   if (!data) return '—';
   const name = data.activity_name;
   if (typeof name === 'string' && name.trim() !== '') return name;
-  return formatValue('activity_id', data.activity_id, lookup);
+  const id = data.activity_id;
+  if (id === null || id === undefined || id === '') return '—';
+  return lookup[String(id)] ?? 'Borttagen aktivitet';
 }
 
 function absenceReason(data: Record<string, unknown> | null, lookup: Record<string, string>): string {
