@@ -126,24 +126,37 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
       .sort((a, b) => b.hours - a.hours);
   }, [entries]);
 
-  // Frånvarofördelning per orsak (endast min rapport). Dagar räknas med 8h/dag.
+  // Frånvarofördelning per orsak (endast min rapport). Dagar räknas för
+  // semester med 8 timmar per heldag; andra frånvaroorsaker visas enbart i timmar.
   const absenceByReason = useMemo(() => {
-    const map = new Map<string, { name: string; hours: number; days: number }>();
+    const isVacationReason = (n: string) => n.toLowerCase().startsWith('semester');
+    const map = new Map<string, { name: string; hours: number; days: number; isVacation: boolean; label: string }>();
     absenceEntries.forEach(e => {
       const k = e.absence_reason?.name ?? 'Frånvaro';
-      const ex = map.get(k) ?? { name: k, hours: 0, days: 0 };
+      const ex = map.get(k) ?? { name: k, hours: 0, days: 0, isVacation: isVacationReason(k), label: '' };
       ex.hours += Number(e.hours);
-      ex.days += Number(e.hours) / 8;
+      if (ex.isVacation) ex.days += Number(e.hours) / 8;
       map.set(k, ex);
     });
     return Array.from(map.values())
-      .map(r => ({ name: r.name, hours: Number(r.hours.toFixed(2)), days: Number(r.days.toFixed(2)) }))
+      .map(r => {
+        const hours = Number(r.hours.toFixed(2));
+        const days = Number(r.days.toFixed(2));
+        return {
+          name: r.name,
+          hours,
+          days,
+          isVacation: r.isVacation,
+          label: r.isVacation ? `${numberFmt(hours)} h (${numberFmt(days)} d)` : `${numberFmt(hours)} h`,
+        };
+      })
       .sort((a, b) => b.hours - a.hours);
   }, [absenceEntries]);
   const absenceTotals = useMemo(() => ({
     hours: absenceByReason.reduce((s, r) => s + r.hours, 0),
-    days: absenceByReason.reduce((s, r) => s + r.days, 0),
+    days: absenceByReason.reduce((s, r) => r.isVacation ? s + r.days : s, 0),
   }), [absenceByReason]);
+
 
 
   // Daglig trend
