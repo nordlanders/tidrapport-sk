@@ -3,6 +3,9 @@ import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from '@/components/ui/card';
 import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table';
+import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
   PieChart, Pie, Cell, LineChart, Line, ComposedChart, ReferenceLine, LabelList,
 } from 'recharts';
@@ -12,6 +15,7 @@ import {
 } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import { isNonWorkingDay, isDayBeforeHoliday } from '@/lib/swedishHolidays';
+
 
 interface OverviewEntry {
   entry_date: string;
