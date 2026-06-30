@@ -78,6 +78,7 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
     });
     return weeks.map(w => {
       const days = eachDayOfInterval({ start: w.start, end: addDays(w.start, 6) });
+      const ordinary = days.reduce((s, d) => s + expectedHoursForDay(d), 0);
       const normal = days.reduce((s, d) => {
         const exp = expectedHoursForDay(d);
         const abs = absPerDay[format(d, 'yyyy-MM-dd')] ?? 0;
@@ -88,6 +89,7 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
         Arbete: Number((workByWeek[w.key] ?? 0).toFixed(2)),
         Frånvaro: Number((absByWeek[w.key] ?? 0).toFixed(2)),
         Normaltid: Number(normal.toFixed(2)),
+        Ordinarie: Number(ordinary.toFixed(2)),
       };
     });
   }, [entries, absenceEntries, from, to]);
@@ -186,12 +188,14 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                 <ReferenceLine
                   y={40}
                   stroke="hsl(var(--muted-foreground))"
-                  strokeDasharray="4 4"
+                  strokeDasharray="2 6"
+                  ifOverflow="extendDomain"
                   label={{ value: 'Normalvecka 40 h', position: 'insideTopRight', fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
                 />
                 <Bar dataKey="Arbete" stackId="a" fill={CHART_COLORS[0]} />
                 <Bar dataKey="Frånvaro" stackId="a" fill={CHART_COLORS[3]} />
-                <Line type="monotone" dataKey="Normaltid" stroke={CHART_COLORS[1]} strokeWidth={2} dot={false} />
+                <Line type="stepAfter" dataKey="Ordinarie" name="Ordinarie veckotid" stroke={CHART_COLORS[4]} strokeWidth={2} strokeDasharray="5 3" dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="Normaltid" name="Normaltid (efter frånvaro)" stroke={CHART_COLORS[1]} strokeWidth={2} dot={false} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
