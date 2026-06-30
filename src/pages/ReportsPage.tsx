@@ -44,7 +44,7 @@ type Dimension = 'mine' | 'project';
 type View = 'overview' | 'week-grid' | 'day-grid' | 'activity-users' | 'export';
 
 export default function ReportsPage() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [params, setParams] = useSearchParams();
 
   const requestedDim = params.get('dim') as Dimension | null;
@@ -64,24 +64,61 @@ export default function ReportsPage() {
   const [projectFilter, setProjectFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'approved' | 'submitted' | 'draft' | 'all'>('approved');
   const [includeAbsence, setIncludeAbsence] = useState(false);
+  // Vald användare för "Min rapport" – default inloggad användare. Endast admin kan välja annan.
+  const [userFilter, setUserFilter] = useState<string>('');
 
   const [availableProjects, setAvailableProjects] = useState<{ id: string; name: string; customer_name: string | null }[]>([]);
+  const [availableUsers, setAvailableUsers] = useState<{ id: string; name: string }[]>([]);
 
-  // Ladda projektlistan (för projektrapport-dimensionen)
+  // Initiera userFilter till inloggad användare så fort vi har user.id
+  useEffect(() => {
+    if (user?.id && !userFilter) setUserFilter(user.id);
+  }, [user?.id, userFilter]);
+
+  // Ladda projektlistan: admin ser alla aktiva, vanlig användare bara sina medlemsprojekt
   useEffect(() => {
     (async () => {
+      if (!user?.id) return;
+      if (isAdmin) {
+        const { data } = await supabase
+          .from('projects')
+          .select('id, name, active, customer:customers(name)')
+          .eq('active', true)
+          .order('name');
+        setAvailableProjects((data ?? []).map((p: { id: string; name: string; customer: { name: string } | null }) => ({
+          id: p.id, name: p.name, customer_name: p.customer?.name ?? null,
+        })));
+      } else {
+        const { data } = await supabase
+          .from('project_members')
+          .select('project:projects(id, name, active, customer:customers(name))')
+          .eq('user_id', user.id);
+        const list = (data ?? [])
+          .map((r: { project: { id: string; name: string; active: boolean; customer: { name: string } | null } | null }) => r.project)
+          .filter((p): p is { id: string; name: string; active: boolean; customer: { name: string } | null } => !!p && p.active)
+          .map(p => ({ id: p.id, name: p.name, customer_name: p.customer?.name ?? null }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+        setAvailableProjects(list);
+      }
+    })();
+  }, [user?.id, isAdmin]);
+
+  // Ladda användarlistan för admin (för val i Min rapport)
+  useEffect(() => {
+    (async () => {
+      if (!isAdmin) { setAvailableUsers([]); return; }
       const { data } = await supabase
-        .from('projects')
-        .select('id, name, active, customer:customers(name)')
-        .eq('active', true)
-        .order('name');
-      setAvailableProjects((data ?? []).map((p: { id: string; name: string; customer: { name: string } | null }) => ({
-        id: p.id, name: p.name, customer_name: p.customer?.name ?? null,
+        .from('profiles')
+        .select('id, full_name, email')
+        .order('full_name');
+      setAvailableUsers((data ?? []).map((p: { id: string; full_name: string | null; email: string | null }) => ({
+        id: p.id,
+        name: p.full_name || p.email || p.id,
       })));
     })();
-  }, []);
+  }, [isAdmin]);
 
-  useEffect(() => { void load(); }, [from, to, dimension, projectFilter, user?.id]);
+  useEffect(() => { void load(); }, [from, to, dimension, projectFilter, userFilter, user?.id]);
 
   async function load() {
     // Projektrapport kräver att ett specifikt projekt valts
@@ -102,8 +139,9 @@ export default function ReportsPage() {
       .order('entry_date');
 
     if (dimension === 'mine') {
-      // Egen rapport: alltid bara den inloggade användarens tid (alla projekt + frånvaro)
-      query = query.eq('user_id', user!.id);
+      // Egen rapport: vald användares tid. Vanlig användare kan bara välja sig själv.
+      const targetUserId = isAdmin && userFilter ? userFilter : user!.id;
+      query = query.eq('user_id', targetUserId);
     } else {
       // Projektrapport: alla användares tid för valt projekt
       query = query.eq('project_id', projectFilter);
@@ -395,9 +433,26 @@ export default function ReportsPage() {
                   <p className="text-xs text-muted-foreground">Frånvaro ingår inte i projektrapporten.</p>
                 )}
               </div>
+              {dimension === 'mine' && isAdmin && (
+                <div className="space-y-1">
+                  <Label>Användare</Label>
+                  <Select value={userFilter || user!.id} onValueChange={setUserFilter}>
+                    <SelectTrigger><SelectValue placeholder="Välj användare …" /></SelectTrigger>
+                    <SelectContent>
+                      {availableUsers.map(u => (
+                        <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
             {dimension === 'project' && !projectFilter && (
-              <p className="text-sm text-muted-foreground mt-3">Välj ett projekt för att visa rapporten.</p>
+              <p className="text-sm text-muted-foreground mt-3">
+                {availableProjects.length === 0
+                  ? 'Du har inte rättighet att se något projekt. Kontakta administratör för att läggas till som medlem.'
+                  : 'Välj ett projekt för att visa rapporten.'}
+              </p>
             )}
           </CardContent>
         </Card>
