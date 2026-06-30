@@ -3,6 +3,9 @@ import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from '@/components/ui/card';
 import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table';
+import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
   PieChart, Pie, Cell, LineChart, Line, ComposedChart, ReferenceLine, LabelList,
 } from 'recharts';
@@ -12,6 +15,7 @@ import {
 } from 'date-fns';
 import { sv } from 'date-fns/locale';
 import { isNonWorkingDay, isDayBeforeHoliday } from '@/lib/swedishHolidays';
+
 
 interface OverviewEntry {
   entry_date: string;
@@ -122,17 +126,38 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
       .sort((a, b) => b.hours - a.hours);
   }, [entries]);
 
-  // Frånvarofördelning per orsak (endast min rapport)
+  // Frånvarofördelning per orsak (endast min rapport). Dagar räknas för
+  // semester med 8 timmar per heldag; andra frånvaroorsaker visas enbart i timmar.
   const absenceByReason = useMemo(() => {
-    const map = new Map<string, number>();
+    const isVacationReason = (n: string) => n.toLowerCase().startsWith('semester');
+    const map = new Map<string, { name: string; hours: number; days: number; isVacation: boolean; label: string }>();
     absenceEntries.forEach(e => {
       const k = e.absence_reason?.name ?? 'Frånvaro';
-      map.set(k, (map.get(k) ?? 0) + Number(e.hours));
+      const ex = map.get(k) ?? { name: k, hours: 0, days: 0, isVacation: isVacationReason(k), label: '' };
+      ex.hours += Number(e.hours);
+      if (ex.isVacation) ex.days += Number(e.hours) / 8;
+      map.set(k, ex);
     });
-    return Array.from(map.entries())
-      .map(([name, hours]) => ({ name, hours: Number(hours.toFixed(2)) }))
+    return Array.from(map.values())
+      .map(r => {
+        const hours = Number(r.hours.toFixed(2));
+        const days = Number(r.days.toFixed(2));
+        return {
+          name: r.name,
+          hours,
+          days,
+          isVacation: r.isVacation,
+          label: r.isVacation ? `${numberFmt(hours)} h (${numberFmt(days)} d)` : `${numberFmt(hours)} h`,
+        };
+      })
       .sort((a, b) => b.hours - a.hours);
   }, [absenceEntries]);
+  const absenceTotals = useMemo(() => ({
+    hours: absenceByReason.reduce((s, r) => s + r.hours, 0),
+    days: absenceByReason.reduce((s, r) => r.isVacation ? s + r.days : s, 0),
+  }), [absenceByReason]);
+
+
 
   // Daglig trend
   const dailyData = useMemo(() => {
@@ -303,12 +328,14 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
         <Card>
           <CardHeader>
             <CardTitle>Frånvaro per orsak</CardTitle>
-            <CardDescription>Fördelning av registrerad frånvaro</CardDescription>
+            <CardDescription>
+              Fördelning av registrerad frånvaro. Dagar beräknas för semester med 8 timmar per heldag.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={absenceByReason} layout="vertical" margin={{ top: 8, right: 24, left: 16, bottom: 8 }}>
+                <BarChart data={absenceByReason} layout="vertical" margin={{ top: 8, right: 80, left: 16, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} />
                   <YAxis type="category" dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} width={140} />
@@ -316,13 +343,47 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                     formatter={(v: number) => `${numberFmt(v)} h`}
                     contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
                   />
-                  <Bar dataKey="hours" fill={CHART_COLORS[2]} radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="hours" name="Timmar" fill={CHART_COLORS[2]} radius={[0, 4, 4, 0]}>
+                    <LabelList
+                      dataKey="label"
+                      position="right"
+                      style={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                    />
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Frånvaroorsak</TableHead>
+                  <TableHead className="text-right">Timmar</TableHead>
+                  <TableHead className="text-right">Dagar</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {absenceByReason.map(r => (
+                  <TableRow key={r.name}>
+                    <TableCell>{r.name}</TableCell>
+                    <TableCell className="text-right mono">{numberFmt(r.hours)}</TableCell>
+                    <TableCell className="text-right mono">
+                      {r.isVacation ? numberFmt(r.days) : '–'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                <TableRow className="bg-muted/40 font-semibold">
+                  <TableCell>Totalt</TableCell>
+                  <TableCell className="text-right mono">{numberFmt(absenceTotals.hours)}</TableCell>
+                  <TableCell className="text-right mono">
+                    {absenceTotals.days > 0 ? numberFmt(absenceTotals.days) : '–'}
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       )}
+
     </div>
   );
 }
