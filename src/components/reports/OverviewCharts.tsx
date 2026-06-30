@@ -285,18 +285,36 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                     />
                     <Bar dataKey="hours" fill={CHART_COLORS[3]} radius={[0, 4, 4, 0]}>
                       <LabelList
-                        content={({ x, y, value }: { x?: number; y?: number; value?: number }) => (
-                          <text
-                            x={x}
-                            y={y}
-                            textAnchor="start"
-                            dominantBaseline="middle"
-                            fill="hsl(var(--muted-foreground))"
-                            fontSize={12}
-                          >
-                            {typeof value === 'number' ? `${numberFmt(value)} h` : value}
-                          </text>
-                        )}
+                        content={({
+                          x,
+                          y,
+                          width,
+                          height,
+                          value,
+                          offset = 5,
+                        }: {
+                          x?: number;
+                          y?: number;
+                          width?: number;
+                          height?: number;
+                          value?: number;
+                          offset?: number;
+                        }) => {
+                          const labelX = (x ?? 0) + (width ?? 0) + offset;
+                          const labelY = (y ?? 0) + (height ?? 0) / 2;
+                          return (
+                            <text
+                              x={labelX}
+                              y={labelY}
+                              textAnchor="start"
+                              dominantBaseline="middle"
+                              fill="hsl(var(--muted-foreground))"
+                              fontSize={12}
+                            >
+                              {typeof value === 'number' ? `${numberFmt(value)} h` : value}
+                            </text>
+                          );
+                        }}
                         position="right"
                       />
                     </Bar>
