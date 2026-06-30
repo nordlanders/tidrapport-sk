@@ -1356,6 +1356,7 @@ export default function TimePage() {
                           className={cn(
                             'border-b hover:bg-muted/30 transition-colors',
                             sectionBoundary && 'border-t-2 border-t-foreground/40',
+                            row.is_absence && 'bg-absence text-absence-foreground',
                             markedForRemoval && 'opacity-50 line-through bg-destructive/5',
                             draggingKey === row.key && 'opacity-40',
                             dragOverKey === row.key && draggingKey !== row.key && 'bg-primary/10',
