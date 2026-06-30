@@ -63,17 +63,32 @@ function formatValue(field: string, value: unknown, lookup: Record<string, strin
 
 function projectName(data: Record<string, unknown> | null, lookup: Record<string, string>): string {
   if (!data) return '—';
+  const name = data.project_name;
+  if (typeof name === 'string' && name.trim() !== '') return name;
   return formatValue('project_id', data.project_id, lookup);
 }
 
 function activityName(data: Record<string, unknown> | null, lookup: Record<string, string>): string {
   if (!data) return '—';
+  const name = data.activity_name;
+  if (typeof name === 'string' && name.trim() !== '') return name;
   return formatValue('activity_id', data.activity_id, lookup);
 }
 
 function absenceReason(data: Record<string, unknown> | null, lookup: Record<string, string>): string {
   if (!data) return '—';
   return formatValue('absence_reason_id', data.absence_reason_id, lookup);
+}
+
+function changedFieldValue(
+  field: string,
+  data: Record<string, unknown> | null,
+  lookup: Record<string, string>
+): string {
+  if (!data) return '—';
+  if (field === 'project_id') return projectName(data, lookup);
+  if (field === 'activity_id') return activityName(data, lookup);
+  return formatValue(field, data[field], lookup);
 }
 
 export default function AdminHistoryPage() {
@@ -280,10 +295,10 @@ export default function AdminHistoryPage() {
                                       <li key={f}>
                                         <span className="font-medium">{FIELD_LABEL[f] ?? f}:</span>{' '}
                                         <span className="text-muted-foreground">
-                                          {formatValue(f, r.old_data?.[f], lookup)}
+                                          {changedFieldValue(f, r.old_data, lookup)}
                                         </span>
                                         {' → '}
-                                        <span>{formatValue(f, r.new_data?.[f], lookup)}</span>
+                                        <span>{changedFieldValue(f, r.new_data, lookup)}</span>
                                       </li>
                                     ))}
                                   </ul>
