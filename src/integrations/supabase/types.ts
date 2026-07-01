@@ -659,6 +659,13 @@ export type Database = {
         Args: { _approver: string; _user: string }
         Returns: boolean
       }
+      get_customers_basic: {
+        Args: never
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       get_users_display: {
         Args: { _ids: string[] }
         Returns: {
