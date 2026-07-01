@@ -1850,6 +1850,7 @@ export default function TimePage() {
                         <td></td>
                         <td></td>
                       </tr>
+                      {totalsExpanded && (<>
                       <tr className="bg-muted/20 text-muted-foreground text-xs">
                         <td className="p-2" colSpan={4}>Ordinarie arbetstid obeaktad ev frånvaro</td>
                         {days.map(d => {
