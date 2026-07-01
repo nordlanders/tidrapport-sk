@@ -1472,68 +1472,59 @@ export default function TimePage() {
                         }
                       }
 
-                      // Grupphuvud per frånvaroorsak (kan komprimeras/expanderas)
-                      const absenceReasonId = row.is_absence ? row.absence_reason_id : null;
-                      const prevAbsenceReasonId = prev && prev.is_absence ? prev.absence_reason_id : null;
-                      const newAbsenceGroup = !!absenceReasonId && absenceReasonId !== prevAbsenceReasonId;
-                      const absenceRows = absenceReasonId ? rows.filter(r => r.is_absence && r.absence_reason_id === absenceReasonId) : [];
-                      const canCollapseAbsence = absenceRows.length > 1;
-                      const isAbsenceCollapsed = canCollapseAbsence && !!absenceReasonId && collapsedAbsences.has(absenceReasonId);
-                      const isSingleAbsenceReason = row.is_absence && !!absenceReasonId && !canCollapseAbsence;
+                      // Sektionshuvud för all frånvaro (kan komprimeras/expanderas)
+                      const absenceSectionStart = row.is_absence && (prev === null || !prev.is_absence);
+                      const allAbsenceRows = rows.filter(r => r.is_absence);
+                      const canCollapseAbsenceSection = allAbsenceRows.length > 0;
+                      const isAbsenceSectionCollapsed = canCollapseAbsenceSection && collapsedAbsences.has('__absence_section__');
 
-                      if (newAbsenceGroup && absenceReasonId) {
-                        const reasonName = absenceReasons.find(a => a.id === absenceReasonId)?.name ?? '—';
-                        const absenceWeekTotal = absenceRows.reduce((s, r) => s + days.reduce((s2, d) => {
+                      if (absenceSectionStart && canCollapseAbsenceSection) {
+                        const absenceSectionTotal = allAbsenceRows.reduce((s, r) => s + days.reduce((s2, d) => {
                           const date = fmt(d);
                           const pendKey = `${r.key}::${date}`;
                           return s2 + (pendKey in pending ? pending[pendKey] : Number(r.cells[date]?.hours ?? 0));
                         }, 0), 0);
-                        const absenceRowCount = absenceRows.length;
+                        const absenceRowCount = allAbsenceRows.length;
 
-                        if (canCollapseAbsence) {
-                          nodes.push(
-                            <tr
-                              key={`group:absence:${absenceReasonId}`}
-                              draggable={false}
-                              className={cn(
-                                'border-b bg-muted hover:bg-muted/80 italic',
-                                sectionBoundary && 'border-t-2 border-t-foreground/40',
-                              )}
-                            >
-                              <td className="p-1 align-middle text-center">
-                                <button
-                                  type="button"
-                                  onClick={() => toggleAbsenceCollapsed(absenceReasonId)}
-                                  className="p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
-                                  aria-label={isAbsenceCollapsed ? 'Expandera frånvaro' : 'Komprimera frånvaro'}
-                                >
-                                  {isAbsenceCollapsed
-                                    ? <ChevronRight className="h-4 w-4 inline" />
-                                    : <ChevronDown className="h-4 w-4 inline" />}
-                                </button>
-                              </td>
-                              <td className="p-2 align-middle font-bold italic" colSpan={3}>
-                                <span className="inline-flex items-center gap-2 flex-wrap">
-                                  <span className="text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center">
-                                    <GripVertical className="h-4 w-4" />
-                                  </span>
-                                  Frånvaro: {reasonName}
-                                  <span className="text-xs font-normal text-muted-foreground">
-                                    ({absenceRowCount} {absenceRowCount === 1 ? 'rad' : 'rader'}{isAbsenceCollapsed ? ' – expandera för att rapportera' : ''})
-                                  </span>
+                        nodes.push(
+                          <tr
+                            key="group:absence:section"
+                            draggable={false}
+                            className={cn(
+                              'border-b bg-muted hover:bg-muted/80 italic',
+                              sectionBoundary && 'border-t-2 border-t-foreground/40',
+                            )}
+                          >
+                            <td className="p-1 align-middle text-center">
+                              <button
+                                type="button"
+                                onClick={() => toggleAbsenceCollapsed('__absence_section__')}
+                                className="p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
+                                aria-label={isAbsenceSectionCollapsed ? 'Expandera frånvaro' : 'Komprimera frånvaro'}
+                              >
+                                {isAbsenceSectionCollapsed
+                                  ? <ChevronRight className="h-4 w-4 inline" />
+                                  : <ChevronDown className="h-4 w-4 inline" />}
+                              </button>
+                            </td>
+                            <td className="p-2 align-middle font-bold italic" colSpan={3}>
+                              <span className="inline-flex items-center gap-2 flex-wrap">
+                                Frånvaro
+                                <span className="text-xs font-normal text-muted-foreground">
+                                  ({absenceRowCount} {absenceRowCount === 1 ? 'rad' : 'rader'}{isAbsenceSectionCollapsed ? ' – expandera för att rapportera' : ''})
                                 </span>
-                              </td>
-                              <td colSpan={days.length} className="p-2 text-right text-xs text-muted-foreground">
-                                {isAbsenceCollapsed ? 'Klicka för att expandera' : 'Klicka för att komprimera'}
-                              </td>
-                              <td className="p-2 text-right mono font-semibold">{absenceWeekTotal.toFixed(2)}</td>
-                              <td colSpan={2}></td>
-                            </tr>
-                          );
-                        }
+                              </span>
+                            </td>
+                            <td colSpan={days.length} className="p-2 text-right text-xs text-muted-foreground">
+                              {isAbsenceSectionCollapsed ? 'Klicka för att expandera' : 'Klicka för att komprimera'}
+                            </td>
+                            <td className="p-2 text-right mono font-semibold">{absenceSectionTotal.toFixed(2)}</td>
+                            <td colSpan={2}></td>
+                          </tr>
+                        );
                       }
 
-                      if (isCollapsed || isAbsenceCollapsed) return nodes;
+                      if (isCollapsed || isAbsenceSectionCollapsed) return nodes;
                       nodes.push(
                         <tr
                           key={row.key}
