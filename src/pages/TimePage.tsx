@@ -1574,8 +1574,27 @@ export default function TimePage() {
                               const numBadge = proj?.economic_project_number ? (
                                 <Badge variant="outline" className="ml-2 align-middle font-mono text-[10px]">#{proj.economic_project_number}</Badge>
                               ) : null;
+                              const dragHandle = isSingleActivityProject ? (
+                                <button
+                                  type="button"
+                                  draggable
+                                  onClick={(e) => e.stopPropagation()}
+                                  onDragStart={(e) => {
+                                    setDraggingKey(projectId);
+                                    e.dataTransfer.effectAllowed = 'move';
+                                    try { e.dataTransfer.setData('text/plain', projectId); } catch {}
+                                  }}
+                                  onDragEnd={() => { setDraggingKey(null); setDragOverKey(null); }}
+                                  className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
+                                  title="Dra för att ändra projektordning"
+                                  aria-label="Dra för att ändra projektordning"
+                                >
+                                  <GripVertical className="h-4 w-4" />
+                                </button>
+                              ) : null;
                               return editableRow ? (
-                                <div className={proj?.is_capex ? 'flex items-center gap-2' : ''}>
+                                <div className="flex items-center gap-2">
+                                  {dragHandle}
                                   <div className="flex-1">
                                     <Select
                                       value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
@@ -1606,7 +1625,8 @@ export default function TimePage() {
                               ) : canCollapse ? (
                                 <span className="text-muted-foreground text-sm">—</span>
                               ) : (
-                                <span className={proj?.is_capex ? 'inline-flex items-center' : ''}>
+                                <span className="inline-flex items-center gap-2 flex-wrap">
+                                  {dragHandle}
                                   {projectLabel(row.project_id)}
                                   {capexBadge}
                                   {numBadge}
