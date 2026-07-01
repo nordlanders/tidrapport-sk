@@ -156,6 +156,8 @@ export default function TimePage() {
         const arrAbs = JSON.parse(rawAbs) as string[];
         setCollapsedAbsences(new Set(arrAbs));
       }
+      const rawTot = localStorage.getItem(`totals_expanded:${user.id}`);
+      if (rawTot) setTotalsExpanded(rawTot === '1');
     } catch { /* ignore */ }
   }, [user]);
   const toggleProjectCollapsed = (projectId: string) => {
