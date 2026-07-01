@@ -1362,47 +1362,50 @@ export default function TimePage() {
                       const prevProjectId = prev && !prev.is_absence ? prev.project_id : null;
                       const newProjectGroup = !!projectId && projectId !== prevProjectId;
                       const nodes: React.ReactNode[] = [];
+                      let currentProjectRows: Row[] = [];
+                      let currentProjectCanCollapse = false;
 
                       if (newProjectGroup && projectId) {
                         const proj = projects.find(p => p.id === projectId);
-                        const projectRows = rows.filter(r => !r.is_absence && r.project_id === projectId);
-                        const projectWeekTotal = projectRows.reduce((s, r) => s + days.reduce((s2, d) => {
+                        currentProjectRows = rows.filter(r => !r.is_absence && r.project_id === projectId);
+                        const projectWeekTotal = currentProjectRows.reduce((s, r) => s + days.reduce((s2, d) => {
                           const date = fmt(d);
                           const pendKey = `${r.key}::${date}`;
                           return s2 + (pendKey in pending ? pending[pendKey] : Number(r.cells[date]?.hours ?? 0));
                         }, 0), 0);
-                        const activityCount = projectRows.length;
-                        const canCollapse = activityCount > 1;
-                        const isCollapsed = canCollapse && collapsedProjects.has(projectId);
-                        nodes.push(
-                          <tr
-                            key={`group:${projectId}`}
-                            draggable={false}
-                            onDragOver={(e) => {
-                              if (!draggingKey || draggingKey === projectId) return;
-                              e.preventDefault();
-                              if (dragOverKey !== projectId) setDragOverKey(projectId);
-                            }}
-                            onDragLeave={() => {
-                              if (dragOverKey === projectId) setDragOverKey(null);
-                            }}
-                            onDrop={(e) => {
-                              e.preventDefault();
-                              if (draggingKey && draggingKey !== projectId) {
-                                reorderProjects(draggingKey, projectId);
-                              }
-                              setDraggingKey(null);
-                              setDragOverKey(null);
-                            }}
-                            className={cn(
-                              'border-b bg-muted hover:bg-muted/80 italic',
-                              sectionBoundary && 'border-t-2 border-t-foreground/40',
-                              draggingKey === projectId && 'opacity-40',
-                              dragOverKey === projectId && draggingKey !== projectId && 'bg-primary/10',
-                            )}
-                          >
-                            <td className="p-1 align-middle text-center">
-                              {canCollapse && (
+                        const activityCount = currentProjectRows.length;
+                        currentProjectCanCollapse = activityCount > 1;
+                        const isCollapsed = currentProjectCanCollapse && collapsedProjects.has(projectId);
+
+                        if (currentProjectCanCollapse) {
+                          nodes.push(
+                            <tr
+                              key={`group:${projectId}`}
+                              draggable={false}
+                              onDragOver={(e) => {
+                                if (!draggingKey || draggingKey === projectId) return;
+                                e.preventDefault();
+                                if (dragOverKey !== projectId) setDragOverKey(projectId);
+                              }}
+                              onDragLeave={() => {
+                                if (dragOverKey === projectId) setDragOverKey(null);
+                              }}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                if (draggingKey && draggingKey !== projectId) {
+                                  reorderProjects(draggingKey, projectId);
+                                }
+                                setDraggingKey(null);
+                                setDragOverKey(null);
+                              }}
+                              className={cn(
+                                'border-b bg-muted hover:bg-muted/80 italic',
+                                sectionBoundary && 'border-t-2 border-t-foreground/40',
+                                draggingKey === projectId && 'opacity-40',
+                                dragOverKey === projectId && draggingKey !== projectId && 'bg-primary/10',
+                              )}
+                            >
+                              <td className="p-1 align-middle text-center">
                                 <button
                                   type="button"
                                   onClick={() => toggleProjectCollapsed(projectId)}
@@ -1413,46 +1416,47 @@ export default function TimePage() {
                                     ? <ChevronRight className="h-4 w-4 inline" />
                                     : <ChevronDown className="h-4 w-4 inline" />}
                                 </button>
-                              )}
-                            </td>
-                            <td className="p-2 align-middle font-bold italic" colSpan={3}>
-                              <span className="inline-flex items-center gap-2 flex-wrap">
-                                <button
-                                  type="button"
-                                  draggable
-                                  onClick={(e) => e.stopPropagation()}
-                                  onDragStart={(e) => {
-                                    setDraggingKey(projectId);
-                                    e.dataTransfer.effectAllowed = 'move';
-                                    try { e.dataTransfer.setData('text/plain', projectId); } catch {}
-                                  }}
-                                  onDragEnd={() => { setDraggingKey(null); setDragOverKey(null); }}
-                                  className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
-                                  title="Dra för att ändra projektordning"
-                                  aria-label="Dra för att ändra projektordning"
-                                >
-                                  <GripVertical className="h-4 w-4" />
-                                </button>
-                                {proj?.name ?? projectLabel(projectId)}
-                                {proj?.is_capex && (
-                                  <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>
-                                )}
-                                {proj?.economic_project_number && (
-                                  <Badge variant="outline" className="font-mono text-[10px]">#{proj.economic_project_number}</Badge>
-                                )}
-                                <span className="text-xs font-normal text-muted-foreground">
-                                  ({activityCount} {activityCount === 1 ? 'aktivitet' : 'aktiviteter'}{isCollapsed ? ' – expandera för att rapportera' : ''})
+                              </td>
+                              <td className="p-2 align-middle font-bold italic" colSpan={3}>
+                                <span className="inline-flex items-center gap-2 flex-wrap">
+                                  <button
+                                    type="button"
+                                    draggable
+                                    onClick={(e) => e.stopPropagation()}
+                                    onDragStart={(e) => {
+                                      setDraggingKey(projectId);
+                                      e.dataTransfer.effectAllowed = 'move';
+                                      try { e.dataTransfer.setData('text/plain', projectId); } catch {}
+                                    }}
+                                    onDragEnd={() => { setDraggingKey(null); setDragOverKey(null); }}
+                                    className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
+                                    title="Dra för att ändra projektordning"
+                                    aria-label="Dra för att ändra projektordning"
+                                  >
+                                    <GripVertical className="h-4 w-4" />
+                                  </button>
+                                  {proj?.name ?? projectLabel(projectId)}
+                                  {proj?.is_capex && (
+                                    <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>
+                                  )}
+                                  {proj?.economic_project_number && (
+                                    <Badge variant="outline" className="font-mono text-[10px]">#{proj.economic_project_number}</Badge>
+                                  )}
+                                  <span className="text-xs font-normal text-muted-foreground">
+                                    ({activityCount} {activityCount === 1 ? 'aktivitet' : 'aktiviteter'}{isCollapsed ? ' – expandera för att rapportera' : ''})
+                                  </span>
                                 </span>
-                              </span>
-                            </td>
-                            <td colSpan={days.length} className="p-2 text-right text-xs text-muted-foreground">
-                              {canCollapse && (isCollapsed ? 'Klicka för att expandera' : 'Klicka för att komprimera')}
-                            </td>
-                            <td className="p-2 text-right mono font-semibold">{projectWeekTotal.toFixed(2)}</td>
-                            <td colSpan={2}></td>
-                          </tr>
-                        );
+                              </td>
+                              <td colSpan={days.length} className="p-2 text-right text-xs text-muted-foreground">
+                                {isCollapsed ? 'Klicka för att expandera' : 'Klicka för att komprimera'}
+                              </td>
+                              <td className="p-2 text-right mono font-semibold">{projectWeekTotal.toFixed(2)}</td>
+                              <td colSpan={2}></td>
+                            </tr>
+                          );
+                        }
                       }
+
 
                       const projectRows = rows.filter(r => !r.is_absence && r.project_id === projectId);
                       const canCollapse = projectRows.length > 1;
