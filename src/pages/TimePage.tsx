@@ -1809,7 +1809,25 @@ export default function TimePage() {
                   {rows.length > 0 && (
                     <tfoot>
                       <tr className="border-t bg-muted/40 font-semibold">
-                        <td className="p-2" colSpan={4}>Total</td>
+                        <td className="p-2" colSpan={4}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTotalsExpanded(v => {
+                                const nv = !v;
+                                if (user) {
+                                  try { localStorage.setItem(`totals_expanded:${user.id}`, nv ? '1' : '0'); } catch { /* ignore */ }
+                                }
+                                return nv;
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 rounded hover:bg-muted/60 px-1 -mx-1"
+                            aria-label={totalsExpanded ? 'Komprimera total' : 'Expandera total'}
+                          >
+                            {totalsExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                            <span>Total</span>
+                          </button>
+                        </td>
                         {days.map(d => {
                           const dt = totals.perDay[fmt(d)] ?? 0;
                           const wknd = isOffDay(d);
