@@ -140,6 +140,7 @@ export default function TimePage() {
   const [rowNotes, setRowNotes] = useState<Record<string, string>>({});
   const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(new Set());
   const [collapsedAbsences, setCollapsedAbsences] = useState<Set<string>>(new Set());
+  const [totalsExpanded, setTotalsExpanded] = useState<boolean>(false);
 
   // Ladda/spara komprimerat projekt-tillstånd per användare
   useEffect(() => {
