@@ -1369,17 +1369,14 @@ export default function TimePage() {
 
                       if (newProjectGroup && projectId) {
                         const proj = projects.find(p => p.id === projectId);
-                        currentProjectRows = rows.filter(r => !r.is_absence && r.project_id === projectId);
-                        const projectWeekTotal = currentProjectRows.reduce((s, r) => s + days.reduce((s2, d) => {
+                        const projectWeekTotal = projectRows.reduce((s, r) => s + days.reduce((s2, d) => {
                           const date = fmt(d);
                           const pendKey = `${r.key}::${date}`;
                           return s2 + (pendKey in pending ? pending[pendKey] : Number(r.cells[date]?.hours ?? 0));
                         }, 0), 0);
-                        const activityCount = currentProjectRows.length;
-                        currentProjectCanCollapse = activityCount > 1;
-                        const isCollapsed = currentProjectCanCollapse && collapsedProjects.has(projectId);
+                        const activityCount = projectRows.length;
 
-                        if (currentProjectCanCollapse) {
+                        if (canCollapse) {
                           nodes.push(
                             <tr
                               key={`group:${projectId}`}
