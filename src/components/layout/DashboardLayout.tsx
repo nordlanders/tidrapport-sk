@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useTheme } from '@/hooks/useTheme';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Footer from '@/components/layout/Footer';
@@ -10,10 +11,16 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 import {
   Clock, Settings, Users, LogOut, Menu, X, BarChart3,
-  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon
+  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon, Sun, Moon, Monitor
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -52,6 +59,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState<number>(0);
+  const { theme, setTheme } = useTheme();
 
   const canApprove = isAdmin || isApprover;
 
@@ -256,6 +264,27 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     <KeyRound className="h-4 w-4" /> Byt lösenord
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger className="cursor-pointer gap-2">
+                    {theme === 'dark' ? <Moon className="h-4 w-4" /> : theme === 'light' ? <Sun className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
+                    Tema
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="bg-popover z-50">
+                    <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setTheme(value as 'light' | 'dark' | 'system')}>
+                      <DropdownMenuRadioItem value="light" className="gap-2 cursor-pointer">
+                        <Sun className="h-4 w-4" /> Ljust
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="dark" className="gap-2 cursor-pointer">
+                        <Moon className="h-4 w-4" /> Mörkt
+                      </DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="system" className="gap-2 cursor-pointer">
+                        <Monitor className="h-4 w-4" /> System
+                      </DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={signOut} className="cursor-pointer">
                   <LogOut className="h-4 w-4 mr-2" /> Logga ut
                 </DropdownMenuItem>
