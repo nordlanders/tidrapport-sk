@@ -273,12 +273,20 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
             {activityData.length === 0 ? (
               <p className="text-muted-foreground text-sm py-8 text-center">Ingen arbetstid att visa.</p>
             ) : (
-              <div className="h-80 w-full">
+              <div className="w-full" style={{ height: Math.max(320, 40 * activityData.length) }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={activityData} layout="vertical" margin={{ top: 8, right: 56, left: 16, bottom: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                    <YAxis type="category" dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} width={140} />
+                    <YAxis
+                      type="category"
+                      dataKey="name"
+                      stroke="hsl(var(--muted-foreground))"
+                      fontSize={12}
+                      width={140}
+                      interval={0}
+                      tickMargin={8}
+                    />
                     <Tooltip
                       formatter={(v: number) => `${numberFmt(v)} h`}
                       contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
