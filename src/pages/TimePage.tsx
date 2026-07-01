@@ -398,51 +398,53 @@ export default function TimePage() {
     // Preserve insertion order: saved rows first (in entries order), then extra rows in the order they were added.
     // Blank/incomplete rows always go last so the user can fill them in.
     // If the user has manually reordered rows, respect that order first.
-    const orderIndex = new Map<string, number>();
-    rowOrder.forEach((k, i) => orderIndex.set(k, i));
-    const lookup = (r: Row) => {
-      // Sök både via stabil innehållsnyckel och via row.key (local_id för tomma rader)
-      const sk = stableKeyForRow(r);
-      if (orderIndex.has(sk)) return orderIndex.get(sk)!;
-      if (orderIndex.has(r.key)) return orderIndex.get(r.key)!;
-      return Number.MAX_SAFE_INTEGER;
-    };
+    const projectOrderIndex = new Map<string, number>();
+    projectOrder.forEach((id, i) => projectOrderIndex.set(id, i));
+    const projectNameFor = (r: Row) => projects.find(x => x.id === r.project_id)?.name ?? '';
+    const activityNameFor = (r: Row) => activities.find(x => x.id === r.activity_id)?.name ?? '';
+    const timeTypeOrderFor = (r: Row) => timeTypes.find(x => x.code === r.time_type)?.sort_order ?? Number.MAX_SAFE_INTEGER;
+    const absenceReasonNameFor = (r: Row) => absenceReasons.find(x => x.id === r.absence_reason_id)?.name ?? '';
+
     return result.sort((a, b) => {
-      const aHas = a.is_absence ? !!a.absence_reason_id : !!a.project_id;
-      const bHas = b.is_absence ? !!b.absence_reason_id : !!b.project_id;
-      // Incomplete rows always go last
-      if (!aHas && bHas) return 1;
-      if (aHas && !bHas) return -1;
+      const aProject = a.project_id;
+      const bProject = b.project_id;
+      const aGroupable = a.is_absence ? !!a.absence_reason_id : !!aProject;
+      const bGroupable = b.is_absence ? !!b.absence_reason_id : !!bProject;
+
+      // Incomplete rows (no project / no absence reason) always go last
+      if (!aGroupable && bGroupable) return 1;
+      if (aGroupable && !bGroupable) return -1;
+
       // Group: project rows first, absence rows after
-      if (aHas && bHas && a.is_absence !== b.is_absence) {
+      if (aGroupable && bGroupable && a.is_absence !== b.is_absence) {
         return a.is_absence ? 1 : -1;
       }
-      const ai = lookup(a);
-      const bi = lookup(b);
-      if (ai !== bi) return ai - bi;
-      // Default sort: by project name (or absence reason name), then activity name, then time type
-      const projectNameFor = (r: Row) => {
-        if (r.is_absence) {
-          return absenceReasons.find(x => x.id === r.absence_reason_id)?.name ?? '';
-        }
-        return projects.find(x => x.id === r.project_id)?.name ?? '';
-      };
-      const activityNameFor = (r: Row) => {
-        if (r.is_absence) return '';
-        return activities.find(x => x.id === r.activity_id)?.name ?? '';
-      };
-      const timeTypeOrderFor = (r: Row) => {
-        return timeTypes.find(x => x.code === r.time_type)?.sort_order ?? Number.MAX_SAFE_INTEGER;
-      };
-      const projectCmp = projectNameFor(a).localeCompare(projectNameFor(b), 'sv');
-      if (projectCmp !== 0) return projectCmp;
-      const activityCmp = activityNameFor(a).localeCompare(activityNameFor(b), 'sv');
-      if (activityCmp !== 0) return activityCmp;
-      const ttOrder = timeTypeOrderFor(a) - timeTypeOrderFor(b);
-      if (ttOrder !== 0) return ttOrder;
+
+      // Project rows: sort by project order, then project name, then activity name, then time type
+      if (!a.is_absence && !b.is_absence) {
+        const aOrder = aProject ? (projectOrderIndex.get(aProject) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
+        const bOrder = bProject ? (projectOrderIndex.get(bProject) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
+        if (aOrder !== bOrder) return aOrder - bOrder;
+        const projectCmp = projectNameFor(a).localeCompare(projectNameFor(b), 'sv');
+        if (projectCmp !== 0) return projectCmp;
+        // Activities within the same project are always shown in alphabetical order
+        const aActivity = activityNameFor(a);
+        const bActivity = activityNameFor(b);
+        if (aActivity === '' && bActivity !== '') return 1;
+        if (aActivity !== '' && bActivity === '') return -1;
+        const activityCmp = aActivity.localeCompare(bActivity, 'sv');
+        if (activityCmp !== 0) return activityCmp;
+        const ttOrder = timeTypeOrderFor(a) - timeTypeOrderFor(b);
+        if (ttOrder !== 0) return ttOrder;
+        return TIME_TYPE_LABELS[a.time_type].localeCompare(TIME_TYPE_LABELS[b.time_type], 'sv');
+      }
+
+      // Absence rows: sort by absence reason name, then time type
+      const reasonCmp = absenceReasonNameFor(a).localeCompare(absenceReasonNameFor(b), 'sv');
+      if (reasonCmp !== 0) return reasonCmp;
       return TIME_TYPE_LABELS[a.time_type].localeCompare(TIME_TYPE_LABELS[b.time_type], 'sv');
     });
-  }, [entries, extraRows, projects, activities, absenceReasons, timeTypes, rowOrder]);
+  }, [entries, extraRows, projects, activities, absenceReasons, timeTypes, projectOrder]);
 
   const totals = useMemo(() => {
     const perDay: Record<string, number> = {};
