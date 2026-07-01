@@ -1362,22 +1362,21 @@ export default function TimePage() {
                       const prevProjectId = prev && !prev.is_absence ? prev.project_id : null;
                       const newProjectGroup = !!projectId && projectId !== prevProjectId;
                       const nodes: React.ReactNode[] = [];
-                      let currentProjectRows: Row[] = [];
-                      let currentProjectCanCollapse = false;
+                      const projectRows = projectId ? rows.filter(r => !r.is_absence && r.project_id === projectId) : [];
+                      const canCollapse = projectRows.length > 1;
+                      const isCollapsed = canCollapse && !!projectId && collapsedProjects.has(projectId);
+                      const isSingleActivityProject = !row.is_absence && !!projectId && !canCollapse;
 
                       if (newProjectGroup && projectId) {
                         const proj = projects.find(p => p.id === projectId);
-                        currentProjectRows = rows.filter(r => !r.is_absence && r.project_id === projectId);
-                        const projectWeekTotal = currentProjectRows.reduce((s, r) => s + days.reduce((s2, d) => {
+                        const projectWeekTotal = projectRows.reduce((s, r) => s + days.reduce((s2, d) => {
                           const date = fmt(d);
                           const pendKey = `${r.key}::${date}`;
                           return s2 + (pendKey in pending ? pending[pendKey] : Number(r.cells[date]?.hours ?? 0));
                         }, 0), 0);
-                        const activityCount = currentProjectRows.length;
-                        currentProjectCanCollapse = activityCount > 1;
-                        const isCollapsed = currentProjectCanCollapse && collapsedProjects.has(projectId);
+                        const activityCount = projectRows.length;
 
-                        if (currentProjectCanCollapse) {
+                        if (canCollapse) {
                           nodes.push(
                             <tr
                               key={`group:${projectId}`}
@@ -1458,9 +1457,7 @@ export default function TimePage() {
                       }
 
 
-                      const canCollapse = currentProjectCanCollapse;
-                      const isCollapsed = canCollapse && !!projectId && collapsedProjects.has(projectId);
-                      const isSingleActivityProject = !row.is_absence && !!projectId && !canCollapse;
+
 
                       if (isCollapsed) return nodes;
                       nodes.push(
@@ -1532,7 +1529,7 @@ export default function TimePage() {
                                       onValueChange={(v) => changeRowProject(row, v)}
                                     >
                                       <SelectTrigger className={`h-9 ${proj?.is_capex ? 'border-amber-500 ring-1 ring-amber-500/40' : ''}`}>
-                                        <SelectValue placeholder="Välj projekt" />
+                                        <SelectValue placeholder={canCollapse ? "Samma projekt" : "Välj projekt"} />
                                       </SelectTrigger>
                                       <SelectContent>
                                         <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
@@ -1549,6 +1546,8 @@ export default function TimePage() {
                                 </div>
                               ) : row.is_absence ? (
                                 <span>Frånvaro</span>
+                              ) : canCollapse ? (
+                                <span className="text-muted-foreground text-sm">—</span>
                               ) : (
                                 <span className={proj?.is_capex ? 'inline-flex items-center' : ''}>
                                   {projectLabel(row.project_id)}
