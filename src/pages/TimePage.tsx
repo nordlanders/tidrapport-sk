@@ -1674,6 +1674,7 @@ export default function TimePage() {
                           </td>
                         </tr>
                       );
+                      return nodes;
                     })}
                   </tbody>
                   {rows.length > 0 && (
