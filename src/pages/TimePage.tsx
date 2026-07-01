@@ -1503,7 +1503,7 @@ export default function TimePage() {
                             <td className="p-1 align-middle text-center">
                               <button
                                 type="button"
-                                onClick={() => toggleAbsenceCollapsed('__absence_section__')}
+                                onClick={(e) => { e.stopPropagation(); toggleAbsenceCollapsed('__absence_section__'); }}
                                 className="p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
                                 aria-label={isAbsenceSectionCollapsed ? 'Expandera frånvaro' : 'Komprimera frånvaro'}
                               >
