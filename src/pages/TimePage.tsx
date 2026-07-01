@@ -509,33 +509,30 @@ export default function TimePage() {
     return absenceReasons.find(x => x.id === rid)?.name ?? '—';
   }
 
-  // --- Drag and drop reordering of rows ---
-  function reorderRows(fromKey: string, toKey: string) {
-    if (fromKey === toKey) return;
-    // Mappa visad row.key -> stabil nyckel (innehållsbaserad om möjligt) så att
-    // ordningen överlever en omladdning efter Spara.
-    const keyToStable = new Map<string, string>();
-    for (const r of rows) keyToStable.set(r.key, stableKeyForRow(r));
-    const currentStable = rows.map(r => keyToStable.get(r.key)!);
-    const base = rowOrder.length > 0
-      ? [...rowOrder.filter(k => currentStable.includes(k)), ...currentStable.filter(k => !rowOrder.includes(k))]
-      : currentStable;
-    const fromStable = keyToStable.get(fromKey) ?? fromKey;
-    const toStable = keyToStable.get(toKey) ?? toKey;
-    const fromIdx = base.indexOf(fromStable);
-    const toIdx = base.indexOf(toStable);
+  // --- Drag and drop reordering of project blocks ---
+  function reorderProjects(fromProjectId: string, toProjectId: string) {
+    if (fromProjectId === toProjectId) return;
+    const currentProjectIds = rows
+      .filter(r => !r.is_absence && r.project_id)
+      .map(r => r.project_id!);
+    const uniqueProjects = [...new Set(currentProjectIds)];
+    const base = projectOrder.length > 0
+      ? [...projectOrder.filter(id => uniqueProjects.includes(id)), ...uniqueProjects.filter(id => !projectOrder.includes(id))]
+      : uniqueProjects;
+    const fromIdx = base.indexOf(fromProjectId);
+    const toIdx = base.indexOf(toProjectId);
     if (fromIdx === -1 || toIdx === -1) return;
     const next = [...base];
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
-    setRowOrder(next);
+    setProjectOrder(next);
     // Spara per användare och vecka, samt som standardordning så att den
     // slår igenom på kommande veckor som inte har en egen ordning.
     if (user) {
       try {
         const json = JSON.stringify(next);
-        localStorage.setItem(rowOrderStorageKey(user.id, weekStart), json);
-        localStorage.setItem(rowOrderDefaultStorageKey(user.id), json);
+        localStorage.setItem(projectOrderStorageKey(user.id, weekStart), json);
+        localStorage.setItem(projectOrderDefaultStorageKey(user.id), json);
       } catch {
         /* ignore quota errors */
       }
