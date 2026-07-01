@@ -1378,7 +1378,7 @@ export default function TimePage() {
                           <tr
                             key={`group:${projectId}`}
                             className={cn(
-                              'border-b bg-muted/40 hover:bg-muted/60 cursor-pointer',
+                              'border-b bg-muted hover:bg-muted/80 cursor-pointer italic',
                               sectionBoundary && 'border-t-2 border-t-foreground/40',
                             )}
                             onClick={() => toggleProjectCollapsed(projectId)}
@@ -1388,7 +1388,7 @@ export default function TimePage() {
                                 ? <ChevronRight className="h-4 w-4 inline" />
                                 : <ChevronDown className="h-4 w-4 inline" />}
                             </td>
-                            <td className="p-2 align-middle font-semibold" colSpan={3}>
+                            <td className="p-2 align-middle font-bold italic" colSpan={3}>
                               <span className="inline-flex items-center gap-2 flex-wrap">
                                 {proj?.name ?? projectLabel(projectId)}
                                 {proj?.is_capex && (
