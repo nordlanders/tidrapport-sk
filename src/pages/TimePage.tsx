@@ -101,13 +101,13 @@ function stableKeyForRow(row: { is_absence: boolean; project_id: string | null; 
   return row.local_id ?? row.key;
 }
 
-function rowOrderStorageKey(userId: string, weekStart: Date) {
-  return `time-row-order::${userId}::${format(weekStart, 'yyyy-MM-dd')}`;
+function projectOrderStorageKey(userId: string, weekStart: Date) {
+  return `time-project-order::${userId}::${format(weekStart, 'yyyy-MM-dd')}`;
 }
 
 // Standardordning per användare som används för veckor utan egen sparad ordning.
-function rowOrderDefaultStorageKey(userId: string) {
-  return `time-row-order::${userId}::default`;
+function projectOrderDefaultStorageKey(userId: string) {
+  return `time-project-order::${userId}::default`;
 }
 
 export default function TimePage() {
@@ -132,8 +132,8 @@ export default function TimePage() {
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  // User-defined ordering of row keys (drag and drop). Resets when the week changes.
-  const [rowOrder, setRowOrder] = useState<string[]>([]);
+  // User-defined ordering of project blocks (drag and drop). Resets when the week changes.
+  const [projectOrder, setProjectOrder] = useState<string[]>([]);
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   // Per-row, per-week notes. Keyed by stableKeyForRow (content-based for fully selected rows).
@@ -204,16 +204,16 @@ export default function TimePage() {
     setLoading(true);
     setExtraRows([]);
     setPendingRemovals(new Set());
-    // Återställ sparad ordning för aktuell vecka. Om ingen finns används
+    // Återställ sparad projektordning för aktuell vecka. Om ingen finns används
     // användarens standardordning (senast sparade ordning från någon vecka),
     // så att en ny sortering slår igenom på kommande veckor automatiskt.
     try {
       const raw =
-        localStorage.getItem(rowOrderStorageKey(user!.id, weekStart)) ??
-        localStorage.getItem(rowOrderDefaultStorageKey(user!.id));
-      setRowOrder(raw ? JSON.parse(raw) : []);
+        localStorage.getItem(projectOrderStorageKey(user!.id, weekStart)) ??
+        localStorage.getItem(projectOrderDefaultStorageKey(user!.id));
+      setProjectOrder(raw ? JSON.parse(raw) : []);
     } catch {
-      setRowOrder([]);
+      setProjectOrder([]);
     }
     setDirty(false);
     const ws = fmt(weekStart);
@@ -398,51 +398,53 @@ export default function TimePage() {
     // Preserve insertion order: saved rows first (in entries order), then extra rows in the order they were added.
     // Blank/incomplete rows always go last so the user can fill them in.
     // If the user has manually reordered rows, respect that order first.
-    const orderIndex = new Map<string, number>();
-    rowOrder.forEach((k, i) => orderIndex.set(k, i));
-    const lookup = (r: Row) => {
-      // Sök både via stabil innehållsnyckel och via row.key (local_id för tomma rader)
-      const sk = stableKeyForRow(r);
-      if (orderIndex.has(sk)) return orderIndex.get(sk)!;
-      if (orderIndex.has(r.key)) return orderIndex.get(r.key)!;
-      return Number.MAX_SAFE_INTEGER;
-    };
+    const projectOrderIndex = new Map<string, number>();
+    projectOrder.forEach((id, i) => projectOrderIndex.set(id, i));
+    const projectNameFor = (r: Row) => projects.find(x => x.id === r.project_id)?.name ?? '';
+    const activityNameFor = (r: Row) => activities.find(x => x.id === r.activity_id)?.name ?? '';
+    const timeTypeOrderFor = (r: Row) => timeTypes.find(x => x.code === r.time_type)?.sort_order ?? Number.MAX_SAFE_INTEGER;
+    const absenceReasonNameFor = (r: Row) => absenceReasons.find(x => x.id === r.absence_reason_id)?.name ?? '';
+
     return result.sort((a, b) => {
-      const aHas = a.is_absence ? !!a.absence_reason_id : !!a.project_id;
-      const bHas = b.is_absence ? !!b.absence_reason_id : !!b.project_id;
-      // Incomplete rows always go last
-      if (!aHas && bHas) return 1;
-      if (aHas && !bHas) return -1;
+      const aProject = a.project_id;
+      const bProject = b.project_id;
+      const aGroupable = a.is_absence ? !!a.absence_reason_id : !!aProject;
+      const bGroupable = b.is_absence ? !!b.absence_reason_id : !!bProject;
+
+      // Incomplete rows (no project / no absence reason) always go last
+      if (!aGroupable && bGroupable) return 1;
+      if (aGroupable && !bGroupable) return -1;
+
       // Group: project rows first, absence rows after
-      if (aHas && bHas && a.is_absence !== b.is_absence) {
+      if (aGroupable && bGroupable && a.is_absence !== b.is_absence) {
         return a.is_absence ? 1 : -1;
       }
-      const ai = lookup(a);
-      const bi = lookup(b);
-      if (ai !== bi) return ai - bi;
-      // Default sort: by project name (or absence reason name), then activity name, then time type
-      const projectNameFor = (r: Row) => {
-        if (r.is_absence) {
-          return absenceReasons.find(x => x.id === r.absence_reason_id)?.name ?? '';
-        }
-        return projects.find(x => x.id === r.project_id)?.name ?? '';
-      };
-      const activityNameFor = (r: Row) => {
-        if (r.is_absence) return '';
-        return activities.find(x => x.id === r.activity_id)?.name ?? '';
-      };
-      const timeTypeOrderFor = (r: Row) => {
-        return timeTypes.find(x => x.code === r.time_type)?.sort_order ?? Number.MAX_SAFE_INTEGER;
-      };
-      const projectCmp = projectNameFor(a).localeCompare(projectNameFor(b), 'sv');
-      if (projectCmp !== 0) return projectCmp;
-      const activityCmp = activityNameFor(a).localeCompare(activityNameFor(b), 'sv');
-      if (activityCmp !== 0) return activityCmp;
-      const ttOrder = timeTypeOrderFor(a) - timeTypeOrderFor(b);
-      if (ttOrder !== 0) return ttOrder;
+
+      // Project rows: sort by project order, then project name, then activity name, then time type
+      if (!a.is_absence && !b.is_absence) {
+        const aOrder = aProject ? (projectOrderIndex.get(aProject) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
+        const bOrder = bProject ? (projectOrderIndex.get(bProject) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
+        if (aOrder !== bOrder) return aOrder - bOrder;
+        const projectCmp = projectNameFor(a).localeCompare(projectNameFor(b), 'sv');
+        if (projectCmp !== 0) return projectCmp;
+        // Activities within the same project are always shown in alphabetical order
+        const aActivity = activityNameFor(a);
+        const bActivity = activityNameFor(b);
+        if (aActivity === '' && bActivity !== '') return 1;
+        if (aActivity !== '' && bActivity === '') return -1;
+        const activityCmp = aActivity.localeCompare(bActivity, 'sv');
+        if (activityCmp !== 0) return activityCmp;
+        const ttOrder = timeTypeOrderFor(a) - timeTypeOrderFor(b);
+        if (ttOrder !== 0) return ttOrder;
+        return TIME_TYPE_LABELS[a.time_type].localeCompare(TIME_TYPE_LABELS[b.time_type], 'sv');
+      }
+
+      // Absence rows: sort by absence reason name, then time type
+      const reasonCmp = absenceReasonNameFor(a).localeCompare(absenceReasonNameFor(b), 'sv');
+      if (reasonCmp !== 0) return reasonCmp;
       return TIME_TYPE_LABELS[a.time_type].localeCompare(TIME_TYPE_LABELS[b.time_type], 'sv');
     });
-  }, [entries, extraRows, projects, activities, absenceReasons, timeTypes, rowOrder]);
+  }, [entries, extraRows, projects, activities, absenceReasons, timeTypes, projectOrder]);
 
   const totals = useMemo(() => {
     const perDay: Record<string, number> = {};
@@ -507,33 +509,30 @@ export default function TimePage() {
     return absenceReasons.find(x => x.id === rid)?.name ?? '—';
   }
 
-  // --- Drag and drop reordering of rows ---
-  function reorderRows(fromKey: string, toKey: string) {
-    if (fromKey === toKey) return;
-    // Mappa visad row.key -> stabil nyckel (innehållsbaserad om möjligt) så att
-    // ordningen överlever en omladdning efter Spara.
-    const keyToStable = new Map<string, string>();
-    for (const r of rows) keyToStable.set(r.key, stableKeyForRow(r));
-    const currentStable = rows.map(r => keyToStable.get(r.key)!);
-    const base = rowOrder.length > 0
-      ? [...rowOrder.filter(k => currentStable.includes(k)), ...currentStable.filter(k => !rowOrder.includes(k))]
-      : currentStable;
-    const fromStable = keyToStable.get(fromKey) ?? fromKey;
-    const toStable = keyToStable.get(toKey) ?? toKey;
-    const fromIdx = base.indexOf(fromStable);
-    const toIdx = base.indexOf(toStable);
+  // --- Drag and drop reordering of project blocks ---
+  function reorderProjects(fromProjectId: string, toProjectId: string) {
+    if (fromProjectId === toProjectId) return;
+    const currentProjectIds = rows
+      .filter(r => !r.is_absence && r.project_id)
+      .map(r => r.project_id!);
+    const uniqueProjects = [...new Set(currentProjectIds)];
+    const base = projectOrder.length > 0
+      ? [...projectOrder.filter(id => uniqueProjects.includes(id)), ...uniqueProjects.filter(id => !projectOrder.includes(id))]
+      : uniqueProjects;
+    const fromIdx = base.indexOf(fromProjectId);
+    const toIdx = base.indexOf(toProjectId);
     if (fromIdx === -1 || toIdx === -1) return;
     const next = [...base];
     const [moved] = next.splice(fromIdx, 1);
     next.splice(toIdx, 0, moved);
-    setRowOrder(next);
+    setProjectOrder(next);
     // Spara per användare och vecka, samt som standardordning så att den
     // slår igenom på kommande veckor som inte har en egen ordning.
     if (user) {
       try {
         const json = JSON.stringify(next);
-        localStorage.setItem(rowOrderStorageKey(user.id, weekStart), json);
-        localStorage.setItem(rowOrderDefaultStorageKey(user.id), json);
+        localStorage.setItem(projectOrderStorageKey(user.id, weekStart), json);
+        localStorage.setItem(projectOrderDefaultStorageKey(user.id), json);
       } catch {
         /* ignore quota errors */
       }
@@ -1378,22 +1377,62 @@ export default function TimePage() {
                         nodes.push(
                           <tr
                             key={`group:${projectId}`}
+                            draggable={false}
+                            onDragOver={(e) => {
+                              if (!draggingKey || draggingKey === projectId) return;
+                              e.preventDefault();
+                              if (dragOverKey !== projectId) setDragOverKey(projectId);
+                            }}
+                            onDragLeave={() => {
+                              if (dragOverKey === projectId) setDragOverKey(null);
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              if (draggingKey && draggingKey !== projectId) {
+                                reorderProjects(draggingKey, projectId);
+                              }
+                              setDraggingKey(null);
+                              setDragOverKey(null);
+                            }}
                             className={cn(
                               'border-b bg-muted hover:bg-muted/80 italic',
-                              canCollapse && 'cursor-pointer',
                               sectionBoundary && 'border-t-2 border-t-foreground/40',
+                              draggingKey === projectId && 'opacity-40',
+                              dragOverKey === projectId && draggingKey !== projectId && 'bg-primary/10',
                             )}
-                            onClick={canCollapse ? () => toggleProjectCollapsed(projectId) : undefined}
                           >
                             <td className="p-1 align-middle text-center">
                               {canCollapse && (
-                                isCollapsed
-                                  ? <ChevronRight className="h-4 w-4 inline" />
-                                  : <ChevronDown className="h-4 w-4 inline" />
+                                <button
+                                  type="button"
+                                  onClick={() => toggleProjectCollapsed(projectId)}
+                                  className="p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
+                                  aria-label={isCollapsed ? 'Expandera projekt' : 'Komprimera projekt'}
+                                >
+                                  {isCollapsed
+                                    ? <ChevronRight className="h-4 w-4 inline" />
+                                    : <ChevronDown className="h-4 w-4 inline" />}
+                                </button>
                               )}
                             </td>
                             <td className="p-2 align-middle font-bold italic" colSpan={3}>
                               <span className="inline-flex items-center gap-2 flex-wrap">
+                                <button
+                                  type="button"
+                                  draggable
+                                  onClick={(e) => e.stopPropagation()}
+                                  onDragStart={(e) => {
+                                    setDraggingKey(projectId);
+                                    e.dataTransfer.effectAllowed = 'move';
+                                    try { e.dataTransfer.setData('text/plain', projectId); } catch {}
+                                  }}
+                                  onDragEnd={() => { setDraggingKey(null); setDragOverKey(null); }}
+                                  className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
+                                  title="Dra för att ändra projektordning"
+                                  aria-label="Dra för att ändra projektordning"
+                                >
+                                  <GripVertical className="h-4 w-4" />
+                                </button>
                                 {proj?.name ?? projectLabel(projectId)}
                                 {proj?.is_capex && (
                                   <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>
