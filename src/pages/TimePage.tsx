@@ -1532,7 +1532,7 @@ export default function TimePage() {
                                       onValueChange={(v) => changeRowProject(row, v)}
                                     >
                                       <SelectTrigger className={`h-9 ${proj?.is_capex ? 'border-amber-500 ring-1 ring-amber-500/40' : ''}`}>
-                                        <SelectValue placeholder="Välj projekt" />
+                                        <SelectValue placeholder={canCollapse ? "Samma projekt" : "Välj projekt"} />
                                       </SelectTrigger>
                                       <SelectContent>
                                         <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
@@ -1549,6 +1549,8 @@ export default function TimePage() {
                                 </div>
                               ) : row.is_absence ? (
                                 <span>Frånvaro</span>
+                              ) : canCollapse ? (
+                                <span className="text-muted-foreground text-sm">—</span>
                               ) : (
                                 <span className={proj?.is_capex ? 'inline-flex items-center' : ''}>
                                   {projectLabel(row.project_id)}
