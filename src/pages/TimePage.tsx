@@ -1377,22 +1377,62 @@ export default function TimePage() {
                         nodes.push(
                           <tr
                             key={`group:${projectId}`}
+                            draggable={false}
+                            onDragOver={(e) => {
+                              if (!draggingKey || draggingKey === projectId) return;
+                              e.preventDefault();
+                              if (dragOverKey !== projectId) setDragOverKey(projectId);
+                            }}
+                            onDragLeave={() => {
+                              if (dragOverKey === projectId) setDragOverKey(null);
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              if (draggingKey && draggingKey !== projectId) {
+                                reorderProjects(draggingKey, projectId);
+                              }
+                              setDraggingKey(null);
+                              setDragOverKey(null);
+                            }}
                             className={cn(
                               'border-b bg-muted hover:bg-muted/80 italic',
-                              canCollapse && 'cursor-pointer',
                               sectionBoundary && 'border-t-2 border-t-foreground/40',
+                              draggingKey === projectId && 'opacity-40',
+                              dragOverKey === projectId && draggingKey !== projectId && 'bg-primary/10',
                             )}
-                            onClick={canCollapse ? () => toggleProjectCollapsed(projectId) : undefined}
                           >
                             <td className="p-1 align-middle text-center">
                               {canCollapse && (
-                                isCollapsed
-                                  ? <ChevronRight className="h-4 w-4 inline" />
-                                  : <ChevronDown className="h-4 w-4 inline" />
+                                <button
+                                  type="button"
+                                  onClick={() => toggleProjectCollapsed(projectId)}
+                                  className="p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
+                                  aria-label={isCollapsed ? 'Expandera projekt' : 'Komprimera projekt'}
+                                >
+                                  {isCollapsed
+                                    ? <ChevronRight className="h-4 w-4 inline" />
+                                    : <ChevronDown className="h-4 w-4 inline" />}
+                                </button>
                               )}
                             </td>
                             <td className="p-2 align-middle font-bold italic" colSpan={3}>
                               <span className="inline-flex items-center gap-2 flex-wrap">
+                                <button
+                                  type="button"
+                                  draggable
+                                  onClick={(e) => e.stopPropagation()}
+                                  onDragStart={(e) => {
+                                    setDraggingKey(projectId);
+                                    e.dataTransfer.effectAllowed = 'move';
+                                    try { e.dataTransfer.setData('text/plain', projectId); } catch {}
+                                  }}
+                                  onDragEnd={() => { setDraggingKey(null); setDragOverKey(null); }}
+                                  className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
+                                  title="Dra för att ändra projektordning"
+                                  aria-label="Dra för att ändra projektordning"
+                                >
+                                  <GripVertical className="h-4 w-4" />
+                                </button>
                                 {proj?.name ?? projectLabel(projectId)}
                                 {proj?.is_capex && (
                                   <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>
