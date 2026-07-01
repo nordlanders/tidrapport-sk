@@ -1458,24 +1458,64 @@ export default function TimePage() {
                       }
 
 
-                      const projectRows = rows.filter(r => !r.is_absence && r.project_id === projectId);
-                      const canCollapse = projectRows.length > 1;
+                      const canCollapse = currentProjectCanCollapse;
                       const isCollapsed = canCollapse && !!projectId && collapsedProjects.has(projectId);
+                      const isSingleActivityProject = !row.is_absence && !!projectId && !canCollapse;
 
                       if (isCollapsed) return nodes;
                       nodes.push(
                         <tr
                           key={row.key}
+                          draggable={false}
+                          onDragOver={(e) => {
+                            if (!isSingleActivityProject || !draggingKey || draggingKey === projectId) return;
+                            e.preventDefault();
+                            if (dragOverKey !== projectId) setDragOverKey(projectId);
+                          }}
+                          onDragLeave={() => {
+                            if (!isSingleActivityProject) return;
+                            if (dragOverKey === projectId) setDragOverKey(null);
+                          }}
+                          onDrop={(e) => {
+                            if (!isSingleActivityProject) return;
+                            e.preventDefault();
+                            if (draggingKey && draggingKey !== projectId) {
+                              reorderProjects(draggingKey, projectId);
+                            }
+                            setDraggingKey(null);
+                            setDragOverKey(null);
+                          }}
                           className={cn(
                             'border-b hover:bg-muted/50 transition-colors',
                             idx % 2 === 1 && 'bg-muted/30',
                             sectionBoundary && 'border-t-2 border-t-foreground/40',
                             row.is_absence && 'bg-absence text-absence-foreground',
                             markedForRemoval && 'opacity-50 line-through bg-destructive/5',
+                            isSingleActivityProject && draggingKey === projectId && 'opacity-40',
+                            isSingleActivityProject && dragOverKey === projectId && draggingKey !== projectId && 'bg-primary/10',
                           )}
                         >
-                          <td className="p-1 align-middle"></td>
-                          <td className="p-2 align-middle font-medium">
+                          <td className="p-1 align-middle text-center">
+                            {isSingleActivityProject && (
+                              <button
+                                type="button"
+                                draggable
+                                onClick={(e) => e.stopPropagation()}
+                                onDragStart={(e) => {
+                                  setDraggingKey(projectId);
+                                  e.dataTransfer.effectAllowed = 'move';
+                                  try { e.dataTransfer.setData('text/plain', projectId); } catch {}
+                                }}
+                                onDragEnd={() => { setDraggingKey(null); setDragOverKey(null); }}
+                                className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
+                                title="Dra för att ändra projektordning"
+                                aria-label="Dra för att ändra projektordning"
+                              >
+                                <GripVertical className="h-4 w-4" />
+                              </button>
+                            )}
+                          </td>
+                          <td className={cn("p-2 align-middle", isSingleActivityProject ? "font-bold italic" : "font-medium")}>
                             {(() => {
                               const proj = row.project_id ? projects.find(p => p.id === row.project_id) : null;
                               const capexBadge = proj?.is_capex ? (
