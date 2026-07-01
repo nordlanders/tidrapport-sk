@@ -1416,8 +1416,9 @@ export default function TimePage() {
                                 setDraggingKey(null);
                                 setDragOverKey(null);
                               }}
+                              onClick={() => toggleProjectCollapsed(projectId)}
                               className={cn(
-                                'border-b bg-muted hover:bg-muted/80 italic',
+                                'border-b bg-muted hover:bg-muted/80 italic cursor-pointer',
                                 sectionBoundary && 'border-t-2 border-t-foreground/40',
                                 draggingKey === projectId && 'opacity-40',
                                 dragOverKey === projectId && draggingKey !== projectId && 'bg-primary/10',
