@@ -140,6 +140,7 @@ export default function TimePage() {
   const [rowNotes, setRowNotes] = useState<Record<string, string>>({});
   const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(new Set());
   const [collapsedAbsences, setCollapsedAbsences] = useState<Set<string>>(new Set());
+  const [totalsExpanded, setTotalsExpanded] = useState<boolean>(false);
 
   // Ladda/spara komprimerat projekt-tillstånd per användare
   useEffect(() => {
@@ -155,6 +156,8 @@ export default function TimePage() {
         const arrAbs = JSON.parse(rawAbs) as string[];
         setCollapsedAbsences(new Set(arrAbs));
       }
+      const rawTot = localStorage.getItem(`totals_expanded:${user.id}`);
+      if (rawTot) setTotalsExpanded(rawTot === '1');
     } catch { /* ignore */ }
   }, [user]);
   const toggleProjectCollapsed = (projectId: string) => {
@@ -1806,7 +1809,25 @@ export default function TimePage() {
                   {rows.length > 0 && (
                     <tfoot>
                       <tr className="border-t bg-muted/40 font-semibold">
-                        <td className="p-2" colSpan={4}>Total</td>
+                        <td className="p-2" colSpan={4}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTotalsExpanded(v => {
+                                const nv = !v;
+                                if (user) {
+                                  try { localStorage.setItem(`totals_expanded:${user.id}`, nv ? '1' : '0'); } catch { /* ignore */ }
+                                }
+                                return nv;
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 rounded hover:bg-muted/60 px-1 -mx-1"
+                            aria-label={totalsExpanded ? 'Komprimera total' : 'Expandera total'}
+                          >
+                            {totalsExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                            <span>Total</span>
+                          </button>
+                        </td>
                         {days.map(d => {
                           const dt = totals.perDay[fmt(d)] ?? 0;
                           const wknd = isOffDay(d);
@@ -1829,6 +1850,7 @@ export default function TimePage() {
                         <td></td>
                         <td></td>
                       </tr>
+                      {totalsExpanded && (<>
                       <tr className="bg-muted/20 text-muted-foreground text-xs">
                         <td className="p-2" colSpan={4}>Ordinarie arbetstid obeaktad ev frånvaro</td>
                         {days.map(d => {
@@ -1867,6 +1889,7 @@ export default function TimePage() {
                         <td></td>
                         <td></td>
                       </tr>
+                      </>)}
                     </tfoot>
                   )}
                 </table>
