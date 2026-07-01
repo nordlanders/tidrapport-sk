@@ -1388,7 +1388,7 @@ export default function TimePage() {
                                 ? <ChevronRight className="h-4 w-4 inline" />
                                 : <ChevronDown className="h-4 w-4 inline" />}
                             </td>
-                            <td className="p-2 align-middle font-semibold" colSpan={3}>
+                            <td className="p-2 align-middle font-bold italic" colSpan={3}>
                               <span className="inline-flex items-center gap-2 flex-wrap">
                                 {proj?.name ?? projectLabel(projectId)}
                                 {proj?.is_capex && (
