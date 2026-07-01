@@ -1889,6 +1889,7 @@ export default function TimePage() {
                         <td></td>
                         <td></td>
                       </tr>
+                      </>)}
                     </tfoot>
                   )}
                 </table>
