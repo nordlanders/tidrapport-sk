@@ -1416,8 +1416,9 @@ export default function TimePage() {
                                 setDraggingKey(null);
                                 setDragOverKey(null);
                               }}
+                              onClick={() => toggleProjectCollapsed(projectId)}
                               className={cn(
-                                'border-b bg-muted hover:bg-muted/80 italic',
+                                'border-b bg-muted hover:bg-muted/80 italic cursor-pointer',
                                 sectionBoundary && 'border-t-2 border-t-foreground/40',
                                 draggingKey === projectId && 'opacity-40',
                                 dragOverKey === projectId && draggingKey !== projectId && 'bg-primary/10',
@@ -1426,7 +1427,7 @@ export default function TimePage() {
                               <td className="p-1 align-middle text-center">
                                 <button
                                   type="button"
-                                  onClick={() => toggleProjectCollapsed(projectId)}
+                                  onClick={(e) => { e.stopPropagation(); toggleProjectCollapsed(projectId); }}
                                   className="p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
                                   aria-label={isCollapsed ? 'Expandera projekt' : 'Komprimera projekt'}
                                 >
@@ -1493,15 +1494,16 @@ export default function TimePage() {
                           <tr
                             key="group:absence:section"
                             draggable={false}
+                            onClick={() => toggleAbsenceCollapsed('__absence_section__')}
                             className={cn(
-                              'border-b bg-muted hover:bg-muted/80 italic',
+                              'border-b bg-muted hover:bg-muted/80 italic cursor-pointer',
                               sectionBoundary && 'border-t-2 border-t-foreground/40',
                             )}
                           >
                             <td className="p-1 align-middle text-center">
                               <button
                                 type="button"
-                                onClick={() => toggleAbsenceCollapsed('__absence_section__')}
+                                onClick={(e) => { e.stopPropagation(); toggleAbsenceCollapsed('__absence_section__'); }}
                                 className="p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
                                 aria-label={isAbsenceSectionCollapsed ? 'Expandera frånvaro' : 'Komprimera frånvaro'}
                               >
