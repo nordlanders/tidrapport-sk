@@ -1457,10 +1457,6 @@ export default function TimePage() {
                       }
 
 
-                      const projectRows = rows.filter(r => !r.is_absence && r.project_id === projectId);
-                      const canCollapse = projectRows.length > 1;
-                      const isCollapsed = canCollapse && !!projectId && collapsedProjects.has(projectId);
-                      const isSingleActivityProject = !row.is_absence && !!projectId && !canCollapse;
 
 
                       if (isCollapsed) return nodes;
