@@ -101,13 +101,13 @@ function stableKeyForRow(row: { is_absence: boolean; project_id: string | null; 
   return row.local_id ?? row.key;
 }
 
-function rowOrderStorageKey(userId: string, weekStart: Date) {
-  return `time-row-order::${userId}::${format(weekStart, 'yyyy-MM-dd')}`;
+function projectOrderStorageKey(userId: string, weekStart: Date) {
+  return `time-project-order::${userId}::${format(weekStart, 'yyyy-MM-dd')}`;
 }
 
 // Standardordning per användare som används för veckor utan egen sparad ordning.
-function rowOrderDefaultStorageKey(userId: string) {
-  return `time-row-order::${userId}::default`;
+function projectOrderDefaultStorageKey(userId: string) {
+  return `time-project-order::${userId}::default`;
 }
 
 export default function TimePage() {
