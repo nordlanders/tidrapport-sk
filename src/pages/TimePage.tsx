@@ -1563,24 +1563,7 @@ export default function TimePage() {
                           )}
                         >
                           <td className="p-1 align-middle text-center">
-                            {isSingleActivityProject && (
-                              <button
-                                type="button"
-                                draggable
-                                onClick={(e) => e.stopPropagation()}
-                                onDragStart={(e) => {
-                                  setDraggingKey(projectId);
-                                  e.dataTransfer.effectAllowed = 'move';
-                                  try { e.dataTransfer.setData('text/plain', projectId); } catch {}
-                                }}
-                                onDragEnd={() => { setDraggingKey(null); setDragOverKey(null); }}
-                                className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
-                                title="Dra för att ändra projektordning"
-                                aria-label="Dra för att ändra projektordning"
-                              >
-                                <GripVertical className="h-4 w-4" />
-                              </button>
-                            )}
+                            {/* Flytthandtag för enaktivitetsprojekt finns nu i projektnamnscellen */}
                           </td>
                           <td className={cn("p-2 align-middle", isSingleActivityProject ? "font-bold italic" : "font-medium")}>
                             {(() => {
