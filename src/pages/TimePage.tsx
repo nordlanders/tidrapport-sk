@@ -1362,7 +1362,6 @@ export default function TimePage() {
                       const projectId = !row.is_absence ? row.project_id : null;
                       const prevProjectId = prev && !prev.is_absence ? prev.project_id : null;
                       const newProjectGroup = !!projectId && projectId !== prevProjectId;
-                      const isCollapsed = !!projectId && collapsedProjects.has(projectId);
                       const nodes: React.ReactNode[] = [];
 
                       if (newProjectGroup && projectId) {
@@ -1375,7 +1374,7 @@ export default function TimePage() {
                         }, 0), 0);
                         const activityCount = projectRows.length;
                         const canCollapse = activityCount > 1;
-                        const isCollapsed = canCollapse && !!projectId && collapsedProjects.has(projectId);
+                        const isCollapsed = canCollapse && collapsedProjects.has(projectId);
                         nodes.push(
                           <tr
                             key={`group:${projectId}`}
@@ -1415,6 +1414,10 @@ export default function TimePage() {
                           </tr>
                         );
                       }
+
+                      const projectRows = rows.filter(r => !r.is_absence && r.project_id === projectId);
+                      const canCollapse = projectRows.length > 1;
+                      const isCollapsed = canCollapse && !!projectId && collapsedProjects.has(projectId);
 
                       if (isCollapsed) return nodes;
                       nodes.push(
