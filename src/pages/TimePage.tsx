@@ -1494,8 +1494,9 @@ export default function TimePage() {
                           <tr
                             key="group:absence:section"
                             draggable={false}
+                            onClick={() => toggleAbsenceCollapsed('__absence_section__')}
                             className={cn(
-                              'border-b bg-muted hover:bg-muted/80 italic',
+                              'border-b bg-muted hover:bg-muted/80 italic cursor-pointer',
                               sectionBoundary && 'border-t-2 border-t-foreground/40',
                             )}
                           >
