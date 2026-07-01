@@ -467,6 +467,12 @@ export default function ReportsPage() {
               <div className="stat-card">
                 <p className="text-sm text-muted-foreground">Totala timmar</p>
                 <p className="text-3xl font-bold mono mt-1">{totalHours.toFixed(2)}</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  varav {filtered
+                    .filter(e => e.is_absence)
+                    .reduce((s, e) => s + Number(e.hours), 0)
+                    .toFixed(2)} timmar är frånvaro
+                </p>
               </div>
               <div className="stat-card">
                 <p className="text-sm text-muted-foreground">Antal poster</p>
