@@ -1610,7 +1610,11 @@ export default function TimePage() {
                                   {numBadge}
                                 </div>
                               ) : row.is_absence ? (
-                                <span>Frånvaro</span>
+                                canCollapseAbsenceSection ? (
+                                  <span className="text-muted-foreground text-sm">—</span>
+                                ) : (
+                                  <span>Frånvaro</span>
+                                )
                               ) : canCollapse ? (
                                 <span className="text-muted-foreground text-sm">—</span>
                               ) : (
