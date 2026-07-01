@@ -14,10 +14,19 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/a9f4aeb3-6016-4a53-8de4-c62db77ca7a3/id-preview-102801dc--ec640bcc-01d5-4ba4-8351-c0ca963a357c.lovable.app-1777223089613.png">
     <meta property="og:title" content="Tidrapport">
-  <meta name="twitter:title" content="Tidrapport">
-  <meta property="og:description" content="Time Tracker Buddy is a web application for logging and managing work hours.">
-  <meta name="twitter:description" content="Time Tracker Buddy is a web application for logging and managing work hours.">
-</head>
+    <meta name="twitter:title" content="Tidrapport">
+    <meta property="og:description" content="Tidrapport – webbapplikation för att registrera och hantera arbetstid.">
+    <meta name="twitter:description" content="Tidrapport – webbapplikation för att registrera och hantera arbetstid.">
+    <meta name="color-scheme" content="light dark">
+    <script>
+      (function () {
+        const theme = localStorage.getItem('theme') || 'system';
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const effective = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
+        document.documentElement.classList.add(effective);
+      })();
+    </script>
+
 
   <body>
     <div id="root"></div>
