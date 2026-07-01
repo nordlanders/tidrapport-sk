@@ -32,8 +32,9 @@
     --note: 48 95% 65%;
     --note-foreground: 222 47% 11%;
 
-    --absence: 0 80% 96%;
-    --absence-foreground: 0 70% 35%;
+    --absence: 0 70% 98%;
+    --absence-foreground: 0 65% 30%;
+
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
@@ -94,8 +95,9 @@
     --note: 48 90% 70%;
     --note-foreground: 222 47% 8%;
 
-    --absence: 0 40% 22%;
+    --absence: 0 35% 30%;
     --absence-foreground: 0 70% 90%;
+
 
     --destructive: 0 62% 45%;
     --destructive-foreground: 210 40% 98%;
