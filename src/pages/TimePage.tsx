@@ -20,7 +20,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import {
-  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, Send, Copy, CalendarDays, Save, Undo2, GripVertical, MessageCircle
+  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, ChevronDown, Send, Copy, CalendarDays, Save, Undo2, GripVertical, MessageCircle
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -138,6 +138,29 @@ export default function TimePage() {
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   // Per-row, per-week notes. Keyed by stableKeyForRow (content-based for fully selected rows).
   const [rowNotes, setRowNotes] = useState<Record<string, string>>({});
+  const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(new Set());
+
+  // Ladda/spara komprimerat projekt-tillstånd per användare
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const raw = localStorage.getItem(`collapsed_projects:${user.id}`);
+      if (raw) {
+        const arr = JSON.parse(raw) as string[];
+        setCollapsedProjects(new Set(arr));
+      }
+    } catch { /* ignore */ }
+  }, [user]);
+  const toggleProjectCollapsed = (projectId: string) => {
+    setCollapsedProjects(prev => {
+      const next = new Set(prev);
+      if (next.has(projectId)) next.delete(projectId); else next.add(projectId);
+      if (user) {
+        try { localStorage.setItem(`collapsed_projects:${user.id}`, JSON.stringify([...next])); } catch { /* ignore */ }
+      }
+      return next;
+    });
+  };
   const { isBridgeDay, getBridgeDayName } = useBridgeDays();
 
   // Varna användaren om de försöker navigera bort med osparade ändringar
@@ -1318,7 +1341,7 @@ export default function TimePage() {
                           Inga rader än. Klicka <strong>Lägg till rad</strong> för att börja.
                         </td>
                       </tr>
-                    ) : rows.map((row, idx) => {
+                    ) : rows.flatMap((row, idx) => {
                       const rowTotal = days.reduce((s, d) => {
                         const date = fmt(d);
                         const pendKey = `${row.key}::${date}`;
@@ -1334,7 +1357,62 @@ export default function TimePage() {
                       // Tydlig avskiljande linje när vi byter mellan projekt- och frånvarorader
                       const prev = idx > 0 ? rows[idx - 1] : null;
                       const sectionBoundary = prev !== null && prev.is_absence !== row.is_absence;
-                      return (
+
+                      // Grupphuvud per projekt (kan komprimeras/expanderas)
+                      const projectId = !row.is_absence ? row.project_id : null;
+                      const prevProjectId = prev && !prev.is_absence ? prev.project_id : null;
+                      const newProjectGroup = !!projectId && projectId !== prevProjectId;
+                      const isCollapsed = !!projectId && collapsedProjects.has(projectId);
+                      const nodes: React.ReactNode[] = [];
+
+                      if (newProjectGroup && projectId) {
+                        const proj = projects.find(p => p.id === projectId);
+                        const projectRows = rows.filter(r => !r.is_absence && r.project_id === projectId);
+                        const projectWeekTotal = projectRows.reduce((s, r) => s + days.reduce((s2, d) => {
+                          const date = fmt(d);
+                          const pendKey = `${r.key}::${date}`;
+                          return s2 + (pendKey in pending ? pending[pendKey] : Number(r.cells[date]?.hours ?? 0));
+                        }, 0), 0);
+                        const activityCount = projectRows.length;
+                        nodes.push(
+                          <tr
+                            key={`group:${projectId}`}
+                            className={cn(
+                              'border-b bg-muted/40 hover:bg-muted/60 cursor-pointer',
+                              sectionBoundary && 'border-t-2 border-t-foreground/40',
+                            )}
+                            onClick={() => toggleProjectCollapsed(projectId)}
+                          >
+                            <td className="p-1 align-middle text-center">
+                              {isCollapsed
+                                ? <ChevronRight className="h-4 w-4 inline" />
+                                : <ChevronDown className="h-4 w-4 inline" />}
+                            </td>
+                            <td className="p-2 align-middle font-semibold" colSpan={3}>
+                              <span className="inline-flex items-center gap-2 flex-wrap">
+                                {proj?.name ?? projectLabel(projectId)}
+                                {proj?.is_capex && (
+                                  <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>
+                                )}
+                                {proj?.economic_project_number && (
+                                  <Badge variant="outline" className="font-mono text-[10px]">#{proj.economic_project_number}</Badge>
+                                )}
+                                <span className="text-xs font-normal text-muted-foreground">
+                                  ({activityCount} {activityCount === 1 ? 'aktivitet' : 'aktiviteter'}{isCollapsed ? ' – expandera för att rapportera' : ''})
+                                </span>
+                              </span>
+                            </td>
+                            <td colSpan={days.length} className="p-2 text-right text-xs text-muted-foreground">
+                              {isCollapsed ? 'Klicka för att expandera' : 'Klicka för att komprimera'}
+                            </td>
+                            <td className="p-2 text-right mono font-semibold">{projectWeekTotal.toFixed(2)}</td>
+                            <td colSpan={2}></td>
+                          </tr>
+                        );
+                      }
+
+                      if (isCollapsed) return nodes;
+                      nodes.push(
                         <tr
                           key={row.key}
                           onDragOver={(e) => {
@@ -1596,6 +1674,7 @@ export default function TimePage() {
                           </td>
                         </tr>
                       );
+                      return nodes;
                     })}
                   </tbody>
                   {rows.length > 0 && (
