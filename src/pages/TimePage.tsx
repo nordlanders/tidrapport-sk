@@ -1527,7 +1527,7 @@ export default function TimePage() {
                         );
                       }
 
-                      if (isCollapsed || isAbsenceSectionCollapsed) return nodes;
+                      if (row.is_absence ? isAbsenceSectionCollapsed : isCollapsed) return nodes;
                       nodes.push(
                         <tr
                           key={row.key}
