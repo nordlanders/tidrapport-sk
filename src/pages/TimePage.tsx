@@ -1427,7 +1427,7 @@ export default function TimePage() {
                               <td className="p-1 align-middle text-center">
                                 <button
                                   type="button"
-                                  onClick={() => toggleProjectCollapsed(projectId)}
+                                  onClick={(e) => { e.stopPropagation(); toggleProjectCollapsed(projectId); }}
                                   className="p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
                                   aria-label={isCollapsed ? 'Expandera projekt' : 'Komprimera projekt'}
                                 >
