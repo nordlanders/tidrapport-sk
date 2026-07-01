@@ -1432,7 +1432,8 @@ export default function TimePage() {
                             setDragOverKey(null);
                           }}
                           className={cn(
-                            'border-b hover:bg-muted/30 transition-colors',
+                            'border-b hover:bg-muted/50 transition-colors',
+                            idx % 2 === 1 && 'bg-muted/30',
                             sectionBoundary && 'border-t-2 border-t-foreground/40',
                             row.is_absence && 'bg-absence text-absence-foreground',
                             markedForRemoval && 'opacity-50 line-through bg-destructive/5',
