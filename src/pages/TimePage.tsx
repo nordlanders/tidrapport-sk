@@ -1362,8 +1362,10 @@ export default function TimePage() {
                       const prevProjectId = prev && !prev.is_absence ? prev.project_id : null;
                       const newProjectGroup = !!projectId && projectId !== prevProjectId;
                       const nodes: React.ReactNode[] = [];
-                      let currentProjectRows: Row[] = [];
-                      let currentProjectCanCollapse = false;
+                      const projectRows = projectId ? rows.filter(r => !r.is_absence && r.project_id === projectId) : [];
+                      const canCollapse = projectRows.length > 1;
+                      const isCollapsed = canCollapse && !!projectId && collapsedProjects.has(projectId);
+                      const isSingleActivityProject = !row.is_absence && !!projectId && !canCollapse;
 
                       if (newProjectGroup && projectId) {
                         const proj = projects.find(p => p.id === projectId);
