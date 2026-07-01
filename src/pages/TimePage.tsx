@@ -139,6 +139,7 @@ export default function TimePage() {
   // Per-row, per-week notes. Keyed by stableKeyForRow (content-based for fully selected rows).
   const [rowNotes, setRowNotes] = useState<Record<string, string>>({});
   const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(new Set());
+  const [collapsedAbsences, setCollapsedAbsences] = useState<Set<string>>(new Set());
 
   // Ladda/spara komprimerat projekt-tillstånd per användare
   useEffect(() => {
@@ -149,6 +150,11 @@ export default function TimePage() {
         const arr = JSON.parse(raw) as string[];
         setCollapsedProjects(new Set(arr));
       }
+      const rawAbs = localStorage.getItem(`collapsed_absences:${user.id}`);
+      if (rawAbs) {
+        const arrAbs = JSON.parse(rawAbs) as string[];
+        setCollapsedAbsences(new Set(arrAbs));
+      }
     } catch { /* ignore */ }
   }, [user]);
   const toggleProjectCollapsed = (projectId: string) => {
@@ -157,6 +163,16 @@ export default function TimePage() {
       if (next.has(projectId)) next.delete(projectId); else next.add(projectId);
       if (user) {
         try { localStorage.setItem(`collapsed_projects:${user.id}`, JSON.stringify([...next])); } catch { /* ignore */ }
+      }
+      return next;
+    });
+  };
+  const toggleAbsenceCollapsed = (absenceReasonId: string) => {
+    setCollapsedAbsences(prev => {
+      const next = new Set(prev);
+      if (next.has(absenceReasonId)) next.delete(absenceReasonId); else next.add(absenceReasonId);
+      if (user) {
+        try { localStorage.setItem(`collapsed_absences:${user.id}`, JSON.stringify([...next])); } catch { /* ignore */ }
       }
       return next;
     });
