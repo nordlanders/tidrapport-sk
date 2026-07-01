@@ -1374,19 +1374,24 @@ export default function TimePage() {
                           return s2 + (pendKey in pending ? pending[pendKey] : Number(r.cells[date]?.hours ?? 0));
                         }, 0), 0);
                         const activityCount = projectRows.length;
+                        const canCollapse = activityCount > 1;
+                        const isCollapsed = canCollapse && !!projectId && collapsedProjects.has(projectId);
                         nodes.push(
                           <tr
                             key={`group:${projectId}`}
                             className={cn(
-                              'border-b bg-muted hover:bg-muted/80 cursor-pointer italic',
+                              'border-b bg-muted hover:bg-muted/80 italic',
+                              canCollapse && 'cursor-pointer',
                               sectionBoundary && 'border-t-2 border-t-foreground/40',
                             )}
-                            onClick={() => toggleProjectCollapsed(projectId)}
+                            onClick={canCollapse ? () => toggleProjectCollapsed(projectId) : undefined}
                           >
                             <td className="p-1 align-middle text-center">
-                              {isCollapsed
-                                ? <ChevronRight className="h-4 w-4 inline" />
-                                : <ChevronDown className="h-4 w-4 inline" />}
+                              {canCollapse && (
+                                isCollapsed
+                                  ? <ChevronRight className="h-4 w-4 inline" />
+                                  : <ChevronDown className="h-4 w-4 inline" />
+                              )}
                             </td>
                             <td className="p-2 align-middle font-bold italic" colSpan={3}>
                               <span className="inline-flex items-center gap-2 flex-wrap">
@@ -1403,7 +1408,7 @@ export default function TimePage() {
                               </span>
                             </td>
                             <td colSpan={days.length} className="p-2 text-right text-xs text-muted-foreground">
-                              {isCollapsed ? 'Klicka för att expandera' : 'Klicka för att komprimera'}
+                              {canCollapse && (isCollapsed ? 'Klicka för att expandera' : 'Klicka för att komprimera')}
                             </td>
                             <td className="p-2 text-right mono font-semibold">{projectWeekTotal.toFixed(2)}</td>
                             <td colSpan={2}></td>
