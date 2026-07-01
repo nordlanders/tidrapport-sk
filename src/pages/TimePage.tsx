@@ -132,8 +132,8 @@ export default function TimePage() {
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  // User-defined ordering of row keys (drag and drop). Resets when the week changes.
-  const [rowOrder, setRowOrder] = useState<string[]>([]);
+  // User-defined ordering of project blocks (drag and drop). Resets when the week changes.
+  const [projectOrder, setProjectOrder] = useState<string[]>([]);
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   // Per-row, per-week notes. Keyed by stableKeyForRow (content-based for fully selected rows).
