@@ -138,6 +138,29 @@ export default function TimePage() {
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   // Per-row, per-week notes. Keyed by stableKeyForRow (content-based for fully selected rows).
   const [rowNotes, setRowNotes] = useState<Record<string, string>>({});
+  const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(new Set());
+
+  // Ladda/spara komprimerat projekt-tillstånd per användare
+  useEffect(() => {
+    if (!user) return;
+    try {
+      const raw = localStorage.getItem(`collapsed_projects:${user.id}`);
+      if (raw) {
+        const arr = JSON.parse(raw) as string[];
+        setCollapsedProjects(new Set(arr));
+      }
+    } catch { /* ignore */ }
+  }, [user]);
+  const toggleProjectCollapsed = (projectId: string) => {
+    setCollapsedProjects(prev => {
+      const next = new Set(prev);
+      if (next.has(projectId)) next.delete(projectId); else next.add(projectId);
+      if (user) {
+        try { localStorage.setItem(`collapsed_projects:${user.id}`, JSON.stringify([...next])); } catch { /* ignore */ }
+      }
+      return next;
+    });
+  };
   const { isBridgeDay, getBridgeDayName } = useBridgeDays();
 
   // Varna användaren om de försöker navigera bort med osparade ändringar
