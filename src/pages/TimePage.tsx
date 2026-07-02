@@ -13,6 +13,9 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Popover, PopoverContent, PopoverTrigger
 } from '@/components/ui/popover';
+import {
+  HoverCard, HoverCardContent, HoverCardTrigger
+} from '@/components/ui/hover-card';
 import { Calendar } from '@/components/ui/calendar';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
