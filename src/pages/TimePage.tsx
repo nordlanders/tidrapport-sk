@@ -1190,9 +1190,6 @@ export default function TimePage() {
               </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={copyFromPreviousWeek} className="gap-2">
-                <Copy className="h-4 w-4" /> Kopiera förra veckan
-              </Button>
               {(() => {
                 const hasUnsavedChanges = Object.keys(pending).length > 0 || pendingRemovals.size > 0 || dirty;
                 return (
