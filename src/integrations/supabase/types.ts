@@ -632,6 +632,30 @@ export type Database = {
         }
         Relationships: []
       }
+      user_ui_preferences: {
+        Row: {
+          collapsed_absences: Json
+          collapsed_projects: Json
+          totals_expanded: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          collapsed_absences?: Json
+          collapsed_projects?: Json
+          totals_expanded?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          collapsed_absences?: Json
+          collapsed_projects?: Json
+          totals_expanded?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
