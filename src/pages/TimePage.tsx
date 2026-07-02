@@ -1614,7 +1614,7 @@ export default function TimePage() {
                               ) : (
                                 <span className="inline-flex items-center gap-2 flex-wrap">
                                   {dragHandle}
-                                  {projectLabel(row.project_id)}
+                                  <ProjectHoverLabel projectId={row.project_id} />
                                   {capexBadge}
                                   {numBadge}
                                 </span>
@@ -1674,9 +1674,9 @@ export default function TimePage() {
                                   </SelectContent>
                                 </Select>
                               )
-                            ) : row.is_absence
-                              ? absenceReasonLabel(row.absence_reason_id)
-                              : activityLabel(row.activity_id)}
+                              ) : row.is_absence
+                                ? absenceReasonLabel(row.absence_reason_id)
+                                : <ActivityHoverLabel activityId={row.activity_id} />}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
                             {row.is_absence ? null : (() => {
