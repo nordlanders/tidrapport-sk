@@ -1441,7 +1441,7 @@ export default function TimePage() {
                                   >
                                     <GripVertical className="h-4 w-4" />
                                   </button>
-                                  {proj?.name ?? projectLabel(projectId)}
+                                  {proj?.name ? <ProjectHoverLabel projectId={projectId} /> : projectLabel(projectId)}
                                   {proj?.is_capex && (
                                     <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>
                                   )}
