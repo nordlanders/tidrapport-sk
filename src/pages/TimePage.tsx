@@ -1767,6 +1767,7 @@ export default function TimePage() {
                                 const nv = !v;
                                 if (user) {
                                   try { localStorage.setItem(`totals_expanded:${user.id}`, nv ? '1' : '0'); } catch { /* ignore */ }
+                                  persistUiPrefs({ totals_expanded: nv });
                                 }
                                 return nv;
                               });
