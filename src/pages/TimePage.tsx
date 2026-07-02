@@ -555,6 +555,45 @@ export default function TimePage() {
     return absenceReasons.find(x => x.id === rid)?.name ?? '—';
   }
 
+  function ProjectHoverLabel({ projectId }: { projectId: string | null }) {
+    const proj = projectId ? projects.find(p => p.id === projectId) : null;
+    if (!proj) return <span>—</span>;
+    const label = proj.customer ? `${proj.name} · ${proj.customer.name}` : proj.name;
+    if (!proj.description?.trim()) return <span>{label}</span>;
+    return (
+      <HoverCard>
+        <HoverCardTrigger asChild>
+          <span className="cursor-help underline decoration-dotted decoration-muted-foreground/50 underline-offset-2">{label}</span>
+        </HoverCardTrigger>
+        <HoverCardContent className="w-72">
+          <div className="space-y-1">
+            <h4 className="text-sm font-semibold">{proj.name}</h4>
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{proj.description}</p>
+          </div>
+        </HoverCardContent>
+      </HoverCard>
+    );
+  }
+
+  function ActivityHoverLabel({ activityId }: { activityId: string | null }) {
+    const act = activityId ? activities.find(a => a.id === activityId) : null;
+    if (!act) return <span>—</span>;
+    if (!act.description?.trim()) return <span>{act.name}</span>;
+    return (
+      <HoverCard>
+        <HoverCardTrigger asChild>
+          <span className="cursor-help underline decoration-dotted decoration-muted-foreground/50 underline-offset-2">{act.name}</span>
+        </HoverCardTrigger>
+        <HoverCardContent className="w-72">
+          <div className="space-y-1">
+            <h4 className="text-sm font-semibold">{act.name}</h4>
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{act.description}</p>
+          </div>
+        </HoverCardContent>
+      </HoverCard>
+    );
+  }
+
   // --- Drag and drop reordering of project blocks ---
   function reorderProjects(fromProjectId: string, toProjectId: string) {
     if (fromProjectId === toProjectId) return;
