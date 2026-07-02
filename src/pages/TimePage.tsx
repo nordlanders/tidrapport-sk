@@ -13,6 +13,9 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Popover, PopoverContent, PopoverTrigger
 } from '@/components/ui/popover';
+import {
+  HoverCard, HoverCardContent, HoverCardTrigger
+} from '@/components/ui/hover-card';
 import { Calendar } from '@/components/ui/calendar';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
@@ -41,8 +44,8 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; customer: { name: string } | null; }
-interface Activity { id: string; name: string; }
+interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; customer: { name: string } | null; }
+interface Activity { id: string; name: string; description: string | null; }
 interface AbsenceReason { id: string; name: string; is_default: boolean; }
 interface TimeTypeOption { code: TimeType; name: string; billable: boolean; sort_order: number; }
 interface Entry {
@@ -270,8 +273,8 @@ export default function TimePage() {
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('projects').select('id, name, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, customer:customers(name)').eq('active', true).order('name'),
-      supabase.from('activities').select('id, name').eq('active', true).order('name'),
+      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('activities').select('id, name, description').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name, is_default').eq('active', true).order('name'),
       supabase.from('time_types').select('code, name, billable, sort_order').eq('active', true).order('sort_order').order('name'),
@@ -550,6 +553,45 @@ export default function TimePage() {
   function absenceReasonLabel(rid: string | null) {
     if (!rid) return '—';
     return absenceReasons.find(x => x.id === rid)?.name ?? '—';
+  }
+
+  function ProjectHoverLabel({ projectId }: { projectId: string | null }) {
+    const proj = projectId ? projects.find(p => p.id === projectId) : null;
+    if (!proj) return <span>—</span>;
+    const label = proj.customer ? `${proj.name} · ${proj.customer.name}` : proj.name;
+    if (!proj.description?.trim()) return <span>{label}</span>;
+    return (
+      <HoverCard>
+        <HoverCardTrigger asChild>
+          <span className="cursor-help underline decoration-dotted decoration-muted-foreground/50 underline-offset-2">{label}</span>
+        </HoverCardTrigger>
+        <HoverCardContent className="w-72">
+          <div className="space-y-1">
+            <h4 className="text-sm font-semibold">{proj.name}</h4>
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{proj.description}</p>
+          </div>
+        </HoverCardContent>
+      </HoverCard>
+    );
+  }
+
+  function ActivityHoverLabel({ activityId }: { activityId: string | null }) {
+    const act = activityId ? activities.find(a => a.id === activityId) : null;
+    if (!act) return <span>—</span>;
+    if (!act.description?.trim()) return <span>{act.name}</span>;
+    return (
+      <HoverCard>
+        <HoverCardTrigger asChild>
+          <span className="cursor-help underline decoration-dotted decoration-muted-foreground/50 underline-offset-2">{act.name}</span>
+        </HoverCardTrigger>
+        <HoverCardContent className="w-72">
+          <div className="space-y-1">
+            <h4 className="text-sm font-semibold">{act.name}</h4>
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{act.description}</p>
+          </div>
+        </HoverCardContent>
+      </HoverCard>
+    );
   }
 
   // --- Drag and drop reordering of project blocks ---
@@ -1399,7 +1441,7 @@ export default function TimePage() {
                                   >
                                     <GripVertical className="h-4 w-4" />
                                   </button>
-                                  {proj?.name ?? projectLabel(projectId)}
+                                  {proj?.name ? <ProjectHoverLabel projectId={projectId} /> : projectLabel(projectId)}
                                   {proj?.is_capex && (
                                     <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>
                                   )}
@@ -1572,7 +1614,7 @@ export default function TimePage() {
                               ) : (
                                 <span className="inline-flex items-center gap-2 flex-wrap">
                                   {dragHandle}
-                                  {projectLabel(row.project_id)}
+                                  <ProjectHoverLabel projectId={row.project_id} />
                                   {capexBadge}
                                   {numBadge}
                                 </span>
@@ -1632,9 +1674,9 @@ export default function TimePage() {
                                   </SelectContent>
                                 </Select>
                               )
-                            ) : row.is_absence
-                              ? absenceReasonLabel(row.absence_reason_id)
-                              : activityLabel(row.activity_id)}
+                              ) : row.is_absence
+                                ? absenceReasonLabel(row.absence_reason_id)
+                                : <ActivityHoverLabel activityId={row.activity_id} />}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
                             {row.is_absence ? null : (() => {
