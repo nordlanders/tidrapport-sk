@@ -1075,48 +1075,11 @@ export default function TimePage() {
     }
   }
 
-  // On entering an empty week: try to copy previous week. If that yields nothing, show one blank row.
+  // On entering an empty week: show one blank row.
   useEffect(() => {
     if (loading) return;
     if (entries.length === 0 && extraRows.length === 0 && projects.length > 0) {
-      (async () => {
-        const prevStart = fmt(subWeeks(weekStart, 1));
-        const prevEnd = fmt(endOfWeek(subWeeks(weekStart, 1), { weekStartsOn: 1 }));
-        const { data } = await supabase
-          .from('time_entries')
-          .select('project_id, activity_id, absence_reason_id, is_absence, time_type')
-          .eq('user_id', user!.id)
-          .gte('entry_date', prevStart).lte('entry_date', prevEnd);
-        const seen = new Set<string>();
-        const copied: ExtraRow[] = [];
-        for (const e of (data ?? []) as any[]) {
-          const tt = (e.time_type ?? 'normal') as TimeType;
-          const isAbs = !!e.is_absence;
-          const k = rowKey(isAbs, e.project_id, e.activity_id, e.absence_reason_id, tt);
-          if (seen.has(k)) continue;
-          seen.add(k);
-          copied.push({
-            local_id: newLocalId(),
-            is_absence: isAbs,
-            project_id: e.project_id,
-            activity_id: e.activity_id,
-            absence_reason_id: e.absence_reason_id,
-            time_type: tt,
-          });
-        }
-        if (copied.length > 0) {
-          setExtraRows(copied);
-        } else {
-          setExtraRows([{
-            local_id: newLocalId(),
-            is_absence: false,
-            project_id: null,
-            activity_id: null,
-            absence_reason_id: null,
-            time_type: 'normal',
-          }]);
-        }
-      })();
+      addBlankRow();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading]);
