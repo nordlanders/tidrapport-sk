@@ -185,7 +185,9 @@ export default function TimePage() {
       const next = new Set(prev);
       if (next.has(projectId)) next.delete(projectId); else next.add(projectId);
       if (user) {
-        try { localStorage.setItem(`collapsed_projects:${user.id}`, JSON.stringify([...next])); } catch { /* ignore */ }
+        const arr = [...next];
+        try { localStorage.setItem(`collapsed_projects:${user.id}`, JSON.stringify(arr)); } catch { /* ignore */ }
+        persistUiPrefs({ collapsed_projects: arr });
       }
       return next;
     });
@@ -195,7 +197,9 @@ export default function TimePage() {
       const next = new Set(prev);
       if (next.has(absenceReasonId)) next.delete(absenceReasonId); else next.add(absenceReasonId);
       if (user) {
-        try { localStorage.setItem(`collapsed_absences:${user.id}`, JSON.stringify([...next])); } catch { /* ignore */ }
+        const arr = [...next];
+        try { localStorage.setItem(`collapsed_absences:${user.id}`, JSON.stringify(arr)); } catch { /* ignore */ }
+        persistUiPrefs({ collapsed_absences: arr });
       }
       return next;
     });
