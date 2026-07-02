@@ -142,24 +142,44 @@ export default function TimePage() {
   const [collapsedAbsences, setCollapsedAbsences] = useState<Set<string>>(new Set());
   const [totalsExpanded, setTotalsExpanded] = useState<boolean>(false);
 
-  // Ladda/spara komprimerat projekt-tillstånd per användare
+  // Ladda/spara komprimerat projekt-tillstånd per användare (localStorage + databas för sessionsöverlevnad)
   useEffect(() => {
     if (!user) return;
+    // Snabb lokal hydrering
     try {
       const raw = localStorage.getItem(`collapsed_projects:${user.id}`);
-      if (raw) {
-        const arr = JSON.parse(raw) as string[];
-        setCollapsedProjects(new Set(arr));
-      }
+      if (raw) setCollapsedProjects(new Set(JSON.parse(raw) as string[]));
       const rawAbs = localStorage.getItem(`collapsed_absences:${user.id}`);
-      if (rawAbs) {
-        const arrAbs = JSON.parse(rawAbs) as string[];
-        setCollapsedAbsences(new Set(arrAbs));
-      }
+      if (rawAbs) setCollapsedAbsences(new Set(JSON.parse(rawAbs) as string[]));
       const rawTot = localStorage.getItem(`totals_expanded:${user.id}`);
       if (rawTot) setTotalsExpanded(rawTot === '1');
     } catch { /* ignore */ }
+    // Synka från databasen (för nya enheter/sessioner)
+    (async () => {
+      const { data } = await supabase
+        .from('user_ui_preferences')
+        .select('collapsed_projects, collapsed_absences, totals_expanded')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (!data) return;
+      const cp = Array.isArray(data.collapsed_projects) ? (data.collapsed_projects as string[]) : [];
+      const ca = Array.isArray(data.collapsed_absences) ? (data.collapsed_absences as string[]) : [];
+      setCollapsedProjects(new Set(cp));
+      setCollapsedAbsences(new Set(ca));
+      setTotalsExpanded(!!data.totals_expanded);
+      try {
+        localStorage.setItem(`collapsed_projects:${user.id}`, JSON.stringify(cp));
+        localStorage.setItem(`collapsed_absences:${user.id}`, JSON.stringify(ca));
+        localStorage.setItem(`totals_expanded:${user.id}`, data.totals_expanded ? '1' : '0');
+      } catch { /* ignore */ }
+    })();
   }, [user]);
+
+  const persistUiPrefs = (patch: { collapsed_projects?: string[]; collapsed_absences?: string[]; totals_expanded?: boolean }) => {
+    if (!user) return;
+    void supabase.from('user_ui_preferences').upsert({ user_id: user.id, ...patch }, { onConflict: 'user_id' });
+  };
+
   const toggleProjectCollapsed = (projectId: string) => {
     setCollapsedProjects(prev => {
       const next = new Set(prev);
