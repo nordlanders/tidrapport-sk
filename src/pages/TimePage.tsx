@@ -1141,11 +1141,18 @@ export default function TimePage() {
     }
   }
 
-  // On entering an empty week: show one blank row.
+  // On entering an empty week: show one blank row (without marking dirty).
   useEffect(() => {
     if (loading) return;
     if (entries.length === 0 && extraRows.length === 0 && projects.length > 0) {
-      addBlankRow();
+      setExtraRows([{
+        local_id: newLocalId(),
+        is_absence: false,
+        project_id: null,
+        activity_id: null,
+        absence_reason_id: null,
+        time_type: 'normal',
+      }]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading]);
