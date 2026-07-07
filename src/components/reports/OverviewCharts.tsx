@@ -41,6 +41,14 @@ const CHART_COLORS = [
   'hsl(var(--info))',
 ];
 
+// Separat palett för frånvarokategorier så de aldrig krockar med projektfärger.
+const ABSENCE_COLORS = [
+  'hsl(var(--destructive))',
+  'hsl(var(--warning))',
+  'hsl(var(--muted-foreground))',
+  'hsl(var(--accent-foreground))',
+];
+
 function expectedHoursForDay(d: Date): number {
   if (isNonWorkingDay(d)) return 0;
   if (isDayBeforeHoliday(d)) return 5;
