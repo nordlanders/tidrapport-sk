@@ -80,8 +80,15 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
       if (e.is_absence) absByWeek[k] = (absByWeek[k] ?? 0) + Number(e.hours);
       else workByWeek[k] = (workByWeek[k] ?? 0) + Number(e.hours);
     });
+    const rangeStart = parseISO(from);
+    const rangeEnd = parseISO(to);
     return weeks.map(w => {
-      const days = eachDayOfInterval({ start: w.start, end: addDays(w.start, 6) });
+      const weekEnd = addDays(w.start, 6);
+      const clipStart = w.start < rangeStart ? rangeStart : w.start;
+      const clipEnd = weekEnd > rangeEnd ? rangeEnd : weekEnd;
+      const days = clipStart <= clipEnd
+        ? eachDayOfInterval({ start: clipStart, end: clipEnd })
+        : [];
       const ordinary = days.reduce((s, d) => s + expectedHoursForDay(d), 0);
       const normal = days.reduce((s, d) => {
         const exp = expectedHoursForDay(d);
