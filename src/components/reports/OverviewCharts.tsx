@@ -247,8 +247,22 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>{breakdownTitle}</CardTitle>
-            <CardDescription>{breakdownDesc}</CardDescription>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <CardTitle>{breakdownTitle}</CardTitle>
+                <CardDescription>{breakdownDesc}</CardDescription>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Switch
+                  id="include-absence-breakdown"
+                  checked={includeAbsenceInBreakdown}
+                  onCheckedChange={setIncludeAbsenceInBreakdown}
+                />
+                <Label htmlFor="include-absence-breakdown" className="text-sm font-normal cursor-pointer">
+                  Inkludera frånvaro
+                </Label>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             {breakdownData.length === 0 ? (
