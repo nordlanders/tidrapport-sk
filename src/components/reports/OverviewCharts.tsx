@@ -315,8 +315,8 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                       outerRadius={110}
                       label={(d: { name: string; hours: number }) => `${d.name}: ${numberFmt(d.hours)}h`}
                     >
-                      {breakdownData.map((_, i) => (
-                        <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                      {breakdownData.map((d, i) => (
+                        <Cell key={i} fill={breakdownColorMap.get(d.name) ?? CHART_COLORS[i % CHART_COLORS.length]} />
                       ))}
                     </Pie>
                     <Tooltip
