@@ -41,6 +41,14 @@ const CHART_COLORS = [
   'hsl(var(--info))',
 ];
 
+// Separat palett för frånvarokategorier så de aldrig krockar med projektfärger.
+const ABSENCE_COLORS = [
+  'hsl(var(--destructive))',
+  'hsl(var(--warning))',
+  'hsl(var(--muted-foreground))',
+  'hsl(var(--accent-foreground))',
+];
+
 function expectedHoursForDay(d: Date): number {
   if (isNonWorkingDay(d)) return 0;
   if (isDayBeforeHoliday(d)) return 5;
@@ -128,6 +136,33 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
       .map(([name, hours]) => ({ name, hours: Number(hours.toFixed(2)) }))
       .sort((a, b) => b.hours - a.hours);
   }, [entries, dimension, includeAbsenceInBreakdown]);
+
+  // Stabil färgtilldelning: projekt/användare får färger baserat på sin ordning när frånvaro
+  // är exkluderad, så färgerna inte hoppar när toggeln växlas. Frånvarokategorier får färger
+  // ur en separat palett.
+  const breakdownColorMap = useMemo(() => {
+    const workMap = new Map<string, number>();
+    const absMap = new Map<string, number>();
+    entries.forEach(e => {
+      if (e.is_absence) {
+        const key = e.absence_reason?.name ? `Frånvaro: ${e.absence_reason.name}` : 'Frånvaro';
+        absMap.set(key, (absMap.get(key) ?? 0) + Number(e.hours));
+      } else {
+        const key = dimension === 'mine'
+          ? (e.project?.name ?? 'Okänt projekt')
+          : (e.user?.full_name || e.user?.email || 'Okänd');
+        workMap.set(key, (workMap.get(key) ?? 0) + Number(e.hours));
+      }
+    });
+    const colors = new Map<string, string>();
+    Array.from(workMap.entries())
+      .sort((a, b) => b[1] - a[1])
+      .forEach(([name], i) => colors.set(name, CHART_COLORS[i % CHART_COLORS.length]));
+    Array.from(absMap.entries())
+      .sort((a, b) => b[1] - a[1])
+      .forEach(([name], i) => colors.set(name, ABSENCE_COLORS[i % ABSENCE_COLORS.length]));
+    return colors;
+  }, [entries, dimension]);
 
 
   // Aktivitetsfördelning – relevant för projektrapporten, även illustrativ för min rapport
@@ -280,8 +315,8 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                       outerRadius={110}
                       label={(d: { name: string; hours: number }) => `${d.name}: ${numberFmt(d.hours)}h`}
                     >
-                      {breakdownData.map((_, i) => (
-                        <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                      {breakdownData.map((d, i) => (
+                        <Cell key={i} fill={breakdownColorMap.get(d.name) ?? CHART_COLORS[i % CHART_COLORS.length]} />
                       ))}
                     </Pie>
                     <Tooltip
