@@ -107,20 +107,28 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
     });
   }, [entries, absenceEntries, from, to]);
 
+  const [includeAbsenceInBreakdown, setIncludeAbsenceInBreakdown] = useState(false);
+
   // Projektfördelning (för "mine") respektive användarfördelning (för "project")
   const breakdownData = useMemo(() => {
     const map = new Map<string, number>();
     entries.forEach(e => {
-      if (e.is_absence) return;
-      const key = dimension === 'mine'
-        ? (e.project?.name ?? 'Okänt projekt')
-        : (e.user?.full_name || e.user?.email || 'Okänd');
+      if (e.is_absence && !includeAbsenceInBreakdown) return;
+      let key: string;
+      if (e.is_absence) {
+        key = e.absence_reason?.name ? `Frånvaro: ${e.absence_reason.name}` : 'Frånvaro';
+      } else {
+        key = dimension === 'mine'
+          ? (e.project?.name ?? 'Okänt projekt')
+          : (e.user?.full_name || e.user?.email || 'Okänd');
+      }
       map.set(key, (map.get(key) ?? 0) + Number(e.hours));
     });
     return Array.from(map.entries())
       .map(([name, hours]) => ({ name, hours: Number(hours.toFixed(2)) }))
       .sort((a, b) => b.hours - a.hours);
-  }, [entries, dimension]);
+  }, [entries, dimension, includeAbsenceInBreakdown]);
+
 
   // Aktivitetsfördelning – relevant för projektrapporten, även illustrativ för min rapport
   const activityData = useMemo(() => {
