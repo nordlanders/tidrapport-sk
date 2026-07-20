@@ -352,16 +352,25 @@ export default function TimePage() {
       setReturnComments([]);
     }
 
+    // Helper: pick a stable default time_type id for a given code, preferring billable variant.
+    const ttList = (ttData ?? []) as TimeTypeOption[];
+    const defaultTtIdForCode = (code: TimeType): string | null => {
+      const matches = ttList.filter(t => t.code === code);
+      if (matches.length === 0) return null;
+      const billable = matches.find(t => t.billable);
+      return (billable ?? matches[0]).id;
+    };
     // Seed extra rows from saved templates (skip combos already in entries)
     const entryKeys = new Set((entryData ?? []).map((e: any) =>
-      rowKey(!!e.is_absence, e.project_id, e.activity_id, e.absence_reason_id, e.time_type ?? 'normal')
+      rowKey(!!e.is_absence, e.project_id, e.activity_id, e.absence_reason_id, ttDisc(e.time_type ?? 'normal', e.time_type_id))
     ));
     const seeded: ExtraRow[] = [];
     const seen = new Set<string>();
     for (const t of (tplData ?? []) as any[]) {
       const tt = (t.time_type ?? 'normal') as TimeType;
+      const ttId: string | null = t.time_type_id ?? defaultTtIdForCode(tt);
       const isAbs = !!t.is_absence;
-      const k = rowKey(isAbs, t.project_id, t.activity_id, t.absence_reason_id, tt);
+      const k = rowKey(isAbs, t.project_id, t.activity_id, t.absence_reason_id, ttDisc(tt, ttId));
       if (entryKeys.has(k) || seen.has(k)) continue;
       seen.add(k);
       seeded.push({
@@ -371,13 +380,15 @@ export default function TimePage() {
         activity_id: t.activity_id,
         absence_reason_id: t.absence_reason_id,
         time_type: tt,
+        time_type_id: ttId,
       });
     }
 
     // Seed default projects (admin-flagged) – visas automatiskt för alla
     for (const p of (projData ?? []) as any[]) {
       if (!p.is_default) continue;
-      const k = rowKey(false, p.id, null, null, 'normal');
+      const ttId = defaultTtIdForCode('normal');
+      const k = rowKey(false, p.id, null, null, ttDisc('normal', ttId));
       if (entryKeys.has(k) || seen.has(k)) continue;
       seen.add(k);
       seeded.push({
@@ -387,6 +398,7 @@ export default function TimePage() {
         activity_id: null,
         absence_reason_id: null,
         time_type: 'normal',
+        time_type_id: ttId,
       });
     }
     // Seed default absence reasons – visas automatiskt för alla
@@ -402,6 +414,7 @@ export default function TimePage() {
         activity_id: null,
         absence_reason_id: a.id,
         time_type: 'normal',
+        time_type_id: null,
       });
     }
     setExtraRows(seeded);
@@ -418,8 +431,9 @@ export default function TimePage() {
     // Entries are keyed by their unique combination (saved data)
     for (const e of entries) {
       const tt = (e.time_type ?? 'normal') as TimeType;
+      const ttId = e.time_type_id ?? null;
       const isAbs = !!e.is_absence;
-      const key = rowKey(isAbs, e.project_id, e.activity_id, e.absence_reason_id, tt);
+      const key = rowKey(isAbs, e.project_id, e.activity_id, e.absence_reason_id, ttDisc(tt, ttId));
       if (!map.has(key)) {
         map.set(key, {
           key,
@@ -428,6 +442,7 @@ export default function TimePage() {
           activity_id: e.activity_id,
           absence_reason_id: e.absence_reason_id,
           time_type: tt,
+          time_type_id: ttId,
           cells: {},
         });
       }
@@ -437,7 +452,7 @@ export default function TimePage() {
     // Extra rows (incl. blank drafts) are keyed by their local_id so dropdowns are stable
     for (const r of extraRows) {
       // Skip if this combination is already represented by saved entries
-      const fullKey = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type);
+      const fullKey = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, ttDisc(r.time_type, r.time_type_id));
       if ((r.project_id || r.absence_reason_id) && map.has(fullKey)) continue;
       result.push({
         key: r.local_id,
@@ -447,6 +462,7 @@ export default function TimePage() {
         activity_id: r.activity_id,
         absence_reason_id: r.absence_reason_id,
         time_type: r.time_type,
+        time_type_id: r.time_type_id,
         cells: {},
       });
     }
