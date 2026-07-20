@@ -1759,7 +1759,14 @@ export default function TimePage() {
                                 <span className="inline-flex items-center gap-1.5">
                                   {opt.billable
                                     ? <Coins className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-label="Debiterbar" />
-                                    : <Coins className="h-3.5 w-3.5 opacity-40 line-through shrink-0" aria-hidden="true" />}
+                                    : (
+                                      <span className="relative inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center" aria-hidden="true">
+                                        <Coins className="h-3.5 w-3.5 opacity-40" />
+                                        <span className="absolute inset-0 flex items-center justify-center">
+                                          <span className="block h-px w-[130%] rotate-45 bg-muted-foreground/70" />
+                                        </span>
+                                      </span>
+                                    )}
                                   <span className={cn(!opt.billable && 'text-muted-foreground')}>
                                     {opt.name}{!opt.billable ? ' (ej debiterbar)' : ''}
                                   </span>
