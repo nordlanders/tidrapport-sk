@@ -875,8 +875,8 @@ export default function TimePage() {
     updateRow(row, { absence_reason_id: reasonId });
   }
 
-  function changeRowTimeType(row: Row, timeType: TimeType) {
-    updateRow(row, { time_type: timeType });
+  function changeRowTimeType(row: Row, option: TimeTypeOption) {
+    updateRow(row, { time_type: option.code, time_type_id: option.id });
   }
 
   // Sparar en kommentar för en rad i den aktuella veckan.
