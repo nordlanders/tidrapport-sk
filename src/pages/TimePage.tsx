@@ -1742,23 +1742,31 @@ export default function TimePage() {
                               // Locked when någon cell är godkänd eller när det redan finns sparade poster på raden
                               // (byte av tidstyp skulle annars ge nyckelkonflikt med befintliga poster)
                               const ttDisabled = rowLocked || hasAnyEntries;
+                              const options: TimeTypeOption[] = timeTypes.length > 0
+                                ? timeTypes
+                                : (Object.keys(TIME_TYPE_LABELS) as TimeType[]).map(c => ({
+                                    id: c, code: c, name: TIME_TYPE_LABELS[c], billable: c === 'normal', sort_order: 0,
+                                  }));
+                              // Använd id som Select-value så att varianter med samma kod (t.ex. två "normal") går att skilja åt.
+                              const selectedId = row.time_type_id
+                                ?? options.find(o => o.code === row.time_type && o.billable)?.id
+                                ?? options.find(o => o.code === row.time_type)?.id
+                                ?? '';
                               return (
                                 <Select
-                                  value={row.time_type}
-                                  onValueChange={(v) => changeRowTimeType(row, v as TimeType)}
+                                  value={selectedId}
+                                  onValueChange={(v) => {
+                                    const opt = options.find(o => o.id === v);
+                                    if (opt) changeRowTimeType(row, opt);
+                                  }}
                                   disabled={ttDisabled}
                                 >
                                   <SelectTrigger className="h-9">
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {(timeTypes.length > 0
-                                      ? timeTypes
-                                      : (Object.keys(TIME_TYPE_LABELS) as TimeType[]).map(c => ({
-                                          code: c, name: TIME_TYPE_LABELS[c], billable: c === 'normal', sort_order: 0,
-                                        }))
-                                    ).map(tt => (
-                                      <SelectItem key={tt.code} value={tt.code}>
+                                    {options.map(tt => (
+                                      <SelectItem key={tt.id} value={tt.id}>
                                         {tt.name}{!tt.billable ? ' (ej debiterbar)' : ''}
                                       </SelectItem>
                                     ))}
