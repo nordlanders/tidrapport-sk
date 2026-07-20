@@ -286,13 +286,13 @@ export default function TimePage() {
       supabase.from('activities').select('id, name, description').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name, is_default').eq('active', true).order('name'),
-      supabase.from('time_types').select('code, name, billable, sort_order').eq('active', true).order('sort_order').order('name'),
+      supabase.from('time_types').select('id, code, name, billable, sort_order').eq('active', true).order('sort_order').order('name'),
       supabase.from('time_entries')
-        .select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type')
+        .select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type, time_type_id')
         .eq('user_id', user!.id)
         .gte('entry_date', ws).lte('entry_date', we),
       supabase.from('timesheet_templates')
-        .select('project_id, activity_id, absence_reason_id, is_absence, time_type, effective_from')
+        .select('project_id, activity_id, absence_reason_id, is_absence, time_type, time_type_id, effective_from')
         .eq('user_id', user!.id)
         .lte('effective_from', we),
     ]);
