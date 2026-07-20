@@ -735,6 +735,14 @@ export default function TimePage() {
     });
   }
 
+  // Väljer en förvald time_types-rad för en given kod (föredrar debiterbar).
+  function defaultTtIdForCode(code: TimeType): string | null {
+    const matches = timeTypes.filter(t => t.code === code);
+    if (matches.length === 0) return null;
+    const billable = matches.find(t => t.billable);
+    return (billable ?? matches[0]).id;
+  }
+
   async function deleteTemplateForRow(row: Row) {
     let query = supabase
       .from('timesheet_templates')
@@ -743,6 +751,7 @@ export default function TimePage() {
       .eq('is_absence', row.is_absence)
       .eq('time_type', row.time_type);
 
+    query = row.time_type_id ? query.eq('time_type_id', row.time_type_id) : query.is('time_type_id', null);
     query = row.project_id ? query.eq('project_id', row.project_id) : query.is('project_id', null);
     query = row.activity_id ? query.eq('activity_id', row.activity_id) : query.is('activity_id', null);
     query = row.absence_reason_id ? query.eq('absence_reason_id', row.absence_reason_id) : query.is('absence_reason_id', null);
@@ -768,6 +777,7 @@ export default function TimePage() {
       activity_id: null,
       absence_reason_id: null,
       time_type: 'normal',
+      time_type_id: defaultTtIdForCode('normal'),
     }]);
     setDirty(true);
   }
@@ -780,16 +790,17 @@ export default function TimePage() {
       activity_id: row.activity_id,
       absence_reason_id: row.absence_reason_id,
       time_type: row.time_type,
+      time_type_id: row.time_type_id,
       ...patch,
     };
     // Validate dup only when fully selected
     const fullySelected = next.is_absence ? !!next.absence_reason_id : !!next.project_id;
     if (fullySelected) {
-      const newKey = rowKey(next.is_absence, next.project_id, next.activity_id, next.absence_reason_id, next.time_type);
+      const newKey = rowKey(next.is_absence, next.project_id, next.activity_id, next.absence_reason_id, ttDisc(next.time_type, next.time_type_id));
       const dup = rows.some(r =>
         r.key !== row.key &&
         (r.is_absence ? !!r.absence_reason_id : !!r.project_id) &&
-        rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type) === newKey
+        rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, ttDisc(r.time_type, r.time_type_id)) === newKey
       );
       if (dup) {
         toast({ title: 'Raden finns redan', description: 'Den kombinationen är redan tillagd för veckan.', variant: 'destructive' });
@@ -831,6 +842,7 @@ export default function TimePage() {
         activity_id: null,
         absence_reason_id: null,
         time_type: 'normal',
+        time_type_id: null,
       });
       return;
     }
@@ -839,13 +851,18 @@ export default function TimePage() {
       && row.activity_id
       && activityAllowedForProject(row.activity_id, value);
     const newProj = projects.find(p => p.id === value);
-    const nextTimeType: TimeType = newProj && !newProj.require_time_type ? 'normal' : row.time_type;
+    const forceNormal = !!(newProj && !newProj.require_time_type);
+    const nextTimeType: TimeType = forceNormal ? 'normal' : row.time_type;
+    const nextTimeTypeId: string | null = forceNormal
+      ? defaultTtIdForCode('normal')
+      : (row.time_type_id ?? defaultTtIdForCode(row.time_type));
     updateRow(row, {
       is_absence: false,
       project_id: value,
       activity_id: keepActivity ? row.activity_id : null,
       absence_reason_id: null,
       time_type: nextTimeType,
+      time_type_id: nextTimeTypeId,
     });
   }
 
