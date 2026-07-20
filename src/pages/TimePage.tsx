@@ -1008,6 +1008,7 @@ export default function TimePage() {
       absence_reason_id: string | null;
       is_absence: boolean;
       time_type: TimeType;
+      time_type_id: string | null;
       effective_from: string;
     }[] = [];
     const ws = fmt(weekStart);
@@ -1015,7 +1016,7 @@ export default function TimePage() {
       if (pendingRemovals.has(r.key)) continue;
       const fullySelected = r.is_absence ? !!r.absence_reason_id : !!r.project_id;
       if (!fullySelected) continue;
-      const k = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type);
+      const k = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, ttDisc(r.time_type, r.time_type_id));
       if (seen.has(k)) continue;
       seen.add(k);
       payload.push({
@@ -1025,6 +1026,7 @@ export default function TimePage() {
         absence_reason_id: r.absence_reason_id,
         is_absence: r.is_absence,
         time_type: r.time_type,
+        time_type_id: r.time_type_id,
         effective_from: ws,
       });
     }
@@ -1032,14 +1034,14 @@ export default function TimePage() {
     // Fetch existing templates for this user and skip duplicates (no unique constraint to upsert against)
     const { data: existing, error: fetchErr } = await supabase
       .from('timesheet_templates')
-      .select('project_id,activity_id,absence_reason_id,is_absence,time_type')
+      .select('project_id,activity_id,absence_reason_id,is_absence,time_type,time_type_id')
       .eq('user_id', user!.id);
     if (fetchErr) throw fetchErr;
     const existingKeys = new Set(
-      (existing ?? []).map(t => rowKey(t.is_absence, t.project_id, t.activity_id, t.absence_reason_id, t.time_type as TimeType))
+      (existing ?? []).map((t: any) => rowKey(t.is_absence, t.project_id, t.activity_id, t.absence_reason_id, ttDisc(t.time_type as TimeType, t.time_type_id)))
     );
     const toInsert = payload.filter(p =>
-      !existingKeys.has(rowKey(p.is_absence, p.project_id, p.activity_id, p.absence_reason_id, p.time_type))
+      !existingKeys.has(rowKey(p.is_absence, p.project_id, p.activity_id, p.absence_reason_id, ttDisc(p.time_type, p.time_type_id)))
     );
     if (toInsert.length === 0) return 0;
     const { error } = await supabase.from('timesheet_templates').insert(toInsert);
