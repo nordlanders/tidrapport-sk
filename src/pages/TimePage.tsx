@@ -1198,6 +1198,7 @@ export default function TimePage() {
         activity_id: null,
         absence_reason_id: null,
         time_type: 'normal',
+        time_type_id: defaultTtIdForCode('normal'),
       }]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
