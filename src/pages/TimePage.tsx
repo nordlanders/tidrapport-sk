@@ -47,12 +47,13 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
 interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; customer: { name: string } | null; }
 interface Activity { id: string; name: string; description: string | null; }
 interface AbsenceReason { id: string; name: string; is_default: boolean; }
-interface TimeTypeOption { code: TimeType; name: string; billable: boolean; sort_order: number; }
+interface TimeTypeOption { id: string; code: TimeType; name: string; billable: boolean; sort_order: number; }
 interface Entry {
   id: string; entry_date: string; hours: number;
   status: string; project_id: string | null; activity_id: string | null;
   absence_reason_id: string | null; is_absence: boolean;
   time_type: TimeType;
+  time_type_id: string | null;
 }
 
 interface Row {
@@ -63,6 +64,7 @@ interface Row {
   activity_id: string | null;
   absence_reason_id: string | null;
   time_type: TimeType;
+  time_type_id: string | null;
   // map of date 'yyyy-MM-dd' -> entry
   cells: Record<string, Entry | undefined>;
 }
@@ -74,21 +76,28 @@ interface ExtraRow {
   activity_id: string | null;
   absence_reason_id: string | null;
   time_type: TimeType;
+  time_type_id: string | null;
 }
 
 const ABSENCE_PROJECT_VALUE = '__absence__';
 
 const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 
+// Discriminator: prefer the specific time_types row id when available, otherwise fall back to the code.
+// This lets two rows sharing the same code (e.g. "normal" debiterbar vs ej debiterbar) coexist.
+function ttDisc(timeType: TimeType | null | undefined, timeTypeId: string | null | undefined) {
+  return timeTypeId ?? timeType ?? 'normal';
+}
+
 function rowKey(
   isAbsence: boolean,
   projectId: string | null,
   activityId: string | null,
   absenceReasonId: string | null,
-  timeType: TimeType = 'normal',
+  timeTypeDisc: string = 'normal',
 ) {
   if (isAbsence) return `abs::${absenceReasonId ?? 'none'}`;
-  return `${projectId ?? '∅'}::${activityId ?? 'none'}::${timeType}`;
+  return `${projectId ?? '∅'}::${activityId ?? 'none'}::${timeTypeDisc}`;
 }
 
 function newLocalId() {
