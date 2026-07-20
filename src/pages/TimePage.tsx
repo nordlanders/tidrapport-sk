@@ -1479,23 +1479,25 @@ export default function TimePage() {
                               </td>
                               <td className="p-2 align-middle font-bold italic" colSpan={3}>
                                 <span className="inline-flex items-center gap-2 flex-wrap">
-                                  <button
-                                    type="button"
-                                    draggable
-                                    onClick={(e) => e.stopPropagation()}
-                                    onDragStart={(e) => {
-                                      setDraggingKey(projectId);
-                                      e.dataTransfer.effectAllowed = 'move';
-                                      try { e.dataTransfer.setData('text/plain', projectId); } catch {}
-                                    }}
-                                    onDragEnd={() => { setDraggingKey(null); setDragOverKey(null); }}
-                                    className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
-                                    title="Dra för att ändra projektordning"
-                                    aria-label="Dra för att ändra projektordning"
-                                  >
-                                    <GripVertical className="h-4 w-4" />
-                                  </button>
-                                  {proj?.name ? <ProjectHoverLabel projectId={projectId} /> : projectLabel(projectId)}
+                                  <span className="inline-flex items-center gap-2 whitespace-normal">
+                                    <button
+                                      type="button"
+                                      draggable
+                                      onClick={(e) => e.stopPropagation()}
+                                      onDragStart={(e) => {
+                                        setDraggingKey(projectId);
+                                        e.dataTransfer.effectAllowed = 'move';
+                                        try { e.dataTransfer.setData('text/plain', projectId); } catch {}
+                                      }}
+                                      onDragEnd={() => { setDraggingKey(null); setDragOverKey(null); }}
+                                      className="shrink-0 cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-1 inline-flex items-center justify-center rounded hover:bg-muted/80"
+                                      title="Dra för att ändra projektordning"
+                                      aria-label="Dra för att ändra projektordning"
+                                    >
+                                      <GripVertical className="h-4 w-4" />
+                                    </button>
+                                    {proj?.name ? <ProjectHoverLabel projectId={projectId} /> : projectLabel(projectId)}
+                                  </span>
                                   {proj?.is_capex && (
                                     <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>
                                   )}
