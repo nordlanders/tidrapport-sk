@@ -133,6 +133,42 @@ export type Database = {
           },
         ]
       }
+      billing_exports: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          csv_content: string
+          filename: string
+          id: string
+          period_month: number
+          period_year: number
+          row_count: number
+          total_hours: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          csv_content: string
+          filename: string
+          id?: string
+          period_month: number
+          period_year: number
+          row_count?: number
+          total_hours?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          csv_content?: string
+          filename?: string
+          id?: string
+          period_month?: number
+          period_year?: number
+          row_count?: number
+          total_hours?: number
+        }
+        Relationships: []
+      }
       bridge_days: {
         Row: {
           created_at: string
