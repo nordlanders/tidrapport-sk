@@ -348,6 +348,7 @@ export type Database = {
           start_time: string | null
           status: Database["public"]["Enums"]["entry_status"]
           time_type: Database["public"]["Enums"]["time_type"]
+          time_type_id: string | null
           updated_at: string
           user_id: string
         }
@@ -367,6 +368,7 @@ export type Database = {
           start_time?: string | null
           status?: Database["public"]["Enums"]["entry_status"]
           time_type?: Database["public"]["Enums"]["time_type"]
+          time_type_id?: string | null
           updated_at?: string
           user_id: string
         }
@@ -386,6 +388,7 @@ export type Database = {
           start_time?: string | null
           status?: Database["public"]["Enums"]["entry_status"]
           time_type?: Database["public"]["Enums"]["time_type"]
+          time_type_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -409,6 +412,13 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_time_type_id_fkey"
+            columns: ["time_type_id"]
+            isOneToOne: false
+            referencedRelation: "time_types"
             referencedColumns: ["id"]
           },
         ]
@@ -560,6 +570,7 @@ export type Database = {
           is_absence: boolean
           project_id: string | null
           time_type: Database["public"]["Enums"]["time_type"]
+          time_type_id: string | null
           updated_at: string
           user_id: string
         }
@@ -572,6 +583,7 @@ export type Database = {
           is_absence?: boolean
           project_id?: string | null
           time_type?: Database["public"]["Enums"]["time_type"]
+          time_type_id?: string | null
           updated_at?: string
           user_id: string
         }
@@ -584,6 +596,7 @@ export type Database = {
           is_absence?: boolean
           project_id?: string | null
           time_type?: Database["public"]["Enums"]["time_type"]
+          time_type_id?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -607,6 +620,13 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheet_templates_time_type_id_fkey"
+            columns: ["time_type_id"]
+            isOneToOne: false
+            referencedRelation: "time_types"
             referencedColumns: ["id"]
           },
         ]
