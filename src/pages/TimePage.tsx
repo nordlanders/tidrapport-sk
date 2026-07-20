@@ -1669,8 +1669,10 @@ export default function TimePage() {
                                 <span className="text-muted-foreground text-sm">—</span>
                               ) : (
                                 <span className="inline-flex items-center gap-2 flex-wrap">
-                                  {dragHandle}
-                                  <ProjectHoverLabel projectId={row.project_id} />
+                                  <span className="inline-flex items-center gap-2">
+                                    {dragHandle}
+                                    <ProjectHoverLabel projectId={row.project_id} />
+                                  </span>
                                   {capexBadge}
                                   {numBadge}
                                 </span>
