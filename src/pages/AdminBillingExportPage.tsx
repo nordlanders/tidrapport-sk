@@ -131,6 +131,7 @@ export default function AdminBillingExportPage() {
       const totals = new Map<string, number>();
       for (const e of entries ?? []) {
         if (!e.project_id) continue;
+        // Only include hours registered on a billable time type.
         if (!e.time_type_id || !billableIds.has(e.time_type_id)) continue;
         totals.set(e.project_id, (totals.get(e.project_id) ?? 0) + Number(e.hours));
       }
