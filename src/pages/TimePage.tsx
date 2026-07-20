@@ -1692,8 +1692,9 @@ export default function TimePage() {
                               if (proj && !proj.require_time_type) {
                                 return <span className="text-xs text-muted-foreground">–</span>;
                               }
-                              // Locked for rows with non-draft entries
-                              const ttDisabled = rowLocked || !editableRow;
+                              // Locked when någon cell är godkänd eller när det redan finns sparade poster på raden
+                              // (byte av tidstyp skulle annars ge nyckelkonflikt med befintliga poster)
+                              const ttDisabled = rowLocked || hasAnyEntries;
                               return (
                                 <Select
                                   value={row.time_type}
