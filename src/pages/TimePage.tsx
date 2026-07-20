@@ -47,12 +47,13 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
 interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; customer: { name: string } | null; }
 interface Activity { id: string; name: string; description: string | null; }
 interface AbsenceReason { id: string; name: string; is_default: boolean; }
-interface TimeTypeOption { code: TimeType; name: string; billable: boolean; sort_order: number; }
+interface TimeTypeOption { id: string; code: TimeType; name: string; billable: boolean; sort_order: number; }
 interface Entry {
   id: string; entry_date: string; hours: number;
   status: string; project_id: string | null; activity_id: string | null;
   absence_reason_id: string | null; is_absence: boolean;
   time_type: TimeType;
+  time_type_id: string | null;
 }
 
 interface Row {
@@ -63,6 +64,7 @@ interface Row {
   activity_id: string | null;
   absence_reason_id: string | null;
   time_type: TimeType;
+  time_type_id: string | null;
   // map of date 'yyyy-MM-dd' -> entry
   cells: Record<string, Entry | undefined>;
 }
@@ -74,21 +76,28 @@ interface ExtraRow {
   activity_id: string | null;
   absence_reason_id: string | null;
   time_type: TimeType;
+  time_type_id: string | null;
 }
 
 const ABSENCE_PROJECT_VALUE = '__absence__';
 
 const fmt = (d: Date) => format(d, 'yyyy-MM-dd');
 
+// Discriminator: prefer the specific time_types row id when available, otherwise fall back to the code.
+// This lets two rows sharing the same code (e.g. "normal" debiterbar vs ej debiterbar) coexist.
+function ttDisc(timeType: TimeType | null | undefined, timeTypeId: string | null | undefined) {
+  return timeTypeId ?? timeType ?? 'normal';
+}
+
 function rowKey(
   isAbsence: boolean,
   projectId: string | null,
   activityId: string | null,
   absenceReasonId: string | null,
-  timeType: TimeType = 'normal',
+  timeTypeDisc: string = 'normal',
 ) {
   if (isAbsence) return `abs::${absenceReasonId ?? 'none'}`;
-  return `${projectId ?? '∅'}::${activityId ?? 'none'}::${timeType}`;
+  return `${projectId ?? '∅'}::${activityId ?? 'none'}::${timeTypeDisc}`;
 }
 
 function newLocalId() {
@@ -98,9 +107,9 @@ function newLocalId() {
 // Returnerar en innehållsbaserad nyckel om raden är komplett, annars dess local_id.
 // Används för att spara sorteringsordning så att nyckeln överlever en omladdning
 // (då en extra-rad får en ny rowKey-baserad key när den blir sparad i DB).
-function stableKeyForRow(row: { is_absence: boolean; project_id: string | null; activity_id: string | null; absence_reason_id: string | null; time_type: TimeType; key: string; local_id?: string }) {
+function stableKeyForRow(row: { is_absence: boolean; project_id: string | null; activity_id: string | null; absence_reason_id: string | null; time_type: TimeType; time_type_id: string | null; key: string; local_id?: string }) {
   const hasContent = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
-  if (hasContent) return rowKey(row.is_absence, row.project_id, row.activity_id, row.absence_reason_id, row.time_type);
+  if (hasContent) return rowKey(row.is_absence, row.project_id, row.activity_id, row.absence_reason_id, ttDisc(row.time_type, row.time_type_id));
   return row.local_id ?? row.key;
 }
 
@@ -277,13 +286,13 @@ export default function TimePage() {
       supabase.from('activities').select('id, name, description').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name, is_default').eq('active', true).order('name'),
-      supabase.from('time_types').select('code, name, billable, sort_order').eq('active', true).order('sort_order').order('name'),
+      supabase.from('time_types').select('id, code, name, billable, sort_order').eq('active', true).order('sort_order').order('name'),
       supabase.from('time_entries')
-        .select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type')
+        .select('id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type, time_type_id')
         .eq('user_id', user!.id)
         .gte('entry_date', ws).lte('entry_date', we),
       supabase.from('timesheet_templates')
-        .select('project_id, activity_id, absence_reason_id, is_absence, time_type, effective_from')
+        .select('project_id, activity_id, absence_reason_id, is_absence, time_type, time_type_id, effective_from')
         .eq('user_id', user!.id)
         .lte('effective_from', we),
     ]);
@@ -343,16 +352,25 @@ export default function TimePage() {
       setReturnComments([]);
     }
 
+    // Helper: pick a stable default time_type id for a given code, preferring billable variant.
+    const ttList = (ttData ?? []) as TimeTypeOption[];
+    const defaultTtIdForCode = (code: TimeType): string | null => {
+      const matches = ttList.filter(t => t.code === code);
+      if (matches.length === 0) return null;
+      const billable = matches.find(t => t.billable);
+      return (billable ?? matches[0]).id;
+    };
     // Seed extra rows from saved templates (skip combos already in entries)
     const entryKeys = new Set((entryData ?? []).map((e: any) =>
-      rowKey(!!e.is_absence, e.project_id, e.activity_id, e.absence_reason_id, e.time_type ?? 'normal')
+      rowKey(!!e.is_absence, e.project_id, e.activity_id, e.absence_reason_id, ttDisc(e.time_type ?? 'normal', e.time_type_id))
     ));
     const seeded: ExtraRow[] = [];
     const seen = new Set<string>();
     for (const t of (tplData ?? []) as any[]) {
       const tt = (t.time_type ?? 'normal') as TimeType;
+      const ttId: string | null = t.time_type_id ?? defaultTtIdForCode(tt);
       const isAbs = !!t.is_absence;
-      const k = rowKey(isAbs, t.project_id, t.activity_id, t.absence_reason_id, tt);
+      const k = rowKey(isAbs, t.project_id, t.activity_id, t.absence_reason_id, ttDisc(tt, ttId));
       if (entryKeys.has(k) || seen.has(k)) continue;
       seen.add(k);
       seeded.push({
@@ -362,13 +380,15 @@ export default function TimePage() {
         activity_id: t.activity_id,
         absence_reason_id: t.absence_reason_id,
         time_type: tt,
+        time_type_id: ttId,
       });
     }
 
     // Seed default projects (admin-flagged) – visas automatiskt för alla
     for (const p of (projData ?? []) as any[]) {
       if (!p.is_default) continue;
-      const k = rowKey(false, p.id, null, null, 'normal');
+      const ttId = defaultTtIdForCode('normal');
+      const k = rowKey(false, p.id, null, null, ttDisc('normal', ttId));
       if (entryKeys.has(k) || seen.has(k)) continue;
       seen.add(k);
       seeded.push({
@@ -378,6 +398,7 @@ export default function TimePage() {
         activity_id: null,
         absence_reason_id: null,
         time_type: 'normal',
+        time_type_id: ttId,
       });
     }
     // Seed default absence reasons – visas automatiskt för alla
@@ -393,6 +414,7 @@ export default function TimePage() {
         activity_id: null,
         absence_reason_id: a.id,
         time_type: 'normal',
+        time_type_id: null,
       });
     }
     setExtraRows(seeded);
@@ -409,8 +431,9 @@ export default function TimePage() {
     // Entries are keyed by their unique combination (saved data)
     for (const e of entries) {
       const tt = (e.time_type ?? 'normal') as TimeType;
+      const ttId = e.time_type_id ?? null;
       const isAbs = !!e.is_absence;
-      const key = rowKey(isAbs, e.project_id, e.activity_id, e.absence_reason_id, tt);
+      const key = rowKey(isAbs, e.project_id, e.activity_id, e.absence_reason_id, ttDisc(tt, ttId));
       if (!map.has(key)) {
         map.set(key, {
           key,
@@ -419,6 +442,7 @@ export default function TimePage() {
           activity_id: e.activity_id,
           absence_reason_id: e.absence_reason_id,
           time_type: tt,
+          time_type_id: ttId,
           cells: {},
         });
       }
@@ -428,7 +452,7 @@ export default function TimePage() {
     // Extra rows (incl. blank drafts) are keyed by their local_id so dropdowns are stable
     for (const r of extraRows) {
       // Skip if this combination is already represented by saved entries
-      const fullKey = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type);
+      const fullKey = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, ttDisc(r.time_type, r.time_type_id));
       if ((r.project_id || r.absence_reason_id) && map.has(fullKey)) continue;
       result.push({
         key: r.local_id,
@@ -438,6 +462,7 @@ export default function TimePage() {
         activity_id: r.activity_id,
         absence_reason_id: r.absence_reason_id,
         time_type: r.time_type,
+        time_type_id: r.time_type_id,
         cells: {},
       });
     }
@@ -710,6 +735,14 @@ export default function TimePage() {
     });
   }
 
+  // Väljer en förvald time_types-rad för en given kod (föredrar debiterbar).
+  function defaultTtIdForCode(code: TimeType): string | null {
+    const matches = timeTypes.filter(t => t.code === code);
+    if (matches.length === 0) return null;
+    const billable = matches.find(t => t.billable);
+    return (billable ?? matches[0]).id;
+  }
+
   async function deleteTemplateForRow(row: Row) {
     let query = supabase
       .from('timesheet_templates')
@@ -718,6 +751,7 @@ export default function TimePage() {
       .eq('is_absence', row.is_absence)
       .eq('time_type', row.time_type);
 
+    query = row.time_type_id ? query.eq('time_type_id', row.time_type_id) : query.is('time_type_id', null);
     query = row.project_id ? query.eq('project_id', row.project_id) : query.is('project_id', null);
     query = row.activity_id ? query.eq('activity_id', row.activity_id) : query.is('activity_id', null);
     query = row.absence_reason_id ? query.eq('absence_reason_id', row.absence_reason_id) : query.is('absence_reason_id', null);
@@ -743,6 +777,7 @@ export default function TimePage() {
       activity_id: null,
       absence_reason_id: null,
       time_type: 'normal',
+      time_type_id: defaultTtIdForCode('normal'),
     }]);
     setDirty(true);
   }
@@ -755,16 +790,17 @@ export default function TimePage() {
       activity_id: row.activity_id,
       absence_reason_id: row.absence_reason_id,
       time_type: row.time_type,
+      time_type_id: row.time_type_id,
       ...patch,
     };
     // Validate dup only when fully selected
     const fullySelected = next.is_absence ? !!next.absence_reason_id : !!next.project_id;
     if (fullySelected) {
-      const newKey = rowKey(next.is_absence, next.project_id, next.activity_id, next.absence_reason_id, next.time_type);
+      const newKey = rowKey(next.is_absence, next.project_id, next.activity_id, next.absence_reason_id, ttDisc(next.time_type, next.time_type_id));
       const dup = rows.some(r =>
         r.key !== row.key &&
         (r.is_absence ? !!r.absence_reason_id : !!r.project_id) &&
-        rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type) === newKey
+        rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, ttDisc(r.time_type, r.time_type_id)) === newKey
       );
       if (dup) {
         toast({ title: 'Raden finns redan', description: 'Den kombinationen är redan tillagd för veckan.', variant: 'destructive' });
@@ -806,6 +842,7 @@ export default function TimePage() {
         activity_id: null,
         absence_reason_id: null,
         time_type: 'normal',
+        time_type_id: null,
       });
       return;
     }
@@ -814,13 +851,18 @@ export default function TimePage() {
       && row.activity_id
       && activityAllowedForProject(row.activity_id, value);
     const newProj = projects.find(p => p.id === value);
-    const nextTimeType: TimeType = newProj && !newProj.require_time_type ? 'normal' : row.time_type;
+    const forceNormal = !!(newProj && !newProj.require_time_type);
+    const nextTimeType: TimeType = forceNormal ? 'normal' : row.time_type;
+    const nextTimeTypeId: string | null = forceNormal
+      ? defaultTtIdForCode('normal')
+      : (row.time_type_id ?? defaultTtIdForCode(row.time_type));
     updateRow(row, {
       is_absence: false,
       project_id: value,
       activity_id: keepActivity ? row.activity_id : null,
       absence_reason_id: null,
       time_type: nextTimeType,
+      time_type_id: nextTimeTypeId,
     });
   }
 
@@ -833,8 +875,8 @@ export default function TimePage() {
     updateRow(row, { absence_reason_id: reasonId });
   }
 
-  function changeRowTimeType(row: Row, timeType: TimeType) {
-    updateRow(row, { time_type: timeType });
+  function changeRowTimeType(row: Row, option: TimeTypeOption) {
+    updateRow(row, { time_type: option.code, time_type_id: option.id });
   }
 
   // Sparar en kommentar för en rad i den aktuella veckan.
@@ -966,6 +1008,7 @@ export default function TimePage() {
       absence_reason_id: string | null;
       is_absence: boolean;
       time_type: TimeType;
+      time_type_id: string | null;
       effective_from: string;
     }[] = [];
     const ws = fmt(weekStart);
@@ -973,7 +1016,7 @@ export default function TimePage() {
       if (pendingRemovals.has(r.key)) continue;
       const fullySelected = r.is_absence ? !!r.absence_reason_id : !!r.project_id;
       if (!fullySelected) continue;
-      const k = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, r.time_type);
+      const k = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, ttDisc(r.time_type, r.time_type_id));
       if (seen.has(k)) continue;
       seen.add(k);
       payload.push({
@@ -983,6 +1026,7 @@ export default function TimePage() {
         absence_reason_id: r.absence_reason_id,
         is_absence: r.is_absence,
         time_type: r.time_type,
+        time_type_id: r.time_type_id,
         effective_from: ws,
       });
     }
@@ -990,14 +1034,14 @@ export default function TimePage() {
     // Fetch existing templates for this user and skip duplicates (no unique constraint to upsert against)
     const { data: existing, error: fetchErr } = await supabase
       .from('timesheet_templates')
-      .select('project_id,activity_id,absence_reason_id,is_absence,time_type')
+      .select('project_id,activity_id,absence_reason_id,is_absence,time_type,time_type_id')
       .eq('user_id', user!.id);
     if (fetchErr) throw fetchErr;
     const existingKeys = new Set(
-      (existing ?? []).map(t => rowKey(t.is_absence, t.project_id, t.activity_id, t.absence_reason_id, t.time_type as TimeType))
+      (existing ?? []).map((t: any) => rowKey(t.is_absence, t.project_id, t.activity_id, t.absence_reason_id, ttDisc(t.time_type as TimeType, t.time_type_id)))
     );
     const toInsert = payload.filter(p =>
-      !existingKeys.has(rowKey(p.is_absence, p.project_id, p.activity_id, p.absence_reason_id, p.time_type))
+      !existingKeys.has(rowKey(p.is_absence, p.project_id, p.activity_id, p.absence_reason_id, ttDisc(p.time_type, p.time_type_id)))
     );
     if (toInsert.length === 0) return 0;
     const { error } = await supabase.from('timesheet_templates').insert(toInsert);
@@ -1075,6 +1119,7 @@ export default function TimePage() {
             entry_date: date,
             hours: num,
             time_type: 'normal',
+            time_type_id: row.time_type_id ?? null,
           });
         } else {
           if (!row.project_id || !row.activity_id) continue;
@@ -1087,11 +1132,12 @@ export default function TimePage() {
             entry_date: date,
             hours: num,
             time_type: row.time_type,
+            time_type_id: row.time_type_id ?? null,
           });
         }
       }
     }
-    const cols = 'id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type';
+    const cols = 'id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type, time_type_id';
     if (deletes.length > 0) {
       const { error } = await supabase.from('time_entries').delete().in('id', deletes);
       if (error) throw error;
@@ -1152,6 +1198,7 @@ export default function TimePage() {
         activity_id: null,
         absence_reason_id: null,
         time_type: 'normal',
+        time_type_id: defaultTtIdForCode('normal'),
       }]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1695,23 +1742,31 @@ export default function TimePage() {
                               // Locked when någon cell är godkänd eller när det redan finns sparade poster på raden
                               // (byte av tidstyp skulle annars ge nyckelkonflikt med befintliga poster)
                               const ttDisabled = rowLocked || hasAnyEntries;
+                              const options: TimeTypeOption[] = timeTypes.length > 0
+                                ? timeTypes
+                                : (Object.keys(TIME_TYPE_LABELS) as TimeType[]).map(c => ({
+                                    id: c, code: c, name: TIME_TYPE_LABELS[c], billable: c === 'normal', sort_order: 0,
+                                  }));
+                              // Använd id som Select-value så att varianter med samma kod (t.ex. två "normal") går att skilja åt.
+                              const selectedId = row.time_type_id
+                                ?? options.find(o => o.code === row.time_type && o.billable)?.id
+                                ?? options.find(o => o.code === row.time_type)?.id
+                                ?? '';
                               return (
                                 <Select
-                                  value={row.time_type}
-                                  onValueChange={(v) => changeRowTimeType(row, v as TimeType)}
+                                  value={selectedId}
+                                  onValueChange={(v) => {
+                                    const opt = options.find(o => o.id === v);
+                                    if (opt) changeRowTimeType(row, opt);
+                                  }}
                                   disabled={ttDisabled}
                                 >
                                   <SelectTrigger className="h-9">
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {(timeTypes.length > 0
-                                      ? timeTypes
-                                      : (Object.keys(TIME_TYPE_LABELS) as TimeType[]).map(c => ({
-                                          code: c, name: TIME_TYPE_LABELS[c], billable: c === 'normal', sort_order: 0,
-                                        }))
-                                    ).map(tt => (
-                                      <SelectItem key={tt.code} value={tt.code}>
+                                    {options.map(tt => (
+                                      <SelectItem key={tt.id} value={tt.id}>
                                         {tt.name}{!tt.billable ? ' (ej debiterbar)' : ''}
                                       </SelectItem>
                                     ))}
