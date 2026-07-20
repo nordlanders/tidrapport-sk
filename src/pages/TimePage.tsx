@@ -107,9 +107,9 @@ function newLocalId() {
 // Returnerar en innehållsbaserad nyckel om raden är komplett, annars dess local_id.
 // Används för att spara sorteringsordning så att nyckeln överlever en omladdning
 // (då en extra-rad får en ny rowKey-baserad key när den blir sparad i DB).
-function stableKeyForRow(row: { is_absence: boolean; project_id: string | null; activity_id: string | null; absence_reason_id: string | null; time_type: TimeType; key: string; local_id?: string }) {
+function stableKeyForRow(row: { is_absence: boolean; project_id: string | null; activity_id: string | null; absence_reason_id: string | null; time_type: TimeType; time_type_id: string | null; key: string; local_id?: string }) {
   const hasContent = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
-  if (hasContent) return rowKey(row.is_absence, row.project_id, row.activity_id, row.absence_reason_id, row.time_type);
+  if (hasContent) return rowKey(row.is_absence, row.project_id, row.activity_id, row.absence_reason_id, ttDisc(row.time_type, row.time_type_id));
   return row.local_id ?? row.key;
 }
 
