@@ -61,6 +61,7 @@ const App = () => (
             <Route path="/admin/help" element={<AdminHelpPage />} />
             <Route path="/admin/adjust" element={<AdminAdjustPage />} />
             <Route path="/admin/history" element={<AdminHistoryPage />} />
+            <Route path="/admin/billing-export" element={<AdminBillingExportPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
