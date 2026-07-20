@@ -1119,6 +1119,7 @@ export default function TimePage() {
             entry_date: date,
             hours: num,
             time_type: 'normal',
+            time_type_id: row.time_type_id ?? null,
           });
         } else {
           if (!row.project_id || !row.activity_id) continue;
@@ -1131,11 +1132,12 @@ export default function TimePage() {
             entry_date: date,
             hours: num,
             time_type: row.time_type,
+            time_type_id: row.time_type_id ?? null,
           });
         }
       }
     }
-    const cols = 'id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type';
+    const cols = 'id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type, time_type_id';
     if (deletes.length > 0) {
       const { error } = await supabase.from('time_entries').delete().in('id', deletes);
       if (error) throw error;
