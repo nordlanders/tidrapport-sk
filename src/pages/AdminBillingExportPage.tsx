@@ -111,12 +111,12 @@ export default function AdminBillingExportPage() {
     try {
       const { from, to } = monthRange(year, month);
 
-      // Load time types to know which are non-billable
+      // Load billable time types
       const { data: tt, error: ttErr } = await supabase
         .from('time_types')
         .select('id, billable');
       if (ttErr) throw ttErr;
-      const nonBillableIds = new Set((tt ?? []).filter(t => !t.billable).map(t => t.id));
+      const billableIds = new Set((tt ?? []).filter(t => t.billable).map(t => t.id));
 
       // Load approved time entries within the month, non-absence
       const { data: entries, error: entErr } = await supabase
@@ -131,9 +131,8 @@ export default function AdminBillingExportPage() {
       const totals = new Map<string, number>();
       for (const e of entries ?? []) {
         if (!e.project_id) continue;
-        // Exclude entries explicitly marked with a non-billable time type.
-        // Entries without a time_type_id are treated as billable (default).
-        if (e.time_type_id && nonBillableIds.has(e.time_type_id)) continue;
+        // Only include hours registered on a billable time type.
+        if (!e.time_type_id || !billableIds.has(e.time_type_id)) continue;
         totals.set(e.project_id, (totals.get(e.project_id) ?? 0) + Number(e.hours));
       }
 
