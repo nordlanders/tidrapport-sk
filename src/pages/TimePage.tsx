@@ -1754,6 +1754,18 @@ export default function TimePage() {
                                 ?? options.find(o => o.code === row.time_type && o.billable)?.id
                                 ?? options.find(o => o.code === row.time_type)?.id
                                 ?? '';
+                              const selectedOpt = options.find(o => o.id === selectedId);
+                              const renderLabel = (opt: TimeTypeOption) => (
+                                <span className={cn(
+                                  'inline-flex items-center gap-1.5',
+                                  !opt.billable && 'line-through text-muted-foreground'
+                                )}>
+                                  {opt.billable
+                                    ? <Coins className="h-3.5 w-3.5 text-emerald-600 shrink-0" aria-label="Debiterbar" />
+                                    : <Coins className="h-3.5 w-3.5 opacity-40 shrink-0" aria-hidden="true" />}
+                                  <span>{opt.name}{!opt.billable ? ' (ej debiterbar)' : ''}</span>
+                                </span>
+                              );
                               return (
                                 <Select
                                   value={selectedId}
@@ -1764,12 +1776,14 @@ export default function TimePage() {
                                   disabled={ttDisabled}
                                 >
                                   <SelectTrigger className="h-9">
-                                    <SelectValue />
+                                    <SelectValue>
+                                      {selectedOpt ? renderLabel(selectedOpt) : null}
+                                    </SelectValue>
                                   </SelectTrigger>
                                   <SelectContent>
                                     {options.map(tt => (
                                       <SelectItem key={tt.id} value={tt.id}>
-                                        {tt.name}{!tt.billable ? ' (ej debiterbar)' : ''}
+                                        {renderLabel(tt)}
                                       </SelectItem>
                                     ))}
                                   </SelectContent>
