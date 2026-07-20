@@ -23,7 +23,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import {
-  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, ChevronDown, Send, CalendarDays, Save, Undo2, GripVertical, MessageCircle
+  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, ChevronDown, Send, CalendarDays, Save, Undo2, GripVertical, MessageCircle, Coins
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
