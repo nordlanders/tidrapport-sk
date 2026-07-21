@@ -227,18 +227,35 @@ export default function AdminBillingExportPage() {
         time_type: string;
         hours: number;
       };
-      const rows: Row[] = Array.from(agg.values()).map((v) => {
-        const p = projectById.get(v.project_id);
-        return {
-          economic_project_number: p?.economic_project_number ?? '',
-          project_name: p?.name ?? '',
-          customer: p?.customers?.name ?? '',
-          is_capex: !!p?.is_capex,
-          activity_name: v.activity_id ? (activityById.get(v.activity_id) ?? '') : '',
-          time_type: v.time_type_code,
-          hours: v.hours,
-        };
-      });
+      const rows: Row[] = Array.from(agg.values())
+        .map((v) => {
+          const p = projectById.get(v.project_id);
+          return {
+            economic_project_number: p?.economic_project_number ?? '',
+            project_name: p?.name ?? '',
+            customer: p?.customers?.name ?? '',
+            is_capex: !!p?.is_capex,
+            activity_name: v.activity_id ? (activityById.get(v.activity_id) ?? '') : '',
+            time_type: v.time_type_code,
+            hours: v.hours,
+            _hasCustomer: !!p?.customer_id,
+            _hasEconNumber: !!(p?.economic_project_number && String(p.economic_project_number).trim()),
+          };
+        })
+        // Only include projects that are actually billable externally:
+        // must have a customer or an economic project number.
+        .filter((r) => r._hasCustomer || r._hasEconNumber)
+        .map(({ _hasCustomer, _hasEconNumber, ...r }) => r);
+
+      if (rows.length === 0) {
+        toast({
+          title: 'Inga debiterbara timmar',
+          description: `Inga godkända debiterbara timmar på projekt med kund eller ekonomiskt projektnummer hittades för ${MONTHS[month - 1]} ${year}.`,
+        });
+        setGenerating(false);
+        return;
+      }
+
       rows.sort((a, b) => {
         const pn = (a.economic_project_number && b.economic_project_number)
           ? a.economic_project_number.localeCompare(b.economic_project_number)
