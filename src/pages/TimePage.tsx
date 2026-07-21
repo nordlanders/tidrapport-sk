@@ -901,10 +901,21 @@ export default function TimePage() {
       return;
     }
     const sk = stableKeyForRow(row);
-    const prev = rowNotes[sk] ?? '';
+    const legacySk = legacyStableKeyForRow(row);
+    const prev = rowNotes[sk] ?? rowNotes[legacySk] ?? '';
     const next = note;
     if (prev === next) return;
     const ws = fmt(weekStart);
+    // Always clean up any legacy-keyed note for this row so it doesn't shadow the
+    // new key after reload. Ignore errors — the row may simply not exist.
+    if (legacySk !== sk) {
+      await supabase
+        .from('time_row_notes')
+        .delete()
+        .eq('user_id', user!.id)
+        .eq('week_start', ws)
+        .eq('row_key', legacySk);
+    }
     if (next.trim() === '') {
       const { error } = await supabase
         .from('time_row_notes')
@@ -919,6 +930,7 @@ export default function TimePage() {
       setRowNotes(p => {
         const c = { ...p };
         delete c[sk];
+        delete c[legacySk];
         return c;
       });
     } else {
@@ -932,7 +944,11 @@ export default function TimePage() {
         toast({ title: 'Fel', description: error.message, variant: 'destructive' });
         return;
       }
-      setRowNotes(p => ({ ...p, [sk]: next }));
+      setRowNotes(p => {
+        const c = { ...p, [sk]: next };
+        delete c[legacySk];
+        return c;
+      });
     }
   }
 
