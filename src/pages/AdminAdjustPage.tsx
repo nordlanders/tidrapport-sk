@@ -49,6 +49,7 @@ interface Entry {
 interface ProjectOption { id: string; name: string }
 interface ActivityOption { id: string; name: string }
 interface AbsenceOption { id: string; name: string }
+interface TimeTypeOption { id: string; code: string; billable: boolean }
 
 function fmt(d: Date) {
   const y = d.getFullYear();
