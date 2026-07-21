@@ -217,6 +217,10 @@ export default function AdminAdjustPage() {
       return;
     }
     setAdding(true);
+    const normalMatches = timeTypes.filter(t => t.code === 'normal');
+    const defaultTimeTypeId = addIsAbsence
+      ? null
+      : ((normalMatches.find(t => t.billable) ?? normalMatches[0])?.id ?? null);
     const payload = {
       user_id: selectedUserId,
       entry_date: addDate,
@@ -227,6 +231,7 @@ export default function AdminAdjustPage() {
       absence_reason_id: addIsAbsence ? addAbsenceId : null,
       status: 'draft' as const,
       time_type: 'normal' as const,
+      time_type_id: defaultTimeTypeId,
     };
     const { error } = await supabase.from('time_entries').insert(payload as never);
     setAdding(false);
