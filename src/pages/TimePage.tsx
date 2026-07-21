@@ -113,6 +113,15 @@ function stableKeyForRow(row: { is_absence: boolean; project_id: string | null; 
   return row.local_id ?? row.key;
 }
 
+// Legacy row key: prior versions of the app keyed time_row_notes by the time_type
+// code (e.g. "normal") rather than by time_type_id. Existing rows in the database
+// still use that form, so we also look them up under this legacy key to keep old
+// comments visible after the switch to time_type_id-based keys.
+function legacyStableKeyForRow(row: { is_absence: boolean; project_id: string | null; activity_id: string | null; absence_reason_id: string | null; time_type: TimeType }) {
+  if (row.is_absence) return rowKey(true, null, null, row.absence_reason_id);
+  return rowKey(false, row.project_id, row.activity_id, null, row.time_type ?? 'normal');
+}
+
 function projectOrderStorageKey(userId: string, weekStart: Date) {
   return `time-project-order::${userId}::${format(weekStart, 'yyyy-MM-dd')}`;
 }
