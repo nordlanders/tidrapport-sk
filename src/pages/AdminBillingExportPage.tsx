@@ -114,14 +114,28 @@ export default function AdminBillingExportPage() {
       // Load billable time types
       const { data: tt, error: ttErr } = await supabase
         .from('time_types')
-        .select('id, billable');
+        .select('id, code, billable');
       if (ttErr) throw ttErr;
       const billableIds = new Set((tt ?? []).filter(t => t.billable).map(t => t.id));
+      // Fallback: codes where every variant is billable (unambiguous). Used when a
+      // legacy or admin-inserted entry has time_type_id = NULL.
+      const codeCounts = new Map<string, { total: number; billable: number }>();
+      for (const t of tt ?? []) {
+        const c = codeCounts.get(t.code) ?? { total: 0, billable: 0 };
+        c.total += 1;
+        if (t.billable) c.billable += 1;
+        codeCounts.set(t.code, c);
+      }
+      const unambiguouslyBillableCodes = new Set(
+        Array.from(codeCounts.entries())
+          .filter(([, v]) => v.total > 0 && v.total === v.billable)
+          .map(([k]) => k),
+      );
 
       // Load approved time entries within the month, non-absence
       const { data: entries, error: entErr } = await supabase
         .from('time_entries')
-        .select('project_id, hours, time_type_id, is_absence, status, entry_date')
+        .select('project_id, hours, time_type, time_type_id, is_absence, status, entry_date')
         .eq('status', 'approved')
         .eq('is_absence', false)
         .gte('entry_date', from)
@@ -131,8 +145,13 @@ export default function AdminBillingExportPage() {
       const totals = new Map<string, number>();
       for (const e of entries ?? []) {
         if (!e.project_id) continue;
-        // Only include hours registered on a billable time type.
-        if (!e.time_type_id || !billableIds.has(e.time_type_id)) continue;
+        // Only include hours registered on a billable time type. If time_type_id is
+        // missing (legacy/admin-inserted rows), fall back to the code when it is
+        // unambiguously billable.
+        const isBillable = e.time_type_id
+          ? billableIds.has(e.time_type_id)
+          : (e.time_type ? unambiguouslyBillableCodes.has(e.time_type) : false);
+        if (!isBillable) continue;
         totals.set(e.project_id, (totals.get(e.project_id) ?? 0) + Number(e.hours));
       }
 
