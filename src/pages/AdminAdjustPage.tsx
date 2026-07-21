@@ -49,6 +49,7 @@ interface Entry {
 interface ProjectOption { id: string; name: string }
 interface ActivityOption { id: string; name: string }
 interface AbsenceOption { id: string; name: string }
+interface TimeTypeOption { id: string; code: string; billable: boolean }
 
 function fmt(d: Date) {
   const y = d.getFullYear();
@@ -68,6 +69,7 @@ export default function AdminAdjustPage() {
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [activities, setActivities] = useState<ActivityOption[]>([]);
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceOption[]>([]);
+  const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
 
@@ -82,16 +84,18 @@ export default function AdminAdjustPage() {
 
   useEffect(() => {
     (async () => {
-      const [{ data: profs }, { data: projData }, { data: actData }, { data: absData }] = await Promise.all([
+      const [{ data: profs }, { data: projData }, { data: actData }, { data: absData }, { data: ttData }] = await Promise.all([
         supabase.from('profiles').select('id, full_name, email').order('full_name'),
         supabase.from('projects').select('id, name').eq('active', true).order('name'),
         supabase.from('activities').select('id, name').eq('active', true).order('name'),
         supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
+        supabase.from('time_types').select('id, code, billable').eq('active', true),
       ]);
       setUsers((profs ?? []) as UserOption[]);
       setProjects((projData ?? []) as ProjectOption[]);
       setActivities((actData ?? []) as ActivityOption[]);
       setAbsenceReasons((absData ?? []) as AbsenceOption[]);
+      setTimeTypes((ttData ?? []) as TimeTypeOption[]);
     })();
   }, []);
 
@@ -213,6 +217,10 @@ export default function AdminAdjustPage() {
       return;
     }
     setAdding(true);
+    const normalMatches = timeTypes.filter(t => t.code === 'normal');
+    const defaultTimeTypeId = addIsAbsence
+      ? null
+      : ((normalMatches.find(t => t.billable) ?? normalMatches[0])?.id ?? null);
     const payload = {
       user_id: selectedUserId,
       entry_date: addDate,
@@ -223,6 +231,7 @@ export default function AdminAdjustPage() {
       absence_reason_id: addIsAbsence ? addAbsenceId : null,
       status: 'draft' as const,
       time_type: 'normal' as const,
+      time_type_id: defaultTimeTypeId,
     };
     const { error } = await supabase.from('time_entries').insert(payload as never);
     setAdding(false);
