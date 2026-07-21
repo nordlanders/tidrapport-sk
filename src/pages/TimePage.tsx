@@ -1840,8 +1840,9 @@ export default function TimePage() {
                           <td className="p-1 text-center">
                             {(() => {
                               const sk = stableKeyForRow(row);
+                              const legacySk = legacyStableKeyForRow(row);
                               const fullySelected = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
-                              const note = fullySelected ? (rowNotes[sk] ?? '') : '';
+                              const note = fullySelected ? (rowNotes[sk] ?? rowNotes[legacySk] ?? '') : '';
                               const hasNote = note.trim().length > 0;
                               return (
                                 <Popover>
