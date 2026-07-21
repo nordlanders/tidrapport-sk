@@ -227,10 +227,13 @@ export default function AdminBillingExportPage() {
         time_type: string;
         hours: number;
       };
-      const rows: Row[] = (Array.from(agg.values())
+      const rows: Row[] = Array.from(agg.values())
         .map((v) => {
           const p = projectById.get(v.project_id);
-          return {
+          const hasCustomer = !!p?.customer_id;
+          const hasEconNumber = !!(p?.economic_project_number && String(p.economic_project_number).trim());
+          if (!hasCustomer && !hasEconNumber) return null;
+          const row: Row = {
             economic_project_number: p?.economic_project_number ?? '',
             project_name: p?.name ?? '',
             customer: p?.customers?.name ?? '',
@@ -238,14 +241,11 @@ export default function AdminBillingExportPage() {
             activity_name: v.activity_id ? (activityById.get(v.activity_id) ?? '') : '',
             time_type: v.time_type_code,
             hours: v.hours,
-            _hasCustomer: !!p?.customer_id,
-            _hasEconNumber: !!(p?.economic_project_number && String(p.economic_project_number).trim()),
           };
+          return row;
         })
-        // Only include projects that are actually billable externally:
-        // must have a customer or an economic project number.
-        .filter((r) => r._hasCustomer || r._hasEconNumber)
-        .map(({ _hasCustomer, _hasEconNumber, ...r }) => r);
+        .filter((r): r is Row => r !== null);
+
 
       if (rows.length === 0) {
         toast({
