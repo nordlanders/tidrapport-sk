@@ -84,16 +84,18 @@ export default function AdminAdjustPage() {
 
   useEffect(() => {
     (async () => {
-      const [{ data: profs }, { data: projData }, { data: actData }, { data: absData }] = await Promise.all([
+      const [{ data: profs }, { data: projData }, { data: actData }, { data: absData }, { data: ttData }] = await Promise.all([
         supabase.from('profiles').select('id, full_name, email').order('full_name'),
         supabase.from('projects').select('id, name').eq('active', true).order('name'),
         supabase.from('activities').select('id, name').eq('active', true).order('name'),
         supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
+        supabase.from('time_types').select('id, code, billable').eq('active', true),
       ]);
       setUsers((profs ?? []) as UserOption[]);
       setProjects((projData ?? []) as ProjectOption[]);
       setActivities((actData ?? []) as ActivityOption[]);
       setAbsenceReasons((absData ?? []) as AbsenceOption[]);
+      setTimeTypes((ttData ?? []) as TimeTypeOption[]);
     })();
   }, []);
 
