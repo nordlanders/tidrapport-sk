@@ -227,7 +227,7 @@ export default function AdminBillingExportPage() {
         time_type: string;
         hours: number;
       };
-      const rows: Row[] = Array.from(agg.values())
+      const rows: Row[] = (Array.from(agg.values())
         .map((v) => {
           const p = projectById.get(v.project_id);
           return {
