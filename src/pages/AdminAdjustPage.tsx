@@ -69,6 +69,7 @@ export default function AdminAdjustPage() {
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [activities, setActivities] = useState<ActivityOption[]>([]);
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceOption[]>([]);
+  const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
 
