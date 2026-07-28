@@ -2021,13 +2021,22 @@ export default function TimePage() {
                         {weekStatuses.has('approved') && entries.every(e => e.status === 'approved') && (
                           <span className="text-xs text-success">Veckan är godkänd</span>
                         )}
-                        <Button
-                          onClick={submitWeek}
-                          disabled={hasUnsaved || (entries.length > 0 && entries.every(e => e.status === 'approved'))}
-                          className="gap-2"
-                        >
-                          <Send className="h-4 w-4" /> Skicka in vecka
-                        </Button>
+                        {(() => {
+                          const hasSubmittable = entries.some(e => e.status === 'draft' || e.status === 'returned');
+                          const allSubmitted = entries.length > 0 && entries.every(e => e.status === 'submitted');
+                          const allApproved = entries.length > 0 && entries.every(e => e.status === 'approved');
+                          const disabled = hasUnsaved || !hasSubmittable || allApproved || allSubmitted;
+                          return (
+                            <Button
+                              onClick={submitWeek}
+                              disabled={disabled}
+                              className="gap-2"
+                              title={allSubmitted ? 'Veckan är redan inskickad' : undefined}
+                            >
+                              <Send className="h-4 w-4" /> {allSubmitted ? 'Vecka inskickad' : 'Skicka in vecka'}
+                            </Button>
+                          );
+                        })()}
                       </div>
                     </div>
                   );
