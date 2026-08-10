@@ -1448,9 +1448,10 @@ export default function TimePage() {
                       const newProjectGroup = !!projectId && projectId !== prevProjectId;
                       const nodes: React.ReactNode[] = [];
                       const projectRows = projectId ? rows.filter(r => !r.is_absence && r.project_id === projectId) : [];
-                      const canCollapse = projectRows.length > 1;
+                      // Alla projekt visas med egen grupprad, även de med endast en aktivitet
+                      const canCollapse = projectRows.length > 0;
                       const isCollapsed = canCollapse && !!projectId && collapsedProjects.has(projectId);
-                      const isSingleActivityProject = !row.is_absence && !!projectId && !canCollapse;
+                      const isSingleActivityProject = false;
 
                       if (newProjectGroup && projectId) {
                         const proj = projects.find(p => p.id === projectId);
