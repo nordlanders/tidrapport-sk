@@ -23,7 +23,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import {
-  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, ChevronDown, Send, CalendarDays, Save, Undo2, GripVertical, MessageCircle, Coins
+  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, ChevronDown, Send, CalendarDays, Save, Undo2, GripVertical, MessageCircle, Banknote
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -1786,10 +1786,10 @@ export default function TimePage() {
                               const renderLabel = (opt: TimeTypeOption) => (
                                 <span className="inline-flex items-center gap-1.5">
                                   {opt.billable
-                                    ? <Coins className="h-[18px] w-[18px] text-emerald-600 shrink-0" strokeWidth={2.5} aria-label="Debiterbar" />
+                                    ? <Banknote className="h-[18px] w-[18px] text-emerald-600 shrink-0" strokeWidth={2.5} aria-label="Debiterbar" />
                                     : (
                                       <span className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center" aria-hidden="true">
-                                        <Coins className="h-[18px] w-[18px] text-muted-foreground/70" strokeWidth={2.5} />
+                                        <Banknote className="h-[18px] w-[18px] text-muted-foreground/70" strokeWidth={2.5} />
                                         <span className="absolute inset-0 flex items-center justify-center">
                                           <span className="block h-[2px] w-[130%] rotate-45 bg-muted-foreground rounded" />
                                         </span>
