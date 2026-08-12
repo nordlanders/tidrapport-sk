@@ -7,6 +7,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { useSessionTimeout } from "@/hooks/useSessionTimeout";
 import Auth from "./pages/Auth";
 import TimePage from "./pages/TimePage";
+import { Index } from "./pages/Index";
 
 import ReportsPage from "./pages/ReportsPage";
 import ApprovalsPage from "./pages/ApprovalsPage";
@@ -42,7 +43,7 @@ const App = () => (
         <AuthProvider>
           <SessionManager />
           <Routes>
-            <Route path="/" element={<TimePage />} />
+            <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/change-password" element={<ChangePasswordPage />} />
             <Route path="/time" element={<TimePage />} />
