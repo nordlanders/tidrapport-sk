@@ -16,7 +16,7 @@ export default function ProtectedPage({ children, requireAdmin, requireApproverO
   const location = useLocation();
 
   useEffect(() => {
-    if (!loading && !user) navigate('/auth');
+    if (!loading && !user) navigate('/', { replace: true });
   }, [user, loading, navigate]);
 
   useEffect(() => {
