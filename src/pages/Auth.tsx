@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth, REMEMBER_ME_KEY } from '@/hooks/useAuth';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -51,6 +52,7 @@ export default function Auth() {
     }
     setErrors({});
     setLoading(true);
+    localStorage.setItem(REMEMBER_ME_KEY, rememberMe ? 'true' : 'false');
     const { error } = await signIn(email, password);
     setLoading(false);
     if (error) {
