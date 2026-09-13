@@ -382,6 +382,18 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 </Button>
               </Link>
             )}
+            <div className="pt-2 mt-2 border-t">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  signOut();
+                }}
+                className="w-full justify-start gap-3 border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+              >
+                <LogOut className="h-5 w-5" /> Logga ut
+              </Button>
+            </div>
           </nav>
         </div>
       )}
