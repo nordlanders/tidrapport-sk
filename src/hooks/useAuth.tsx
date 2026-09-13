@@ -154,7 +154,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error };
   };
 
-  const signOut = async () => { await supabase.auth.signOut(); };
+  const signOut = async () => {
+    localStorage.removeItem(REMEMBER_ME_KEY);
+    await supabase.auth.signOut();
+  };
 
   return (
     <AuthContext.Provider
