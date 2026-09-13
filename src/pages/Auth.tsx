@@ -126,6 +126,13 @@ export default function Auth() {
                   value={password} onChange={(e) => setPassword(e.target.value)} required />
                 {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
               </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox id="remember-me" checked={rememberMe}
+                  onCheckedChange={(checked) => setRememberMe(checked === true)} />
+                <Label htmlFor="remember-me" className="text-sm font-normal cursor-pointer">
+                  Kom ihåg mig – håll mig inloggad längre
+                </Label>
+              </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Logga in
