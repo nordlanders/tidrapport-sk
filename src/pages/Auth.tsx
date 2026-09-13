@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth, REMEMBER_ME_KEY } from '@/hooks/useAuth';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +32,7 @@ export default function Auth() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [rememberMe, setRememberMe] = useState(() => localStorage.getItem(REMEMBER_ME_KEY) === 'true');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { signIn, signUp, user } = useAuth();
@@ -50,6 +52,7 @@ export default function Auth() {
     }
     setErrors({});
     setLoading(true);
+    localStorage.setItem(REMEMBER_ME_KEY, rememberMe ? 'true' : 'false');
     const { error } = await signIn(email, password);
     setLoading(false);
     if (error) {
@@ -122,6 +125,13 @@ export default function Auth() {
                 <Input id="signin-password" type="password" placeholder="••••••••"
                   value={password} onChange={(e) => setPassword(e.target.value)} required />
                 {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox id="remember-me" checked={rememberMe}
+                  onCheckedChange={(checked) => setRememberMe(checked === true)} />
+                <Label htmlFor="remember-me" className="text-sm font-normal cursor-pointer">
+                  Kom ihåg mig – håll mig inloggad längre
+                </Label>
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

@@ -6,9 +6,19 @@ const INACTIVITY_TIMEOUT_MS = 4 * 60 * 60 * 1000;
 const MAX_SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
 const SESSION_START_KEY = 'session_start_time';
 const LAST_ACTIVITY_KEY = 'last_activity_time';
+export const REMEMBER_ME_KEY = 'remember_me';
+
+export function isRememberMeEnabled(): boolean {
+  try {
+    return localStorage.getItem(REMEMBER_ME_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 function isSessionExpiredByPolicy(): boolean {
   try {
+    if (isRememberMeEnabled()) return false;
     const now = Date.now();
     const last = localStorage.getItem(LAST_ACTIVITY_KEY);
     if (last && now - parseInt(last, 10) >= INACTIVITY_TIMEOUT_MS) return true;
@@ -144,7 +154,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error };
   };
 
-  const signOut = async () => { await supabase.auth.signOut(); };
+  const signOut = async () => {
+    localStorage.removeItem(REMEMBER_ME_KEY);
+    await supabase.auth.signOut();
+  };
 
   return (
     <AuthContext.Provider

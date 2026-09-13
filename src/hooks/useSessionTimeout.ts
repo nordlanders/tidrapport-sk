@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth, isRememberMeEnabled } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 
 const INACTIVITY_TIMEOUT_MS = 4 * 60 * 60 * 1000; // 4 hours
@@ -62,9 +62,11 @@ export function useSessionTimeout() {
   }, [user, handleTimeout, updateLastActivity, showWarning]);
 
   useEffect(() => {
-    if (!user) {
-      localStorage.removeItem(SESSION_START_KEY);
-      localStorage.removeItem(LAST_ACTIVITY_KEY);
+    if (!user || isRememberMeEnabled()) {
+      if (!user) {
+        localStorage.removeItem(SESSION_START_KEY);
+        localStorage.removeItem(LAST_ACTIVITY_KEY);
+      }
       if (inactivityTimer.current) clearTimeout(inactivityTimer.current);
       if (inactivityWarningTimer.current) clearTimeout(inactivityWarningTimer.current);
       if (maxSessionTimer.current) clearTimeout(maxSessionTimer.current);
