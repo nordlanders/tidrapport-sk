@@ -291,6 +291,15 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            <Button
+              variant="outline"
+              onClick={signOut}
+              className="gap-2 border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+              aria-label="Logga ut"
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Logga ut</span>
+            </Button>
           </div>
         </div>
       </header>
@@ -373,6 +382,18 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 </Button>
               </Link>
             )}
+            <div className="pt-2 mt-2 border-t">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  signOut();
+                }}
+                className="w-full justify-start gap-3 border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+              >
+                <LogOut className="h-5 w-5" /> Logga ut
+              </Button>
+            </div>
           </nav>
         </div>
       )}
