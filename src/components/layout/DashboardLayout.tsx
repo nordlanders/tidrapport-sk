@@ -294,7 +294,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             <Button
               variant="outline"
               onClick={signOut}
-              className="gap-2 border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+              className="gap-2"
               aria-label="Logga ut"
             >
               <LogOut className="h-4 w-4" />
@@ -389,7 +389,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   setMobileMenuOpen(false);
                   signOut();
                 }}
-                className="w-full justify-start gap-3 border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                className="w-full justify-start gap-3"
               >
                 <LogOut className="h-5 w-5" /> Logga ut
               </Button>
