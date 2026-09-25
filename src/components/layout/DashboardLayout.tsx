@@ -389,7 +389,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   setMobileMenuOpen(false);
                   signOut();
                 }}
-                className="w-full justify-start gap-3 border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                className="w-full justify-start gap-3"
               >
                 <LogOut className="h-5 w-5" /> Logga ut
               </Button>
