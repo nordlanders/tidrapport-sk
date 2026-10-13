@@ -5,6 +5,7 @@ interface HourBreakdownProps {
 
 export function HourBreakdown({ data, colorForItem }: HourBreakdownProps) {
   const maximum = Math.max(1, ...data.map(item => item.hours));
+  const total = data.reduce((s, item) => s + item.hours, 0);
 
   return (
     <ul className="space-y-5" aria-label="Timfördelning">
@@ -28,6 +29,14 @@ export function HourBreakdown({ data, colorForItem }: HourBreakdownProps) {
           </svg>
         </li>
       ))}
+      <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t pt-3 text-sm font-semibold">
+        <span className="min-w-0 flex-1 basis-48 whitespace-normal break-words [overflow-wrap:anywhere]">
+          Summa
+        </span>
+        <span className="mono shrink-0 whitespace-nowrap tabular-nums">
+          {total.toLocaleString('sv-SE', { maximumFractionDigits: 2 })} h
+        </span>
+      </li>
     </ul>
   );
 }
