@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { HourBreakdown } from './hour-breakdown';
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from '@/components/ui/card';
@@ -9,7 +10,7 @@ import {
 } from '@/components/ui/table';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
-  PieChart, Pie, Cell, LineChart, Line, ComposedChart, ReferenceLine, LabelList,
+  LineChart, Line, ComposedChart, ReferenceLine, LabelList,
 } from 'recharts';
 import {
   addDays, eachDayOfInterval, format, getISOWeek, getISOWeekYear, parseISO,
@@ -279,10 +280,10 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         <Card>
           <CardHeader>
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <CardTitle>{breakdownTitle}</CardTitle>
                 <CardDescription>{breakdownDesc}</CardDescription>
@@ -303,29 +304,10 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
             {breakdownData.length === 0 ? (
               <p className="text-muted-foreground text-sm py-8 text-center">Ingen arbetstid att visa.</p>
             ) : (
-              <div className="h-80 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={breakdownData}
-                      dataKey="hours"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={110}
-                      label={(d: { name: string; hours: number }) => `${d.name}: ${numberFmt(d.hours)}h`}
-                    >
-                      {breakdownData.map((d, i) => (
-                        <Cell key={i} fill={breakdownColorMap.get(d.name) ?? CHART_COLORS[i % CHART_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(v: number) => `${numberFmt(v)} h`}
-                      contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+              <HourBreakdown
+                data={breakdownData}
+                colorForItem={(name, index) => breakdownColorMap.get(name) ?? CHART_COLORS[index % CHART_COLORS.length]}
+              />
             )}
           </CardContent>
         </Card>
@@ -339,62 +321,10 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
             {activityData.length === 0 ? (
               <p className="text-muted-foreground text-sm py-8 text-center">Ingen arbetstid att visa.</p>
             ) : (
-              <div className="w-full" style={{ height: Math.max(320, 40 * activityData.length) }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={activityData} layout="vertical" margin={{ top: 8, right: 56, left: 16, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      stroke="hsl(var(--muted-foreground))"
-                      fontSize={12}
-                      width={140}
-                      interval={0}
-                      tickMargin={8}
-                    />
-                    <Tooltip
-                      formatter={(v: number) => `${numberFmt(v)} h`}
-                      contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
-                    />
-                    <Bar dataKey="hours" fill={CHART_COLORS[3]} radius={[0, 4, 4, 0]}>
-                      <LabelList
-                        content={({
-                          x,
-                          y,
-                          width,
-                          height,
-                          value,
-                          offset = 5,
-                        }: {
-                          x?: number;
-                          y?: number;
-                          width?: number;
-                          height?: number;
-                          value?: number;
-                          offset?: number;
-                        }) => {
-                          const labelX = (x ?? 0) + (width ?? 0) + offset;
-                          const labelY = (y ?? 0) + (height ?? 0) / 2;
-                          return (
-                            <text
-                              x={labelX}
-                              y={labelY}
-                              textAnchor="start"
-                              dominantBaseline="middle"
-                              fill="hsl(var(--muted-foreground))"
-                              fontSize={12}
-                            >
-                              {typeof value === 'number' ? `${numberFmt(value)} h` : value}
-                            </text>
-                          );
-                        }}
-                        position="right"
-                      />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <HourBreakdown
+                data={activityData}
+                colorForItem={() => CHART_COLORS[3]}
+              />
             )}
           </CardContent>
         </Card>
