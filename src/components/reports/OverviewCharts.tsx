@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/table';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Legend,
-  LineChart, Line, ComposedChart, ReferenceLine, LabelList,
+  PieChart, Pie, Cell, LineChart, Line, ComposedChart, ReferenceLine, LabelList,
 } from 'recharts';
 import {
   addDays, eachDayOfInterval, format, getISOWeek, getISOWeekYear, parseISO,
@@ -304,10 +304,52 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
             {breakdownData.length === 0 ? (
               <p className="text-muted-foreground text-sm py-8 text-center">Ingen arbetstid att visa.</p>
             ) : (
-              <HourBreakdown
-                data={breakdownData}
-                colorForItem={(name, index) => breakdownColorMap.get(name) ?? CHART_COLORS[index % CHART_COLORS.length]}
-              />
+              <div className="flex flex-wrap items-center gap-6">
+                <div className="h-64 min-w-0 basis-56 grow">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={breakdownData}
+                        dataKey="hours"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={105}
+                        label={false}
+                        labelLine={false}
+                      >
+                        {breakdownData.map((item, index) => (
+                          <Cell key={item.name} fill={breakdownColorMap.get(item.name) ?? CHART_COLORS[index % CHART_COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(value: number) => `${numberFmt(value)} h`}
+                        content={({ active, payload }) => {
+                          const item = payload?.[0];
+                          if (!active || !item) return null;
+                          return (
+                            <div className="max-w-64 rounded-md border bg-popover p-3 text-sm text-popover-foreground shadow-md">
+                              <p className="break-words [overflow-wrap:anywhere]">{item.name}</p>
+                              <p className="mono mt-1">{numberFmt(Number(item.value))} h</p>
+                            </div>
+                          );
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <ul className="min-w-0 basis-56 grow space-y-3" aria-label="Timfördelning per projekt eller användare">
+                  {breakdownData.map((item, index) => (
+                    <li key={item.name} className="flex items-start gap-2 text-sm">
+                      <svg width="12" height="12" className="mt-1 shrink-0" aria-hidden="true">
+                        <rect width="12" height="12" rx="2" fill={breakdownColorMap.get(item.name) ?? CHART_COLORS[index % CHART_COLORS.length]} />
+                      </svg>
+                      <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{item.name}</span>
+                      <span className="mono shrink-0 whitespace-nowrap font-medium">{numberFmt(item.hours)} h</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </CardContent>
         </Card>

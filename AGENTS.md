@@ -1,3 +1,3 @@
 # Architecture rules
 
-- Report breakdowns place wrapping HTML labels above SVG bars, so long names remain readable without fixed-width chart axes.
+- Report breakdowns use wrapping HTML labels outside charts: a separate legend for project/user pies and labels above activity bars, so long names remain readable.
