@@ -165,6 +165,13 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
     return colors;
   }, [entries, dimension]);
 
+  const breakdownTotal = useMemo(
+    () => Number(breakdownData.reduce((s, r) => s + r.hours, 0).toFixed(2)),
+    [breakdownData],
+  );
+
+
+
 
   // Aktivitetsfördelning – relevant för projektrapporten, även illustrativ för min rapport
   const activityData = useMemo(() => {
@@ -348,6 +355,10 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                       <span className="mono shrink-0 whitespace-nowrap font-medium">{numberFmt(item.hours)} h</span>
                     </li>
                   ))}
+                  <li className="flex items-baseline gap-2 border-t pt-3 text-sm font-semibold">
+                    <span className="min-w-0 flex-1">Summa</span>
+                    <span className="mono shrink-0 whitespace-nowrap">{numberFmt(breakdownTotal)} h</span>
+                  </li>
                 </ul>
               </div>
             )}
