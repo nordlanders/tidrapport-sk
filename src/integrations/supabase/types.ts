@@ -739,6 +739,10 @@ export type Database = {
         Args: { _approver: string; _user: string }
         Returns: boolean
       }
+      can_view_project: {
+        Args: { _project_id: string; _user_id: string }
+        Returns: boolean
+      }
       get_customers_basic: {
         Args: never
         Returns: {
