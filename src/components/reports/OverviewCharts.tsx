@@ -31,23 +31,23 @@ interface OverviewEntry {
 }
 
 const CHART_COLORS = [
-  'hsl(var(--chart-1))',
-  'hsl(var(--chart-2))',
-  'hsl(var(--chart-3))',
-  'hsl(var(--chart-4))',
-  'hsl(var(--chart-5))',
-  'hsl(var(--primary))',
-  'hsl(var(--success))',
-  'hsl(var(--warning))',
-  'hsl(var(--info))',
+  'var(--sk-colors-vattjom-surface-primary-DEFAULT)',
+  'var(--sk-colors-gronsta-surface-primary-DEFAULT)',
+  'var(--sk-colors-juniskar-surface-primary-DEFAULT)',
+  'var(--sk-colors-bjornstigen-surface-primary-DEFAULT)',
+  'var(--sk-colors-dark-secondary)',
+  'var(--sk-colors-vattjom-surface-accent-DEFAULT)',
+  'var(--sk-colors-success-surface-primary-DEFAULT)',
+  'var(--sk-colors-warning-surface-primary-DEFAULT)',
+  'var(--sk-colors-info-surface-primary-DEFAULT)',
 ];
 
 // Separat palett för frånvarokategorier så de aldrig krockar med projektfärger.
 const ABSENCE_COLORS = [
-  'hsl(var(--destructive))',
-  'hsl(var(--warning))',
-  'hsl(var(--muted-foreground))',
-  'hsl(var(--accent-foreground))',
+  'var(--sk-colors-error-surface-primary-DEFAULT)',
+  'var(--sk-colors-warning-surface-primary-DEFAULT)',
+  'var(--sk-colors-dark-secondary)',
+  'var(--sk-colors-gronsta-surface-accent-DEFAULT)',
 ];
 
 function expectedHoursForDay(d: Date): number {
@@ -256,10 +256,10 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
           <div className="h-80 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={weekData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--sk-colors-divider)" />
+                <XAxis dataKey="label" stroke="var(--sk-colors-dark-secondary)" fontSize={12} />
                 <YAxis
-                  stroke="hsl(var(--muted-foreground))"
+                  stroke="var(--sk-colors-dark-secondary)"
                   fontSize={12}
                   domain={[0, (dataMax: number) => Math.max(45, Math.ceil((dataMax + 5) / 5) * 5)]}
                   ticks={[0, 8, 16, 24, 32, 40, 48]}
@@ -267,15 +267,15 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
                 />
                 <Tooltip
                   formatter={(v: number) => `${numberFmt(v)} h`}
-                  contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
+                  contentStyle={{ background: 'var(--sk-colors-background-content)', border: '1px solid var(--sk-colors-divider)', borderRadius: 8 }}
                 />
                 <Legend />
                 <ReferenceLine
                   y={40}
-                  stroke="hsl(var(--muted-foreground))"
+                  stroke="var(--sk-colors-dark-secondary)"
                   strokeDasharray="2 6"
                   ifOverflow="extendDomain"
-                  label={{ value: 'Normalvecka 40 h', position: 'insideTopRight', fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
+                  label={{ value: 'Normalvecka 40 h', position: 'insideTopRight', fill: 'var(--sk-colors-dark-secondary)', fontSize: 11 }}
                 />
                 <Bar dataKey="Arbete" stackId="a" fill={CHART_COLORS[0]} />
                 <Bar dataKey="Frånvaro" stackId="a" fill={CHART_COLORS[3]} />
@@ -392,12 +392,12 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={dailyData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="label" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--sk-colors-divider)" />
+                <XAxis dataKey="label" stroke="var(--sk-colors-dark-secondary)" fontSize={12} />
+                <YAxis stroke="var(--sk-colors-dark-secondary)" fontSize={12} />
                 <Tooltip
                   formatter={(v: number) => `${numberFmt(v)} h`}
-                  contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
+                  contentStyle={{ background: 'var(--sk-colors-background-content)', border: '1px solid var(--sk-colors-divider)', borderRadius: 8 }}
                 />
                 <Legend />
                 <Line type="monotone" dataKey="Arbete" stroke={CHART_COLORS[0]} strokeWidth={2} dot={false} />
@@ -420,18 +420,18 @@ export function OverviewCharts({ dimension, entries, absenceEntries, from, to }:
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={absenceByReason} layout="vertical" margin={{ top: 8, right: 80, left: 16, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <YAxis type="category" dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} width={140} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--sk-colors-divider)" />
+                  <XAxis type="number" stroke="var(--sk-colors-dark-secondary)" fontSize={12} />
+                  <YAxis type="category" dataKey="name" stroke="var(--sk-colors-dark-secondary)" fontSize={12} width={140} />
                   <Tooltip
                     formatter={(v: number) => `${numberFmt(v)} h`}
-                    contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
+                    contentStyle={{ background: 'var(--sk-colors-background-content)', border: '1px solid var(--sk-colors-divider)', borderRadius: 8 }}
                   />
                   <Bar dataKey="hours" name="Timmar" fill={CHART_COLORS[2]} radius={[0, 4, 4, 0]}>
                     <LabelList
                       dataKey="label"
                       position="right"
-                      style={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
+                      style={{ fill: 'var(--sk-colors-dark-secondary)', fontSize: 12 }}
                     />
                   </Bar>
                 </BarChart>

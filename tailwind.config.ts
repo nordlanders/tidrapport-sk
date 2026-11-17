@@ -1,53 +1,81 @@
 import type { Config } from "tailwindcss";
+import defaultTheme from "tailwindcss/defaultTheme";
+
+/**
+ * The Sundsvall theme sets the root font size to 10px (0.625em), while Tailwind's
+ * default scale assumes 16px. Rescale every rem value so existing utilities keep
+ * their real size alongside the design system.
+ */
+const REM_FACTOR = 1.6;
+function scaleRem<T>(value: T): T {
+  if (typeof value === "string") {
+    return value.replace(/(-?\d*\.?\d+)rem/g, (_m, n: string) => `${parseFloat((parseFloat(n) * REM_FACTOR).toFixed(4))}rem`) as T;
+  }
+  if (Array.isArray(value)) return value.map((v) => scaleRem(v)) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, scaleRem(v)])) as T;
+  }
+  return value;
+}
+
+/** Sundsvall colour token usable with Tailwind opacity modifiers. */
+const sk = (name: string) => `rgb(from var(--sk-colors-${name}) r g b / <alpha-value>)`;
 
 export default {
   darkMode: ["class"],
   content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
+    spacing: scaleRem(defaultTheme.spacing),
+    fontSize: scaleRem(defaultTheme.fontSize),
+    lineHeight: scaleRem(defaultTheme.lineHeight),
+    maxWidth: scaleRem(defaultTheme.maxWidth),
     container: {
       center: true,
-      padding: "2rem",
+      padding: "3.2rem",
       screens: { "2xl": "1400px" },
     },
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        sans: ["var(--sk-fontFamily-DEFAULT)"],
+        header: ["var(--sk-fontFamily-header)"],
+        mono: ["var(--sk-fontFamily-mono)"],
       },
       colors: {
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
-        primary: { DEFAULT: "hsl(var(--primary))", foreground: "hsl(var(--primary-foreground))" },
-        secondary: { DEFAULT: "hsl(var(--secondary))", foreground: "hsl(var(--secondary-foreground))" },
-        destructive: { DEFAULT: "hsl(var(--destructive))", foreground: "hsl(var(--destructive-foreground))" },
-        muted: { DEFAULT: "hsl(var(--muted))", foreground: "hsl(var(--muted-foreground))" },
-        accent: { DEFAULT: "hsl(var(--accent))", foreground: "hsl(var(--accent-foreground))" },
-        popover: { DEFAULT: "hsl(var(--popover))", foreground: "hsl(var(--popover-foreground))" },
-        card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },
-        note: { DEFAULT: "hsl(var(--note))", foreground: "hsl(var(--note-foreground))" },
-        absence: { DEFAULT: "hsl(var(--absence))", foreground: "hsl(var(--absence-foreground))" },
-        success: { DEFAULT: "hsl(var(--success))", foreground: "hsl(var(--success-foreground))" },
-        warning: { DEFAULT: "hsl(var(--warning))", foreground: "hsl(var(--warning-foreground))" },
-        info: { DEFAULT: "hsl(var(--info))", foreground: "hsl(var(--info-foreground))" },
+        border: "var(--sk-colors-divider)",
+        input: "var(--sk-colors-input-field-outline-DEFAULT)",
+        ring: sk("ring"),
+        background: sk("background-100"),
+        foreground: sk("dark-primary"),
+        primary: { DEFAULT: sk("vattjom-surface-primary-DEFAULT"), foreground: sk("light-primary") },
+        secondary: { DEFAULT: sk("background-200"), foreground: sk("dark-primary") },
+        destructive: { DEFAULT: sk("error-surface-primary-DEFAULT"), foreground: sk("light-primary") },
+        muted: { DEFAULT: sk("background-200"), foreground: sk("dark-secondary") },
+        accent: { DEFAULT: sk("vattjom-surface-primary-DEFAULT"), foreground: sk("light-primary") },
+        popover: { DEFAULT: sk("background-content"), foreground: sk("dark-primary") },
+        card: { DEFAULT: sk("background-content"), foreground: sk("dark-primary") },
+        note: { DEFAULT: sk("warning-background-200"), foreground: sk("dark-primary") },
+        absence: { DEFAULT: sk("error-background-100"), foreground: sk("error-text-primary") },
+        success: { DEFAULT: sk("success-surface-primary-DEFAULT"), foreground: sk("light-primary") },
+        warning: { DEFAULT: sk("warning-surface-primary-DEFAULT"), foreground: sk("light-primary") },
+        info: { DEFAULT: sk("info-surface-primary-DEFAULT"), foreground: sk("light-primary") },
         sidebar: {
-          DEFAULT: "hsl(var(--sidebar-background))",
-          foreground: "hsl(var(--sidebar-foreground))",
-          primary: "hsl(var(--sidebar-primary))",
-          "primary-foreground": "hsl(var(--sidebar-primary-foreground))",
-          accent: "hsl(var(--sidebar-accent))",
-          "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
-          border: "hsl(var(--sidebar-border))",
-          ring: "hsl(var(--sidebar-ring))",
+          DEFAULT: sk("background-content"),
+          foreground: sk("dark-primary"),
+          primary: sk("vattjom-surface-primary-DEFAULT"),
+          "primary-foreground": sk("light-primary"),
+          accent: sk("background-200"),
+          "accent-foreground": sk("dark-primary"),
+          border: "var(--sk-colors-divider)",
+          ring: sk("ring"),
         },
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        lg: "var(--sk-radius-button-DEFAULT)",
+        md: "var(--sk-radius-utility-DEFAULT)",
+        sm: "var(--sk-radius-utility-sm)",
+        xl: "var(--sk-radius-groups-DEFAULT)",
+        "2xl": "var(--sk-radius-cards-DEFAULT)",
       },
       keyframes: {
         "accordion-down": { from: { height: "0" }, to: { height: "var(--radix-accordion-content-height)" } },
