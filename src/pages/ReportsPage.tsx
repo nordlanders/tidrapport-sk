@@ -1,5 +1,6 @@
 import { Fragment as FragmentRow, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { formatNumber } from '@/lib/format-number';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import { useAuth } from '@/hooks/useAuth';
@@ -301,7 +302,7 @@ export default function ReportsPage() {
     doc.text('Tidrapport', 14, 18);
     doc.setFontSize(10);
     doc.text(`Period: ${from} – ${to}`, 14, 26);
-    doc.text(`Totalt: ${totalHours.toFixed(2)} h`, 14, 32);
+    doc.text(`Totalt: ${formatNumber(totalHours, 2)} h`, 14, 32);
     autoTable(doc, {
       startY: 38,
       head: [['Datum', 'Användare', 'Kund', 'Projekt', 'Aktivitet', 'Timmar', 'Status']],
@@ -311,7 +312,7 @@ export default function ReportsPage() {
         e.project?.customer?.name || '',
         e.project?.name || '',
         e.activity?.name || '',
-        Number(e.hours).toFixed(2),
+        formatNumber(Number(e.hours)),
         e.status,
       ]),
       styles: { fontSize: 8 },
@@ -466,12 +467,11 @@ export default function ReportsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="stat-card">
                 <p className="text-sm text-muted-foreground">Totala timmar</p>
-                <p className="text-3xl font-bold mono mt-1">{totalHours.toFixed(2)}</p>
+                <p className="text-3xl font-bold mono mt-1">{formatNumber(totalHours, 2)}</p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  varav {filtered
+                  varav {formatNumber(filtered
                     .filter(e => e.is_absence)
-                    .reduce((s, e) => s + Number(e.hours), 0)
-                    .toFixed(2)} timmar är frånvaro
+                    .reduce((s, e) => s + Number(e.hours), 0))} timmar är frånvaro
                 </p>
               </div>
               <div className="stat-card">
@@ -497,7 +497,7 @@ export default function ReportsPage() {
                       if (isNonWorkingDay(d)) return false;
                       return !vacationDates.has(format(d, 'yyyy-MM-dd'));
                     }).length;
-                    return workDays > 0 ? (totalHours / workDays).toFixed(2) : '0.00';
+                    return formatNumber(workDays > 0 ? totalHours / workDays : 0);
                   })()}
                 </p>
               </div>
@@ -682,10 +682,10 @@ function WeekGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[];
                   </TableCell>
                   {data.weeks.map(w => (
                     <TableCell key={w.key} className="text-right mono">
-                      {r.cells[w.key] ? r.cells[w.key].toFixed(2) : '–'}
+                      {r.cells[w.key] ? formatNumber(r.cells[w.key], 2) : '–'}
                     </TableCell>
                   ))}
-                  <TableCell className="text-right mono font-semibold">{r.total.toFixed(2)}</TableCell>
+                  <TableCell className="text-right mono font-semibold">{formatNumber(r.total, 2)}</TableCell>
                 </TableRow>
               ))}
               {data.rows.length > 0 && (
@@ -693,23 +693,23 @@ function WeekGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[];
                   <TableRow className="bg-muted/40 font-semibold">
                     <TableCell>Totalt</TableCell>
                     {data.weeks.map(w => (
-                      <TableCell key={w.key} className="text-right mono">{data.colTotals[w.key].toFixed(2)}</TableCell>
+                      <TableCell key={w.key} className="text-right mono">{formatNumber(data.colTotals[w.key], 2)}</TableCell>
                     ))}
-                    <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
+                    <TableCell className="text-right mono">{formatNumber(data.grandTotal, 2)}</TableCell>
                   </TableRow>
                   <TableRow className="bg-muted/20 text-muted-foreground text-xs">
                     <TableCell>Ordinarie arbetstid obeaktad ev frånvaro</TableCell>
                     {data.weeks.map(w => (
-                      <TableCell key={w.key} className="text-right mono">{data.normalInclPerWeek[w.key].toFixed(2)}</TableCell>
+                      <TableCell key={w.key} className="text-right mono">{formatNumber(data.normalInclPerWeek[w.key], 2)}</TableCell>
                     ))}
-                    <TableCell className="text-right mono">{data.normalInclTotal.toFixed(2)}</TableCell>
+                    <TableCell className="text-right mono">{formatNumber(data.normalInclTotal, 2)}</TableCell>
                   </TableRow>
                   <TableRow className="bg-muted/20 text-muted-foreground text-xs">
                     <TableCell>Ordinarie arbetstid nedsatt med registrerad frånvaro</TableCell>
                     {data.weeks.map(w => (
-                      <TableCell key={w.key} className="text-right mono">{data.normalPerWeek[w.key].toFixed(2)}</TableCell>
+                      <TableCell key={w.key} className="text-right mono">{formatNumber(data.normalPerWeek[w.key], 2)}</TableCell>
                     ))}
-                    <TableCell className="text-right mono">{data.normalTotal.toFixed(2)}</TableCell>
+                    <TableCell className="text-right mono">{formatNumber(data.normalTotal, 2)}</TableCell>
                   </TableRow>
                 </>
               )}
@@ -786,10 +786,10 @@ function DayGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[]; 
                   </TableCell>
                   {data.dayKeys.map(d => (
                     <TableCell key={d.key} className="text-right mono">
-                      {r.cells[d.key] ? r.cells[d.key].toFixed(2) : '–'}
+                      {r.cells[d.key] ? formatNumber(r.cells[d.key], 2) : '–'}
                     </TableCell>
                   ))}
-                  <TableCell className="text-right mono font-semibold">{r.total.toFixed(2)}</TableCell>
+                  <TableCell className="text-right mono font-semibold">{formatNumber(r.total, 2)}</TableCell>
                 </TableRow>
               ))}
               {data.rows.length > 0 && (
@@ -797,23 +797,23 @@ function DayGrid({ entries, absenceEntries, from, to }: { entries: GridEntry[]; 
                   <TableRow className="bg-muted/40 font-semibold">
                     <TableCell className="sticky left-0 bg-muted z-10">Totalt</TableCell>
                     {data.dayKeys.map(d => (
-                      <TableCell key={d.key} className="text-right mono">{data.colTotals[d.key].toFixed(2)}</TableCell>
+                      <TableCell key={d.key} className="text-right mono">{formatNumber(data.colTotals[d.key], 2)}</TableCell>
                     ))}
-                    <TableCell className="text-right mono">{data.grandTotal.toFixed(2)}</TableCell>
+                    <TableCell className="text-right mono">{formatNumber(data.grandTotal, 2)}</TableCell>
                   </TableRow>
                   <TableRow className="bg-muted/20 text-muted-foreground text-xs">
                     <TableCell className="sticky left-0 bg-background z-10">Ordinarie arbetstid obeaktad ev frånvaro</TableCell>
                     {data.dayKeys.map(d => (
-                      <TableCell key={d.key} className="text-right mono">{data.normalInclPerDay[d.key].toFixed(2)}</TableCell>
+                      <TableCell key={d.key} className="text-right mono">{formatNumber(data.normalInclPerDay[d.key], 2)}</TableCell>
                     ))}
-                    <TableCell className="text-right mono">{data.normalInclTotal.toFixed(2)}</TableCell>
+                    <TableCell className="text-right mono">{formatNumber(data.normalInclTotal, 2)}</TableCell>
                   </TableRow>
                   <TableRow className="bg-muted/20 text-muted-foreground text-xs">
                     <TableCell className="sticky left-0 bg-background z-10">Ordinarie arbetstid nedsatt med registrerad frånvaro</TableCell>
                     {data.dayKeys.map(d => (
-                      <TableCell key={d.key} className="text-right mono">{data.normalPerDay[d.key].toFixed(2)}</TableCell>
+                      <TableCell key={d.key} className="text-right mono">{formatNumber(data.normalPerDay[d.key], 2)}</TableCell>
                     ))}
-                    <TableCell className="text-right mono">{data.normalTotal.toFixed(2)}</TableCell>
+                    <TableCell className="text-right mono">{formatNumber(data.normalTotal, 2)}</TableCell>
                   </TableRow>
                 </>
               )}
@@ -888,15 +888,15 @@ function ActivityUsersTable({ entries }: { entries: Entry[] }) {
                       <span className="text-xs text-muted-foreground ml-1">({g.users.length} användare)</span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right mono font-semibold">{g.total.toFixed(2)}</TableCell>
-                  <TableCell className="text-right mono">{grand ? ((g.total / grand) * 100).toFixed(1) : '0.0'}%</TableCell>
+                  <TableCell className="text-right mono font-semibold">{formatNumber(g.total, 2)}</TableCell>
+                  <TableCell className="text-right mono">{formatNumber(grand ? (g.total / grand) * 100 : 0, 1)} %</TableCell>
                 </TableRow>
                 {expanded.has(g.activityId) && g.users.map(u => (
                   <TableRow key={`${g.activityId}-${u.userId}`} className="bg-muted/20">
                     <TableCell className="pl-10 text-sm">{u.name}</TableCell>
-                    <TableCell className="text-right mono">{u.hours.toFixed(2)}</TableCell>
+                    <TableCell className="text-right mono">{formatNumber(u.hours, 2)}</TableCell>
                     <TableCell className="text-right mono text-muted-foreground">
-                      {g.total ? ((u.hours / g.total) * 100).toFixed(1) : '0.0'}%
+                      {formatNumber(g.total ? (u.hours / g.total) * 100 : 0, 1)} %
                     </TableCell>
                   </TableRow>
                 ))}
@@ -905,7 +905,7 @@ function ActivityUsersTable({ entries }: { entries: Entry[] }) {
             {groups.length > 0 && (
               <TableRow className="bg-muted/40 font-semibold">
                 <TableCell>Totalt</TableCell>
-                <TableCell className="text-right mono">{grand.toFixed(2)}</TableCell>
+                <TableCell className="text-right mono">{formatNumber(grand, 2)}</TableCell>
                 <TableCell className="text-right mono">100.0%</TableCell>
               </TableRow>
             )}

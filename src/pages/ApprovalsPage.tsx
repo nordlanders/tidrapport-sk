@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { formatNumber } from '@/lib/format-number';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -296,7 +297,7 @@ export default function ApprovalsPage() {
                     </CardTitle>
                     <CardDescription>
                       Vecka {isoWeek}, {isoYear} ({format(ws, 'd MMM', { locale: sv })}–{format(addDays(ws, 6), 'd MMM yyyy', { locale: sv })}) ·{' '}
-                      <span className="mono font-semibold">{weekTotal.toFixed(2)} h</span> · {group.items.length} poster
+                      <span className="mono font-semibold">{formatNumber(weekTotal, 2)} h</span> · {group.items.length} poster
                     </CardDescription>
                   </div>
                   <div className="flex gap-2 shrink-0">
@@ -392,7 +393,7 @@ export default function ApprovalsPage() {
                                   </td>
                                 );
                               })}
-                              <td className="p-2 text-right mono font-semibold">{rowTotal.toFixed(2)}</td>
+                              <td className="p-2 text-right mono font-semibold">{formatNumber(rowTotal, 2)}</td>
                             </tr>
                           );
                         })}
@@ -402,11 +403,11 @@ export default function ApprovalsPage() {
                             const date = fmtDate(d);
                             return (
                               <td key={date} className={cn('p-2 text-center mono', isNonWorkingDay(d) && 'bg-muted/60')}>
-                                {(perDay[date] ?? 0).toFixed(2)}
+                                {formatNumber(perDay[date] ?? 0)}
                               </td>
                             );
                           })}
-                          <td className="p-2 text-right mono">{weekTotal.toFixed(2)}</td>
+                          <td className="p-2 text-right mono">{formatNumber(weekTotal, 2)}</td>
                         </tr>
                       </tbody>
                     </table>

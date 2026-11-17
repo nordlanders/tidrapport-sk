@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { formatNumber } from '@/lib/format-number';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -685,7 +686,7 @@ export default function TimePage() {
     if (newDayTotal > 16) {
       toast({
         title: 'Max 16 timmar per dag',
-        description: `Dagstotalen skulle bli ${newDayTotal.toFixed(2)} h.`,
+        description: `Dagstotalen skulle bli ${formatNumber(newDayTotal, 2)} h.`,
         variant: 'destructive',
       });
       return;
@@ -1005,14 +1006,14 @@ export default function TimePage() {
     if (totals.week < minRequired) {
       toast({
         title: 'För få timmar',
-        description: `Veckan har endast ${totals.week.toFixed(2)} timmar. Minst 75% av veckans normala arbetstid (${minRequired.toFixed(2)} h av ${expectedWeekHours} h) krävs för att skicka in.`,
+        description: `Veckan har endast ${formatNumber(totals.week, 2)} timmar. Minst 75% av veckans normala arbetstid (${formatNumber(minRequired, 2)} h av ${formatNumber(expectedWeekHours, Number.isInteger(expectedWeekHours) ? 0 : 1)} h) krävs för att skicka in.`,
         variant: 'destructive',
       });
       return;
     }
     if (totals.week < expectedWeekHours) {
       const ok = window.confirm(
-        `Veckan har endast ${totals.week.toFixed(2)} timmar (mindre än ${expectedWeekHours} h). Vill du ändå skicka in den?`
+        `Veckan har endast ${formatNumber(totals.week, 2)} timmar (mindre än ${formatNumber(expectedWeekHours, Number.isInteger(expectedWeekHours) ? 0 : 1)} h). Vill du ändå skicka in den?`
       );
       if (!ok) return;
     }
@@ -1323,10 +1324,10 @@ export default function TimePage() {
                 Veckotabell
               </CardTitle>
               <CardDescription className="flex items-center gap-2 mt-1">
-                Totalt vecka: <span className={cn('mono font-semibold', totals.week < expectedWeekHours ? 'text-warning' : 'text-foreground')}>{totals.week.toFixed(2)} h</span>
-                <span className="text-xs text-muted-foreground">av {expectedWeekHours} h</span>
+                Totalt vecka: <span className={cn('mono font-semibold', totals.week < expectedWeekHours ? 'text-warning' : 'text-foreground')}>{formatNumber(totals.week, 2)} h</span>
+                <span className="text-xs text-muted-foreground">av {formatNumber(expectedWeekHours, Number.isInteger(expectedWeekHours) ? 0 : 1)} h</span>
                 {totals.week < expectedWeekHours && (
-                  <span className="text-xs text-warning">(under {expectedWeekHours} h)</span>
+                  <span className="text-xs text-warning">(under {formatNumber(expectedWeekHours, Number.isInteger(expectedWeekHours) ? 0 : 1)} h)</span>
                 )}
                 {weekStatuses.size > 0 && (
                   <span className="flex gap-1 ml-2">
@@ -1539,7 +1540,7 @@ export default function TimePage() {
                               <td colSpan={days.length} className="p-2 text-right text-xs text-muted-foreground">
                                 {isCollapsed ? 'Klicka för att expandera' : 'Klicka för att komprimera'}
                               </td>
-                              <td className="p-2 text-right mono font-semibold">{projectWeekTotal.toFixed(2)}</td>
+                              <td className="p-2 text-right mono font-semibold">{formatNumber(projectWeekTotal, 2)}</td>
                               <td colSpan={2}></td>
                             </tr>
                           );
@@ -1593,7 +1594,7 @@ export default function TimePage() {
                             <td colSpan={days.length} className="p-2 text-right text-xs text-muted-foreground">
                               {isAbsenceSectionCollapsed ? 'Klicka för att expandera' : 'Klicka för att komprimera'}
                             </td>
-                            <td className="p-2 text-right mono font-semibold">{absenceSectionTotal.toFixed(2)}</td>
+                            <td className="p-2 text-right mono font-semibold">{formatNumber(absenceSectionTotal, 2)}</td>
                             <td colSpan={2}></td>
                           </tr>
                         );
@@ -1854,7 +1855,7 @@ export default function TimePage() {
                               </td>
                             );
                           })}
-                          <td className="p-2 text-right mono font-semibold">{rowTotal.toFixed(2)}</td>
+                          <td className="p-2 text-right mono font-semibold">{formatNumber(rowTotal, 2)}</td>
                           <td className="p-1 text-center">
                             {(() => {
                               const sk = stableKeyForRow(row);
@@ -1950,11 +1951,11 @@ export default function TimePage() {
                                 dt > 16 && 'text-destructive',
                               )}
                             >
-                              {dt.toFixed(2)}
+                              {formatNumber(dt, 2)}
                             </td>
                           );
                         })}
-                        <td className="p-2 text-right mono">{totals.week.toFixed(2)}</td>
+                        <td className="p-2 text-right mono">{formatNumber(totals.week, 2)}</td>
                         <td></td>
                         <td></td>
                       </tr>
@@ -1969,12 +1970,12 @@ export default function TimePage() {
                               key={d.toISOString()}
                               className={cn('p-2 text-center mono', wknd && 'bg-muted')}
                             >
-                              {expected.toFixed(2)}
+                              {formatNumber(expected, 2)}
                             </td>
                           );
                         })}
                         <td className="p-2 text-right mono">
-                          {days.reduce((s, d) => s + expectedHoursForDay(d), 0).toFixed(2)}
+                          {formatNumber(days.reduce((s, d) => s + expectedHoursForDay(d), 0))}
                         </td>
                         <td></td>
                         <td></td>
@@ -1989,11 +1990,11 @@ export default function TimePage() {
                               key={d.toISOString()}
                               className={cn('p-2 text-center mono', wknd && 'bg-muted')}
                             >
-                              {expected.toFixed(2)}
+                              {formatNumber(expected, 2)}
                             </td>
                           );
                         })}
-                        <td className="p-2 text-right mono">{expectedWeekHours.toFixed(2)}</td>
+                        <td className="p-2 text-right mono">{formatNumber(expectedWeekHours, 2)}</td>
                         <td></td>
                         <td></td>
                       </tr>
@@ -2077,8 +2078,8 @@ function CellInput({
   onCommit: (v: string) => void;
   onLive?: (n: number) => void;
 }) {
-  const [local, setLocal] = useState(value === 0 ? '' : String(value));
-  useEffect(() => { setLocal(value === 0 ? '' : String(value)); }, [value]);
+  const [local, setLocal] = useState(value === 0 ? '' : String(value).replace('.', ','));
+  useEffect(() => { setLocal(value === 0 ? '' : String(value).replace('.', ',')); }, [value]);
 
   return (
     <Input
@@ -2097,7 +2098,7 @@ function CellInput({
       onBlur={() => onCommit(local)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-        if (e.key === 'Escape') setLocal(value === 0 ? '' : String(value));
+        if (e.key === 'Escape') setLocal(value === 0 ? '' : String(value).replace('.', ','));
       }}
       placeholder="0"
       className={cn(
