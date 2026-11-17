@@ -1,0 +1,3463 @@
+{
+  "meta": {
+    "name": "Sundsvall Design System",
+    "package": "@ws-qabvams2hm8u3e3xkm9p/fa62fb1c-ea21-4059-91cf-dac68d432ed1",
+    "version": "1.1.0",
+    "framework": "react",
+    "css_framework": "tailwind",
+    "starter_template": "custom_design_system",
+    "theme_files": [
+      "src/sundsvall/sk-web-gui.css"
+    ],
+    "source_type": "local",
+    "source_manifest": {
+      "#enrichment": "9626fa2daa1d512595db0fdc65c37b19d8432d4b32322345a5701f64dccf401d",
+      ".dsignore": "2c7d76468c15bc0f1499420154f01ae3",
+      ".gitignore": "6059213806e442947666752f3db6bfdc",
+      ".lovable/meta.yaml": "8794970d6049858cc148d2b86f7a2b22",
+      ".lovable/north-star/north-star.md": "575f27a0ef38192a2d18e4e99efc85a7",
+      ".lovable/project.json": "be4e88f5198eb40dde1e210a17154016",
+      ".lovable/sources.yaml": "86baf4b1c0ee349f9443f60f7b5f7011",
+      ".lovable/system.md": "1860b2381b41aa44b05f400f89ca74e6",
+      "AGENTS.md": "13ce801f54b09f2a0fc43828decdcf85",
+      "README.md": "219e70a5f6d3bcf9e4254d88e2c14a1c",
+      "bunfig.toml": "25f4c8696b22b0943db7191e0cdf7942",
+      "components.json": "30d3d035361ce807021f5c54620962e9",
+      "eslint.config.js": "07a67437fb1a45ab36d6de0145ff09de",
+      "lovable.toml": "956f55f44ff7952457c73fd1122d6bcd",
+      "mockupPreviewPlugin.ts": "331c56b72ab88e9510bdaf1f21f2370e",
+      "package.json": "5dfcbf63d577ea8218a4fc5265b37c64",
+      "public/favicon.ico": "9f504444f85a5af2eef9264b02ae40be",
+      "scripts/build-sk-css.mjs": "b8332379158dc604a5a1feb7f6a54502",
+      "src/index.ts": "044d9a82d3a609c6ebac134d93652748",
+      "src/lib/utils.ts": "d9837f38cc05303254571985e3164050",
+      "src/mockup-preview.d.ts": "ae9d81e2b8514e13fd59b5b6bece9a64",
+      "src/routeTree.gen.ts": "d8f4047d30ce7dcb7e8d6cc528b9b039",
+      "src/router.tsx": "8f905e713b0eba7fa8148b7995a708c9",
+      "src/routes/[__component].preview.$.tsx": "e63e4b151fa738d36cb24710d2dbea18",
+      "src/routes/[__mockup].preview.$.tsx": "bc9ea23fc46521b323ef461c9e77ff48",
+      "src/routes/__root.tsx": "51833f0efe78aa4aa77d6589dc462188",
+      "src/routes/exempel/dashboard.tsx": "e3d2cc98d5a3f0ec0eb5b4131b6313da",
+      "src/routes/exempel/formular.tsx": "5c67ebc39586d784bad1ef8fee414294",
+      "src/routes/exempel/tabell.tsx": "138cede410f61d1c9ddbafe3ed67dc40",
+      "src/routes/farger.tsx": "7b10272dd900dea70966caab55146c42",
+      "src/routes/ikoner.tsx": "db1ef881c6a27e2dd72c5bbd25a1d04d",
+      "src/routes/index.tsx": "078af9100e92a5847d0c288498ef0f54",
+      "src/routes/komponenter.tsx": "4da62ad99aaab1aade10c50693667a4c",
+      "src/routes/tokens.tsx": "93b68d674584d167cfaf2fdd02f87642",
+      "src/routes/typografi.tsx": "3603bc5beb56f68f9b6a249db16a0628",
+      "src/showcase/color-tokens.ts": "2acd5efb55d0c0bcf7d8a4da6ce8414a",
+      "src/showcase/component-sections-official.tsx": "74855036c5207605397ffd828aa67bea",
+      "src/showcase/component-sections-own.tsx": "fa7456ea9b6e1b97f5ac4e04dccc3893",
+      "src/showcase/page-meta.ts": "0c4ee000070004e7de96b470ecf8d2b8",
+      "src/showcase/sample-data.ts": "ed1b0876edabf3ceac0a6b6070a1833f",
+      "src/showcase/showcase-layout.tsx": "791ceff218f0b472a333fd6ed9ba8687",
+      "src/showcase/specimen.tsx": "bfe5c06f40dd5ce0fdc5684ffcaddca5",
+      "src/styles.css": "c1767e55067f4705073616de61c2612d",
+      "src/sundsvall/components/app-shell.tsx": "675f0d62fef1ec64b6711453e2095ec5",
+      "src/sundsvall/components/app-sidebar.tsx": "faac78f267aa0324543ee0adc8e5219c",
+      "src/sundsvall/components/confirm-dialog.tsx": "69a0b5ac04b25c42f5fb1bf47dc82721",
+      "src/sundsvall/components/content-container.tsx": "27a2d50edc7a93ad0bcaf86a0564f1aa",
+      "src/sundsvall/components/dashboard-card.tsx": "f4101bd6435f0be6714c9bc9cce141b1",
+      "src/sundsvall/components/data-table.tsx": "ddc657384981236d5eda4019af9a453c",
+      "src/sundsvall/components/empty-state.tsx": "d47ee1bf152401d0e688d1d56c4606e9",
+      "src/sundsvall/components/filter-panel.tsx": "6da3cbc36731432f5805e74e280460fa",
+      "src/sundsvall/components/index.ts": "2f15a6cf3c9d5abb1257a055d8743814",
+      "src/sundsvall/components/kpi-block.tsx": "eee98a22f53f2f588473595f7b3089a8",
+      "src/sundsvall/components/loading-state.tsx": "f4cd80c25a6ba5b1289d498f96b2f9b4",
+      "src/sundsvall/components/page-header.tsx": "f1516e2a4dd2a67e22f2173fbaa75254",
+      "src/sundsvall/components/status-badge.tsx": "3c36b146bccdff34a894fc91313e34e3",
+      "src/sundsvall/sk-web-gui.css": "d9cb05324700c769370018a6fd94f73f",
+      "src/sundsvall/sundsvall-provider.tsx": "a41fbceba51162c750d9ebe79db5658f",
+      "src/sundsvall/theme.css": "27fdee072cb0bc85acaa64125e307957",
+      "tsconfig.json": "5498ac94bab14bcff2c29aca84eba5b1",
+      "vite.config.ts": "2ad56ddcf2cf63319567ae6ffa363866",
+      "wrangler.jsonc": "680b897d48e44bcc65fe437c29b38f3b"
+    },
+    "pipeline_version": 8
+  },
+  "tokens": {
+    "color": [
+      {
+        "name": "--sk-colors-primitives-gray-50",
+        "raw": "rgb(250,250,250)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-gray-100",
+        "raw": "rgb(240,240,240)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-gray-200",
+        "raw": "rgb(229,229,229)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-gray-300",
+        "raw": "rgb(183,183,186)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-gray-400",
+        "raw": "rgb(162,162,167)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-gray-500",
+        "raw": "rgb(104,104,109)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-gray-600",
+        "raw": "rgb(81,81,92)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-gray-700",
+        "raw": "rgb(68,68,80)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-gray-800",
+        "raw": "rgb(47,47,60)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-gray-900",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-gray-lightest",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-gray-darkest",
+        "raw": "rgb(28,28,40)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-darken-1",
+        "raw": "rgba(28,28,40, 0.04)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-darken-2",
+        "raw": "rgba(28,28,40, 0.12)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-darken-3",
+        "raw": "rgba(28,28,40, 0.16)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-darken-4",
+        "raw": "rgba(28,28,40, 0.18)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-darken-5",
+        "raw": "rgba(28,28,40, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-darken-6",
+        "raw": "rgba(28,28,40, 0.5)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-darken-7",
+        "raw": "rgba(28,28,40, 0.64)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-darken-8",
+        "raw": "rgba(30,33,38, 0.8)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-darken-9",
+        "raw": "rgba(28,28,40, 0.88)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-darken-10",
+        "raw": "rgba(28,28,40, 0.95)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-lighten-1",
+        "raw": "rgba(255,255,255, 0.05)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-lighten-2",
+        "raw": "rgba(255,255,255, 0.08)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-lighten-3",
+        "raw": "rgba(255,255,255, 0.10)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-lighten-4",
+        "raw": "rgba(255,255,255, 0.2)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-lighten-5",
+        "raw": "rgba(255,255,255, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-lighten-6",
+        "raw": "rgba(255,255,255, 0.5)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-lighten-7",
+        "raw": "rgba(255,255,255, 0.64)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-lighten-8",
+        "raw": "rgba(255,255,255, 0.8)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-lighten-9",
+        "raw": "rgba(255,255,255, 0.88)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-overlay-lighten-10",
+        "raw": "rgba(255,255,255, 0.95)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-blue-50",
+        "raw": "rgb(240,245,249)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-blue-100",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-blue-200",
+        "raw": "rgb(207,224,236)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-blue-300",
+        "raw": "rgb(181,207,227)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-blue-400",
+        "raw": "rgb(115,172,214)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-blue-500",
+        "raw": "rgb(66,147,209)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-blue-600",
+        "raw": "rgb(20,114,184)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-blue-700",
+        "raw": "rgb(0,85,149)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-blue-800",
+        "raw": "rgb(0,76,133)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-blue-900",
+        "raw": "rgb(0,64,112)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-green-50",
+        "raw": "rgb(241,249,245)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-green-100",
+        "raw": "rgb(225,239,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-green-200",
+        "raw": "rgb(201,228,215)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-green-300",
+        "raw": "rgb(170,212,191)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-green-400",
+        "raw": "rgb(101,184,143)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-green-500",
+        "raw": "rgb(22,162,94)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-green-600",
+        "raw": "rgb(18,135,78)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-green-700",
+        "raw": "rgb(0,115,59)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-green-800",
+        "raw": "rgb(0,89,45)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-green-900",
+        "raw": "rgb(0,66,34)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-purple-50",
+        "raw": "rgb(246,241,249)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-purple-100",
+        "raw": "rgb(239,232,243)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-purple-200",
+        "raw": "rgb(228,216,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-purple-300",
+        "raw": "rgb(214,196,222)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-purple-400",
+        "raw": "rgb(186,144,206)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-purple-500",
+        "raw": "rgb(140,66,174)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-purple-600",
+        "raw": "rgb(114,39,150)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-purple-700",
+        "raw": "rgb(91,31,120)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-purple-800",
+        "raw": "rgb(77,26,101)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-purple-900",
+        "raw": "rgb(46,16,61)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-pink-50",
+        "raw": "rgb(250,239,248)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-pink-100",
+        "raw": "rgb(246,228,242)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-pink-200",
+        "raw": "rgb(241,213,234)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-pink-300",
+        "raw": "rgb(233,190,224)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-pink-400",
+        "raw": "rgb(223,131,205)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-pink-500",
+        "raw": "rgb(213,88,174)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-pink-600",
+        "raw": "rgb(191,29,140)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-pink-700",
+        "raw": "rgb(169,0,116)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-pink-800",
+        "raw": "rgb(138,0,94)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-pink-900",
+        "raw": "rgb(107,0,74)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-orange-50",
+        "raw": "rgb(255,245,235)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-orange-100",
+        "raw": "rgb(255,231,209)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-orange-200",
+        "raw": "rgb(255,211,168)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-orange-300",
+        "raw": "rgb(255,198,143)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-orange-400",
+        "raw": "rgb(255,163,77)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-orange-500",
+        "raw": "rgb(255,132,15)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-orange-600",
+        "raw": "rgb(219,105,0)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-orange-700",
+        "raw": "rgb(185,78,24)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-orange-800",
+        "raw": "rgb(140,59,18)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-orange-900",
+        "raw": "rgb(92,33,0)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-red-50",
+        "raw": "rgb(255,235,235)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-red-100",
+        "raw": "rgb(254,226,226)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-red-200",
+        "raw": "rgb(252,212,212)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-red-300",
+        "raw": "rgb(251,193,193)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-red-400",
+        "raw": "rgb(247,130,130)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-red-500",
+        "raw": "rgb(244,78,78)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-red-600",
+        "raw": "rgb(214,46,46)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-red-700",
+        "raw": "rgb(185,36,36)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-red-800",
+        "raw": "rgb(151,26,26)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-red-900",
+        "raw": "rgb(109,3,3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primitives-ring",
+        "raw": "rgb(12,140,237)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-black",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-white",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-ring",
+        "raw": "rgb(12,140,237)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-50",
+        "raw": "rgb(250,250,250)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-100",
+        "raw": "rgb(240,240,240)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-200",
+        "raw": "rgb(229,229,229)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-300",
+        "raw": "rgb(183,183,186)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-400",
+        "raw": "rgb(162,162,167)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-500",
+        "raw": "rgb(104,104,109)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-600",
+        "raw": "rgb(81,81,92)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-700",
+        "raw": "rgb(68,68,80)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-800",
+        "raw": "rgb(47,47,60)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-900",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-DEFAULT",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-active",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-surface-DEFAULT",
+        "raw": "rgba(28,28,40, 0.95)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-surface-hover",
+        "raw": "rgba(28,28,40, 0.88)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-surface-disabled",
+        "raw": "rgba(28,28,40, 0.16)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-lightest",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-primary-darkest",
+        "raw": "rgb(28,28,40)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-50",
+        "raw": "rgb(250,250,250)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-100",
+        "raw": "rgb(240,240,240)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-200",
+        "raw": "rgb(229,229,229)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-300",
+        "raw": "rgb(183,183,186)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-400",
+        "raw": "rgb(162,162,167)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-500",
+        "raw": "rgb(104,104,109)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-600",
+        "raw": "rgb(81,81,92)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-700",
+        "raw": "rgb(68,68,80)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-800",
+        "raw": "rgb(47,47,60)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-900",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-DEFAULT",
+        "raw": "rgb(68,68,80)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-active",
+        "raw": "rgb(68,68,80)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-outline-DEFAULT",
+        "raw": "rgba(28,28,40, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-outline-hover",
+        "raw": "rgba(28,28,40, 0.64)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-surface-DEFAULT",
+        "raw": "transparent",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-surface-hover",
+        "raw": "rgba(255,255,255, 0.10)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-surface-disabled",
+        "raw": "rgba(28,28,40, 0.12)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-lightest",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-secondary-darkest",
+        "raw": "rgb(28,28,40)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-tertiary-surface-DEFAULT",
+        "raw": "rgba(28,28,40, 0.12)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-tertiary-surface-hover",
+        "raw": "rgba(28,28,40, 0.16)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-tertiary-surface-disabled",
+        "raw": "rgba(28,28,40, 0.12)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-dark-DEFAULT",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-dark-primary",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-dark-secondary",
+        "raw": "rgb(68,68,80)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-dark-disabled",
+        "raw": "rgba(28,28,40, 0.64)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-dark-placeholder",
+        "raw": "rgba(28,28,40, 0.64)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-dark-ghost",
+        "raw": "rgba(28,28,40, 0.18)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-light-DEFAULT",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-light-primary",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-light-secondary",
+        "raw": "rgba(255,255,255, 0.88)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-light-disabled",
+        "raw": "rgba(255,255,255, 0.5)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-light-placeholder",
+        "raw": "rgba(255,255,255, 0.5)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-light-ghost",
+        "raw": "rgba(255,255,255, 0.2)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-divider",
+        "raw": "rgba(28,28,40, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-background-100",
+        "raw": "rgb(250,250,250)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-background-200",
+        "raw": "rgb(240,240,240)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-background-DEFAULT",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-background-content",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-background-color-mixin-1",
+        "raw": "rgba(28,28,40, 0.04)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-background-color-mixin-2",
+        "raw": "rgba(28,28,40, 0.16)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-vattjom-background-100",
+        "raw": "rgb(240,245,249)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-vattjom-background-200",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-vattjom-background-300",
+        "raw": "rgb(181,207,227)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-vattjom-surface-primary-DEFAULT",
+        "raw": "rgb(0,85,149)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-vattjom-surface-primary-hover",
+        "raw": "rgb(0,64,112)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-vattjom-surface-accent-DEFAULT",
+        "raw": "rgb(207,224,236)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-vattjom-surface-accent-hover",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-gronsta-background-100",
+        "raw": "rgb(241,249,245)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-gronsta-background-200",
+        "raw": "rgb(201,228,215)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-gronsta-background-300",
+        "raw": "rgb(170,212,191)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-gronsta-surface-primary-DEFAULT",
+        "raw": "rgb(0,115,59)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-gronsta-surface-primary-hover",
+        "raw": "rgb(0,89,45)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-gronsta-surface-accent-DEFAULT",
+        "raw": "rgb(201,228,215)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-gronsta-surface-accent-hover",
+        "raw": "rgb(225,239,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-juniskar-background-100",
+        "raw": "rgb(250,239,248)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-juniskar-background-200",
+        "raw": "rgb(246,228,242)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-juniskar-background-300",
+        "raw": "rgb(233,190,224)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-juniskar-surface-primary-DEFAULT",
+        "raw": "rgb(169,0,116)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-juniskar-surface-primary-hover",
+        "raw": "rgb(138,0,94)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-juniskar-surface-accent-DEFAULT",
+        "raw": "rgb(241,213,234)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-juniskar-surface-accent-hover",
+        "raw": "rgb(246,228,242)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bjornstigen-background-100",
+        "raw": "rgb(246,241,249)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bjornstigen-background-200",
+        "raw": "rgb(239,232,243)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bjornstigen-background-300",
+        "raw": "rgb(214,196,222)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bjornstigen-surface-primary-DEFAULT",
+        "raw": "rgb(91,31,120)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bjornstigen-surface-primary-hover",
+        "raw": "rgb(77,26,101)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bjornstigen-surface-accent-DEFAULT",
+        "raw": "rgb(228,216,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bjornstigen-surface-accent-hover",
+        "raw": "rgb(239,232,243)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-error-DEFAULT",
+        "raw": "rgb(151,26,26)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-error-background-100",
+        "raw": "rgb(255,235,235)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-error-background-200",
+        "raw": "rgb(254,226,226)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-error-background-300",
+        "raw": "rgb(251,193,193)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-error-surface-primary-DEFAULT",
+        "raw": "rgb(214,46,46)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-error-surface-primary-hover",
+        "raw": "rgb(185,36,36)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-error-surface-accent-DEFAULT",
+        "raw": "rgb(251,193,193)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-error-surface-accent-hover",
+        "raw": "rgb(252,212,212)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-warning-DEFAULT",
+        "raw": "rgb(140,59,18)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-warning-background-100",
+        "raw": "rgb(255,245,235)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-warning-background-200",
+        "raw": "rgb(255,231,209)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-warning-background-300",
+        "raw": "rgb(255,198,143)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-warning-surface-primary-DEFAULT",
+        "raw": "rgb(219,105,0)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-warning-surface-primary-hover",
+        "raw": "rgb(185,78,24)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-warning-surface-accent-DEFAULT",
+        "raw": "rgb(255,211,168)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-warning-surface-accent-hover",
+        "raw": "rgb(255,231,209)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-info-DEFAULT",
+        "raw": "rgb(0,76,133)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-info-background-100",
+        "raw": "rgb(240,245,249)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-info-background-200",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-info-background-300",
+        "raw": "rgb(181,207,227)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-info-surface-primary-DEFAULT",
+        "raw": "rgb(20,114,184)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-info-surface-primary-hover",
+        "raw": "rgb(0,85,149)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-info-surface-accent-DEFAULT",
+        "raw": "rgb(207,224,236)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-info-surface-accent-hover",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-success-DEFAULT",
+        "raw": "rgb(0,89,45)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-success-background-100",
+        "raw": "rgb(241,249,245)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-success-background-200",
+        "raw": "rgb(225,239,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-success-background-300",
+        "raw": "rgb(170,212,191)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-success-surface-primary-DEFAULT",
+        "raw": "rgb(18,135,78)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-success-surface-primary-hover",
+        "raw": "rgb(0,115,59)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-success-surface-accent-DEFAULT",
+        "raw": "rgb(201,228,215)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-success-surface-accent-hover",
+        "raw": "rgb(225,239,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-input-field-outline-DEFAULT",
+        "raw": "rgba(28,28,40, 0.5)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-input-field-outline-hover",
+        "raw": "rgba(30,33,38, 0.8)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-input-field-outline-disabled",
+        "raw": "rgba(28,28,40, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-input-field-surface-DEFAULT",
+        "raw": "rgba(255,255,255, 0.95)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-input-field-surface-disabled",
+        "raw": "rgb(250,250,250)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-input-field-surface-focus",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-switch-surface-DEFAULT",
+        "raw": "rgba(28,28,40, 0.16)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-switch-surface-on",
+        "raw": "rgba(28,28,40, 0.18)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-switch-surface-disabled",
+        "raw": "rgba(28,28,40, 0.12)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-switch-surface-hover",
+        "raw": "rgba(28,28,40, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-switch-control-DEFAULT",
+        "raw": "rgba(28,28,40, 0.64)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-switch-control-disabled",
+        "raw": "rgba(28,28,40, 0.5)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-switch-control-on",
+        "raw": "rgba(28,28,40, 0.88)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-menu-item-surface-open",
+        "raw": "rgb(207,224,236)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-menu-item-surface-hover",
+        "raw": "rgba(28,28,40, 0.16)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-menu-item-surface-active",
+        "raw": "rgba(28,28,40, 0.95)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-black",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-white",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-ring",
+        "raw": "rgb(12,140,237)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-50",
+        "raw": "rgb(250,250,250)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-100",
+        "raw": "rgb(240,240,240)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-200",
+        "raw": "rgb(229,229,229)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-300",
+        "raw": "rgb(183,183,186)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-400",
+        "raw": "rgb(162,162,167)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-500",
+        "raw": "rgb(104,104,109)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-600",
+        "raw": "rgb(81,81,92)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-700",
+        "raw": "rgb(68,68,80)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-800",
+        "raw": "rgb(47,47,60)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-900",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-DEFAULT",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-surface-DEFAULT",
+        "raw": "rgba(255,255,255, 0.88)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-surface-hover",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-surface-disabled",
+        "raw": "rgba(255,255,255, 0.10)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-lightest",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-darkest",
+        "raw": "rgb(28,28,40)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-50",
+        "raw": "rgb(250,250,250)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-100",
+        "raw": "rgb(240,240,240)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-200",
+        "raw": "rgb(229,229,229)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-300",
+        "raw": "rgb(183,183,186)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-400",
+        "raw": "rgb(162,162,167)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-500",
+        "raw": "rgb(104,104,109)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-600",
+        "raw": "rgb(81,81,92)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-700",
+        "raw": "rgb(68,68,80)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-800",
+        "raw": "rgb(47,47,60)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-900",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-DEFAULT",
+        "raw": "rgb(229,229,229)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-outline-DEFAULT",
+        "raw": "rgba(255,255,255, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-outline-hover",
+        "raw": "rgba(255,255,255, 0.64)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-surface-DEFAULT",
+        "raw": "transparent",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-surface-hover",
+        "raw": "rgba(28,28,40, 0.16)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-surface-disabled",
+        "raw": "rgba(255,255,255, 0.08)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-lightest",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-darkest",
+        "raw": "rgb(28,28,40)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-tertiary-surface-DEFAULT",
+        "raw": "rgba(255,255,255, 0.2)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-tertiary-surface-hover",
+        "raw": "rgba(255,255,255, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-tertiary-surface-disabled",
+        "raw": "rgba(255,255,255, 0.08)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-dark-DEFAULT",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-dark-primary",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-dark-secondary",
+        "raw": "rgb(229,229,229)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-dark-disabled",
+        "raw": "rgba(255,255,255, 0.5)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-dark-placeholder",
+        "raw": "rgba(255,255,255, 0.5)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-dark-ghost",
+        "raw": "rgba(255,255,255, 0.2)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-light-DEFAULT",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-light-primary",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-light-secondary",
+        "raw": "rgba(28,28,40, 0.88)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-light-disabled",
+        "raw": "rgba(28,28,40, 0.64)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-light-placeholder",
+        "raw": "rgba(28,28,40, 0.64)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-light-ghost",
+        "raw": "rgba(28,28,40, 0.18)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-divider",
+        "raw": "rgba(255,255,255, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-background-100",
+        "raw": "rgb(68,68,80)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-background-200",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-background-DEFAULT",
+        "raw": "rgb(47,47,60)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-background-content",
+        "raw": "rgb(47,47,60)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-background-color-mixin-1",
+        "raw": "rgba(255,255,255, 0.10)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-background-color-mixin-2",
+        "raw": "rgba(255,255,255, 0.2)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-vattjom-background-100",
+        "raw": "rgb(0,64,112)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-vattjom-background-200",
+        "raw": "rgb(0,85,149)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-vattjom-background-300",
+        "raw": "rgb(20,114,184)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-vattjom-surface-primary-DEFAULT",
+        "raw": "rgb(207,224,236)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-vattjom-surface-primary-hover",
+        "raw": "rgb(181,207,227)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-vattjom-surface-accent-DEFAULT",
+        "raw": "rgb(0,85,149)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-vattjom-surface-accent-hover",
+        "raw": "rgb(20,114,184)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-gronsta-background-100",
+        "raw": "rgb(0,66,34)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-gronsta-background-200",
+        "raw": "rgb(0,89,45)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-gronsta-background-300",
+        "raw": "rgb(0,115,59)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-gronsta-surface-primary-DEFAULT",
+        "raw": "rgb(170,212,191)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-gronsta-surface-primary-hover",
+        "raw": "rgb(201,228,215)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-gronsta-surface-accent-DEFAULT",
+        "raw": "rgb(0,115,59)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-gronsta-surface-accent-hover",
+        "raw": "rgb(18,135,78)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-juniskar-background-100",
+        "raw": "rgb(107,0,74)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-juniskar-background-200",
+        "raw": "rgb(138,0,94)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-juniskar-background-300",
+        "raw": "rgb(169,0,116)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-juniskar-surface-primary-DEFAULT",
+        "raw": "rgb(233,190,224)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-juniskar-surface-primary-hover",
+        "raw": "rgb(241,213,234)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-juniskar-surface-accent-DEFAULT",
+        "raw": "rgb(169,0,116)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-juniskar-surface-accent-hover",
+        "raw": "rgb(191,29,140)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-bjornstigen-background-100",
+        "raw": "rgb(46,16,61)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-bjornstigen-background-200",
+        "raw": "rgb(77,26,101)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-bjornstigen-background-300",
+        "raw": "rgb(91,31,120)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-bjornstigen-surface-primary-DEFAULT",
+        "raw": "rgb(214,196,222)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-bjornstigen-surface-primary-hover",
+        "raw": "rgb(228,216,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-bjornstigen-surface-accent-DEFAULT",
+        "raw": "rgb(91,31,120)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-bjornstigen-surface-accent-hover",
+        "raw": "rgb(114,39,150)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-error-DEFAULT",
+        "raw": "rgb(254,226,226)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-error-background-100",
+        "raw": "rgb(109,3,3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-error-background-200",
+        "raw": "rgb(151,26,26)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-error-background-300",
+        "raw": "rgb(185,36,36)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-error-surface-primary-DEFAULT",
+        "raw": "rgb(251,193,193)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-error-surface-primary-hover",
+        "raw": "rgb(252,212,212)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-error-surface-accent-DEFAULT",
+        "raw": "rgb(185,36,36)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-error-surface-accent-hover",
+        "raw": "rgb(214,46,46)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-warning-DEFAULT",
+        "raw": "rgb(255,231,209)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-warning-background-100",
+        "raw": "rgb(92,33,0)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-warning-background-200",
+        "raw": "rgb(140,59,18)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-warning-background-300",
+        "raw": "rgb(185,78,24)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-warning-surface-primary-DEFAULT",
+        "raw": "rgb(255,163,77)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-warning-surface-primary-hover",
+        "raw": "rgb(255,198,143)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-warning-surface-accent-DEFAULT",
+        "raw": "rgb(185,78,24)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-warning-surface-accent-hover",
+        "raw": "rgb(219,105,0)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-info-DEFAULT",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-info-background-100",
+        "raw": "rgb(0,64,112)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-info-background-200",
+        "raw": "rgb(0,76,133)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-info-background-300",
+        "raw": "rgb(0,85,149)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-info-surface-primary-DEFAULT",
+        "raw": "rgb(115,172,214)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-info-surface-primary-hover",
+        "raw": "rgb(181,207,227)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-info-surface-accent-DEFAULT",
+        "raw": "rgb(0,85,149)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-info-surface-accent-hover",
+        "raw": "rgb(20,114,184)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-success-DEFAULT",
+        "raw": "rgb(225,239,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-success-background-100",
+        "raw": "rgb(0,66,34)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-success-background-200",
+        "raw": "rgb(0,89,45)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-success-background-300",
+        "raw": "rgb(0,115,59)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-success-surface-primary-DEFAULT",
+        "raw": "rgb(101,184,143)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-success-surface-primary-hover",
+        "raw": "rgb(170,212,191)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-success-surface-accent-DEFAULT",
+        "raw": "rgb(0,115,59)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-success-surface-accent-hover",
+        "raw": "rgb(18,135,78)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-input-field-outline-DEFAULT",
+        "raw": "rgba(255,255,255, 0.5)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-input-field-outline-hover",
+        "raw": "rgba(255,255,255, 0.2)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-input-field-outline-disabled",
+        "raw": "rgba(255,255,255, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-input-field-surface-DEFAULT",
+        "raw": "rgba(28,28,40, 0.5)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-input-field-surface-disabled",
+        "raw": "rgba(255,255,255, 0.05)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-input-field-surface-focus",
+        "raw": "rgb(28,28,40)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-switch-surface-DEFAULT",
+        "raw": "rgba(255,255,255, 0.10)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-switch-surface-on",
+        "raw": "rgba(255,255,255, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-switch-surface-disabled",
+        "raw": "rgba(255,255,255, 0.08)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-switch-surface-hover",
+        "raw": "rgba(255,255,255, 0.2)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-switch-control-DEFAULT",
+        "raw": "rgba(255,255,255, 0.64)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-switch-control-disabled",
+        "raw": "rgba(255,255,255, 0.5)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-switch-control-on",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-menu-item-surface-open",
+        "raw": "rgb(0,85,149)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-menu-item-surface-hover",
+        "raw": "rgba(255,255,255, 0.3)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-menu-item-surface-active",
+        "raw": "rgba(255,255,255, 0.88)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bg-base",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bg-fill",
+        "raw": "rgb(240,240,240)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-primary-active",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-secondary-active",
+        "raw": "rgb(68,68,80)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-ring-offset-color",
+        "raw": "#fff",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-ring-color",
+        "raw": "rgb(147 197 253 / 1)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-ring-opacity",
+        "raw": "1",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-border-opacity",
+        "raw": "1",
+        "source": "src/sundsvall/sk-web-gui.css"
+      }
+    ],
+    "spacing": [
+      {
+        "name": "--sk-spacing-0",
+        "raw": "0px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-1",
+        "raw": "0.1rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-2",
+        "raw": "0.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-3",
+        "raw": "0.3rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-4",
+        "raw": "0.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-5",
+        "raw": "0.5rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-6",
+        "raw": "0.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-7",
+        "raw": "0.7rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-8",
+        "raw": "0.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-9",
+        "raw": "0.9rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-10",
+        "raw": "1rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-11",
+        "raw": "1.1rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-12",
+        "raw": "1.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-13",
+        "raw": "1.3rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-14",
+        "raw": "1.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-15",
+        "raw": "1.5rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-16",
+        "raw": "1.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-17",
+        "raw": "1.7rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-18",
+        "raw": "1.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-19",
+        "raw": "1.9rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-20",
+        "raw": "2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-22",
+        "raw": "2.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-24",
+        "raw": "2.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-26",
+        "raw": "2.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-28",
+        "raw": "2.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-30",
+        "raw": "3rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-32",
+        "raw": "3.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-34",
+        "raw": "3.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-36",
+        "raw": "3.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-38",
+        "raw": "3.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-40",
+        "raw": "4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-42",
+        "raw": "4.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-44",
+        "raw": "4.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-46",
+        "raw": "4.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-48",
+        "raw": "4.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-50",
+        "raw": "5rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-52",
+        "raw": "5.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-54",
+        "raw": "5.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-56",
+        "raw": "5.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-58",
+        "raw": "5.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-60",
+        "raw": "6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-62",
+        "raw": "6.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-64",
+        "raw": "6.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-68",
+        "raw": "6.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-72",
+        "raw": "7.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-80",
+        "raw": "8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-90",
+        "raw": "9rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-spacing-100",
+        "raw": "10rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-border-spacing-x",
+        "raw": "0",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-border-spacing-y",
+        "raw": "0",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-numeric-spacing",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-ring-inset",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-ring-offset-width",
+        "raw": "0px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-space-x-reverse",
+        "raw": "0",
+        "source": "src/sundsvall/sk-web-gui.css"
+      }
+    ],
+    "typography": [
+      {
+        "name": "--sk-colors-body",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-vattjom-text-DEFAULT",
+        "raw": "rgb(0,76,133)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-vattjom-text-primary",
+        "raw": "rgb(0,76,133)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-vattjom-text-secondary",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-gronsta-text-DEFAULT",
+        "raw": "rgb(0,89,45)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-gronsta-text-primary",
+        "raw": "rgb(0,89,45)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-gronsta-text-secondary",
+        "raw": "rgb(225,239,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-juniskar-text-DEFAULT",
+        "raw": "rgb(138,0,94)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-juniskar-text-primary",
+        "raw": "rgb(138,0,94)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-juniskar-text-secondary",
+        "raw": "rgb(246,228,242)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bjornstigen-text-DEFAULT",
+        "raw": "rgb(77,26,101)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bjornstigen-text-primary",
+        "raw": "rgb(77,26,101)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-bjornstigen-text-secondary",
+        "raw": "rgb(239,232,243)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-error-text-DEFAULT",
+        "raw": "rgb(151,26,26)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-error-text-primary",
+        "raw": "rgb(151,26,26)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-error-text-secondary",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-warning-text-DEFAULT",
+        "raw": "rgb(140,59,18)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-warning-text-primary",
+        "raw": "rgb(140,59,18)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-warning-text-secondary",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-info-text-DEFAULT",
+        "raw": "rgb(0,76,133)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-info-text-primary",
+        "raw": "rgb(0,76,133)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-info-text-secondary",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-success-text-DEFAULT",
+        "raw": "rgb(0,89,45)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-success-text-primary",
+        "raw": "rgb(0,89,45)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-success-text-secondary",
+        "raw": "rgb(225,239,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-menu-item-node-line",
+        "raw": "rgb(183,183,186)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-body",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-vattjom-text-DEFAULT",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-vattjom-text-primary",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-vattjom-text-secondary",
+        "raw": "rgb(0,76,133)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-gronsta-text-DEFAULT",
+        "raw": "rgb(225,239,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-gronsta-text-primary",
+        "raw": "rgb(225,239,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-gronsta-text-secondary",
+        "raw": "rgb(0,89,45)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-juniskar-text-DEFAULT",
+        "raw": "rgb(246,228,242)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-juniskar-text-primary",
+        "raw": "rgb(246,228,242)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-juniskar-text-secondary",
+        "raw": "rgb(138,0,94)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-bjornstigen-text-DEFAULT",
+        "raw": "rgb(239,232,243)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-bjornstigen-text-primary",
+        "raw": "rgb(239,232,243)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-bjornstigen-text-secondary",
+        "raw": "rgb(77,26,101)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-error-text-DEFAULT",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-error-text-primary",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-error-text-secondary",
+        "raw": "rgb(151,26,26)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-warning-text-DEFAULT",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-warning-text-primary",
+        "raw": "rgb(255,255,255)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-warning-text-secondary",
+        "raw": "rgb(140,59,18)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-info-text-DEFAULT",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-info-text-primary",
+        "raw": "rgb(225,236,244)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-info-text-secondary",
+        "raw": "rgb(0,76,133)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-success-text-DEFAULT",
+        "raw": "rgb(225,239,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-success-text-primary",
+        "raw": "rgb(225,239,233)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-success-text-secondary",
+        "raw": "rgb(0,89,45)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-inverted-menu-item-node-line",
+        "raw": "rgb(81,81,92)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-text-foreground",
+        "raw": "rgb(31,31,37)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-colors-text-muted",
+        "raw": "rgb(68,68,80)",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-1-DEFAULT",
+        "raw": "8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-1-lg",
+        "raw": "8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-1-md",
+        "raw": "7.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-1-sm",
+        "raw": "5.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-2-DEFAULT",
+        "raw": "6.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-2-lg",
+        "raw": "6.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-2-md",
+        "raw": "5.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-2-sm",
+        "raw": "4.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-3-DEFAULT",
+        "raw": "4.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-3-lg",
+        "raw": "4.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-3-md",
+        "raw": "4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-display-3-sm",
+        "raw": "3.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-1-DEFAULT",
+        "raw": "4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-1-lg",
+        "raw": "4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-1-md",
+        "raw": "3.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-1-sm",
+        "raw": "3.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-2-DEFAULT",
+        "raw": "3.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-2-lg",
+        "raw": "3.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-2-md",
+        "raw": "2.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-2-sm",
+        "raw": "2.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-3-DEFAULT",
+        "raw": "2.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-3-lg",
+        "raw": "2.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-3-md",
+        "raw": "2.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-3-sm",
+        "raw": "2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-4-DEFAULT",
+        "raw": "2.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-4-lg",
+        "raw": "2.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-4-md",
+        "raw": "2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-h-4-sm",
+        "raw": "1.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-label-large",
+        "raw": "1.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-label-medium",
+        "raw": "1.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-label-small",
+        "raw": "1.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-label-extra-small",
+        "raw": "1.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-input-large",
+        "raw": "1.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-input-medium",
+        "raw": "1.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-input-small",
+        "raw": "1.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-logo-header",
+        "raw": "2.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-lead",
+        "raw": "2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-base",
+        "raw": "1.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-large",
+        "raw": "1.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontSize-small",
+        "raw": "1.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-DEFAULT",
+        "raw": "Arial, Helvetica, sans-serif",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-header",
+        "raw": "Raleway, Arial, Helvetica, sans-serif",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-display",
+        "raw": "Raleway, Arial, Helvetica, sans-serif",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-sans",
+        "raw": "Arial, Helvetica, sans-serif",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-serif",
+        "raw": "serif",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-mono",
+        "raw": "monospace",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-flag",
+        "raw": "\"Twemoji Country Flags\", Arial, Helvetica, sans-serif",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-flag-header",
+        "raw": "\"Twemoji Country Flags\", Raleway, Arial, Helvetica, sans-serif",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-flag-display",
+        "raw": "\"Twemoji Country Flags\", Raleway, Arial, Helvetica, sans-serif",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-flag-sans",
+        "raw": "\"Twemoji Country Flags\", Arial, Helvetica, sans-serif",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-flag-serif",
+        "raw": "\"Twemoji Country Flags\", serif",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-fontFamily-flag-mono",
+        "raw": "\"Twemoji Country Flags\", monospace",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-1-DEFAULT",
+        "raw": "9.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-1-lg",
+        "raw": "9.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-1-md",
+        "raw": "8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-1-sm",
+        "raw": "6.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-2-DEFAULT",
+        "raw": "7.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-2-lg",
+        "raw": "7.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-2-md",
+        "raw": "6.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-2-sm",
+        "raw": "5.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-3-DEFAULT",
+        "raw": "5.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-3-lg",
+        "raw": "5.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-3-md",
+        "raw": "4.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-display-3-sm",
+        "raw": "3.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-1-DEFAULT",
+        "raw": "5.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-1-lg",
+        "raw": "5.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-1-md",
+        "raw": "4.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-1-sm",
+        "raw": "4.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-2-DEFAULT",
+        "raw": "4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-2-lg",
+        "raw": "4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-2-md",
+        "raw": "3.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-2-sm",
+        "raw": "3.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-3-DEFAULT",
+        "raw": "3.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-3-lg",
+        "raw": "3.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-3-md",
+        "raw": "3rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-3-sm",
+        "raw": "2.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-4-DEFAULT",
+        "raw": "3.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-4-lg",
+        "raw": "3.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-4-md",
+        "raw": "2.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-h-4-sm",
+        "raw": "2.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-label-large",
+        "raw": "3.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-label-medium",
+        "raw": "2.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-label-small",
+        "raw": "1.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-label-extra-small",
+        "raw": "1.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-input-large",
+        "raw": "2.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-input-medium",
+        "raw": "2.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-input-small",
+        "raw": "2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-logo-header",
+        "raw": "2.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-lead",
+        "raw": "2.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-base",
+        "raw": "2.4rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-large",
+        "raw": "2.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-lineHeight-small",
+        "raw": "1.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-text-opacity",
+        "raw": "1",
+        "source": "src/sundsvall/sk-web-gui.css"
+      }
+    ],
+    "radius": [
+      {
+        "name": "--sk-rounded",
+        "raw": "0.375rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-circular-DEFAULT",
+        "raw": "1000000rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-circular-lg",
+        "raw": "1000000rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-circular-md",
+        "raw": "1000000rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-circular-sm",
+        "raw": "1000000rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-button-DEFAULT",
+        "raw": "1.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-button-lg",
+        "raw": "1.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-button-md",
+        "raw": "1.2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-button-sm",
+        "raw": "1rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-cards-DEFAULT",
+        "raw": "2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-cards-lg",
+        "raw": "2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-cards-md",
+        "raw": "2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-cards-sm",
+        "raw": "2rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-utility-DEFAULT",
+        "raw": "0.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-utility-lg",
+        "raw": "0.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-utility-md",
+        "raw": "0.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-utility-sm",
+        "raw": "0.8rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-groups-DEFAULT",
+        "raw": "1.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-groups-lg",
+        "raw": "1.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-groups-md",
+        "raw": "1.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-radius-groups-sm",
+        "raw": "1.6rem",
+        "source": "src/sundsvall/sk-web-gui.css"
+      }
+    ],
+    "shadow": [
+      {
+        "name": "--sk-colors-primitives-shadow",
+        "raw": "13,13,14",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-ring-offset-shadow",
+        "raw": "0 0 #0000",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-ring-shadow",
+        "raw": "0 0 #0000",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-shadow",
+        "raw": "0 0 #0000",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-shadow-colored",
+        "raw": "0 0 #0000",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-drop-shadow",
+        "source": "src/sundsvall/sk-web-gui.css"
+      }
+    ],
+    "other": [
+      {
+        "name": "--sk-cursor",
+        "raw": "pointer",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-xs",
+        "raw": "320px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-sm",
+        "raw": "480px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-md",
+        "raw": "768px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-lg",
+        "raw": "1024px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-xl",
+        "raw": "1366px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-phone",
+        "raw": "320px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-phone-min",
+        "raw": "320px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-phone-max",
+        "raw": "479px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-small-device",
+        "raw": "480px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-small-device-min",
+        "raw": "480px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-small-device-max",
+        "raw": "767px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-medium-device",
+        "raw": "768px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-medium-device-min",
+        "raw": "768px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-medium-device-max",
+        "raw": "1023px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-large-device",
+        "raw": "1024px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-large-device-min",
+        "raw": "1024px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-large-device-max",
+        "raw": "1365px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-desktop",
+        "raw": "1366px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-desktop-min",
+        "raw": "1366px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--sk-screens-desktop-max",
+        "raw": "1600px",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-translate-x",
+        "raw": "0",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-translate-y",
+        "raw": "0",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-rotate",
+        "raw": "0",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-skew-x",
+        "raw": "0",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-skew-y",
+        "raw": "0",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-scale-x",
+        "raw": "1",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-scale-y",
+        "raw": "1",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-pan-x",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-pan-y",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-pinch-zoom",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-scroll-snap-strictness",
+        "raw": "proximity",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-gradient-from-position",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-gradient-via-position",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-gradient-to-position",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-ordinal",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-slashed-zero",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-numeric-figure",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-numeric-fraction",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-blur",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-brightness",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-contrast",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-grayscale",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-hue-rotate",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-invert",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-saturate",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-sepia",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-backdrop-blur",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-backdrop-brightness",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-backdrop-contrast",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-backdrop-grayscale",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-backdrop-hue-rotate",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-backdrop-invert",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-backdrop-opacity",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-backdrop-saturate",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-backdrop-sepia",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-contain-size",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-contain-layout",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-contain-paint",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-contain-style",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-content",
+        "raw": "''",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-divide-y-reverse",
+        "raw": "0",
+        "source": "src/sundsvall/sk-web-gui.css"
+      },
+      {
+        "name": "--tw-bg-opacity",
+        "raw": "1",
+        "source": "src/sundsvall/sk-web-gui.css"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "SundsvallProvider",
+      "file": "src/sundsvall/sundsvall-provider",
+      "import_path": "",
+      "props": [
+        {
+          "name": "defaultColorScheme",
+          "type": "enum",
+          "values": [
+            "light",
+            "dark",
+            "system"
+          ],
+          "default": "light"
+        },
+        {
+          "name": "children",
+          "type": "any",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "AppShell",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    },
+    {
+      "name": "AppSidebar",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    },
+    {
+      "name": "PageHeader",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    },
+    {
+      "name": "ContentContainer",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    },
+    {
+      "name": "StatusBadge",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    },
+    {
+      "name": "DataTable",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    },
+    {
+      "name": "FilterPanel",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    },
+    {
+      "name": "EmptyState",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    },
+    {
+      "name": "LoadingState",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    },
+    {
+      "name": "ConfirmDialog",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    },
+    {
+      "name": "KPIBlock",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    },
+    {
+      "name": "DashboardCard",
+      "file": "src/sundsvall/components",
+      "import_path": ""
+    }
+  ]
+}

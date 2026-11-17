@@ -1,0 +1,9 @@
+/*
+ * Sundsvall design system – theme entry.
+ * Raleway is the official heading/display font (@sk-web-gui/theme fonts.header);
+ * Arial/Helvetica is the official body font and is system-provided.
+ */
+@import "@fontsource/raleway/400.css";
+@import "@fontsource/raleway/600.css";
+@import "@fontsource/raleway/700.css";
+@import "./sk-web-gui.css";
