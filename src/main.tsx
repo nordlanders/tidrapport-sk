@@ -1,8 +1,9 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
-import "./index.css";
-// Design system theme loads after the project's own styles so its values take precedence.
+// The Sundsvall theme ships precompiled utilities whose names (p-4, h-4, ...) clash with
+// this app's Tailwind classes, so it loads first: its tokens apply, the app's utilities keep their meaning.
 import "@/design-system/sundsvall-design-system-e0288b/styles.css";
+import "./index.css";
 import { SundsvallProvider } from "@/design-system/sundsvall-design-system-e0288b";
 
 type StoredTheme = "light" | "dark" | "system";
