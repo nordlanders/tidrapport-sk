@@ -20,7 +20,7 @@ const sessionSchema = z.object({
   }),
 });
 
-describe.skipIf(!sessionPath)('time entry insert security (live database)', () => {
+describe.skipIf(!sessionPath)('time entry approval security (live database)', () => {
   const client = createClient<Database>(
     backendUrl,
     publishableKey,
@@ -102,5 +102,51 @@ describe.skipIf(!sessionPath)('time entry insert security (live database)', () =
     const { data, error } = await client.from('time_entries').insert({ ...newEntry(false), status: 'submitted' }).select('status').single();
     expect(error).toBeNull();
     expect(data?.status).toBe('submitted');
+  });
+
+  it.each([
+    { status: 'draft', isAbsence: false },
+    { status: 'submitted', isAbsence: false },
+    { status: 'returned', isAbsence: false },
+    { status: 'draft', isAbsence: true },
+    { status: 'submitted', isAbsence: true },
+    { status: 'returned', isAbsence: true },
+  ] as const)('rejects self-approval of $status entries, including absence=$isAbsence', async ({ status, isAbsence }) => {
+    const entry = { ...newEntry(isAbsence), status };
+    const created = await client.from('time_entries').insert(entry);
+    expect(created.error).toBeNull();
+
+    const updated = await client.from('time_entries')
+      .update({ status: 'approved', reviewed_by: fixture.userId, reviewed_at: new Date().toISOString() })
+      .eq('id', entry.id ?? '');
+    const stored = await client.from('time_entries')
+      .select('status, hours, reviewed_by, reviewed_at').eq('id', entry.id ?? '').single();
+    // Read back before asserting rejection so the persisted state is also checked.
+    expect(stored.error).toBeNull();
+    expect(stored.data).toEqual({ status, hours: 1, reviewed_by: null, reviewed_at: null });
+    expect(updated.error?.code).toBe('42501');
+  });
+
+  it.each([false, true])('rejects approval through upsert, including absence=%s', async isAbsence => {
+    const entry = { ...newEntry(isAbsence), status: 'draft' as const };
+    const created = await client.from('time_entries').insert(entry);
+    expect(created.error).toBeNull();
+    const updated = await client.from('time_entries').upsert({ ...entry, status: 'approved' });
+    const stored = await client.from('time_entries').select('status').eq('id', entry.id ?? '').single();
+    expect(stored.error).toBeNull();
+    expect(stored.data?.status).toBe('draft');
+    expect(updated.error?.code).toBe('42501');
+  });
+
+  it.each([false, true])('still edits and submits own hours, including absence=%s', async isAbsence => {
+    const entry = newEntry(isAbsence);
+    const created = await client.from('time_entries').insert(entry);
+    expect(created.error).toBeNull();
+    const updated = await client.from('time_entries')
+      .update({ hours: 2.5, status: 'submitted' }).eq('id', entry.id ?? '');
+    expect(updated.error).toBeNull();
+    const stored = await client.from('time_entries').select('status, hours').eq('id', entry.id ?? '').single();
+    expect(stored.error).toBeNull();
+    expect(stored.data).toEqual({ status: 'submitted', hours: 2.5 });
   });
 });
