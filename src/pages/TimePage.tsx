@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { formatNumber } from '@/lib/format-number';
+import { allowedTimeTypeId, timeTypesForProject } from '@/lib/project-billing';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,7 +47,7 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; customer: { name: string } | null; }
+interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; pob_number: string | null; customer: { name: string } | null; }
 interface Activity { id: string; name: string; description: string | null; }
 interface AbsenceReason { id: string; name: string; is_default: boolean; }
 interface TimeTypeOption { id: string; code: TimeType; name: string; billable: boolean; sort_order: number; }
@@ -293,7 +294,7 @@ export default function TimePage() {
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, customer:customers(name)').eq('active', true).order('name'),
       supabase.from('activities').select('id, name, description').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name, is_default').eq('active', true).order('name'),
@@ -379,8 +380,10 @@ export default function TimePage() {
     const seen = new Set<string>();
     for (const t of (tplData ?? []) as any[]) {
       const tt = (t.time_type ?? 'normal') as TimeType;
-      const ttId: string | null = t.time_type_id ?? defaultTtIdForCode(tt);
       const isAbs = !!t.is_absence;
+      const tplProject = isAbs ? null : ((projData ?? []) as Project[]).find(p => p.id === t.project_id);
+      // Billed (POB) projects only accept billable time types
+      const ttId: string | null = allowedTimeTypeId(tplProject, ttList, t.time_type_id ?? defaultTtIdForCode(tt));
       const k = rowKey(isAbs, t.project_id, t.activity_id, t.absence_reason_id, ttDisc(tt, ttId));
       if (entryKeys.has(k) || seen.has(k)) continue;
       seen.add(k);
@@ -866,13 +869,13 @@ export default function TimePage() {
     const nextTimeType: TimeType = forceNormal ? 'normal' : row.time_type;
     const nextTimeTypeId: string | null = forceNormal
       ? defaultTtIdForCode('normal')
-      : (row.time_type_id ?? defaultTtIdForCode(row.time_type));
+      : allowedTimeTypeId(newProj, timeTypes, row.time_type_id ?? defaultTtIdForCode(row.time_type));
     updateRow(row, {
       is_absence: false,
       project_id: value,
       activity_id: keepActivity ? row.activity_id : null,
       absence_reason_id: null,
-      time_type: nextTimeType,
+      time_type: timeTypes.find(t => t.id === nextTimeTypeId)?.code ?? nextTimeType,
       time_type_id: nextTimeTypeId,
     });
   }
@@ -1774,17 +1777,20 @@ export default function TimePage() {
                               // Locked when någon cell är godkänd eller när det redan finns sparade poster på raden
                               // (byte av tidstyp skulle annars ge nyckelkonflikt med befintliga poster)
                               const ttDisabled = rowLocked || hasAnyEntries;
-                              const options: TimeTypeOption[] = timeTypes.length > 0
+                              // Billed (POB) projects only offer billable time types
+                              const allOptions: TimeTypeOption[] = timeTypes.length > 0
                                 ? timeTypes
                                 : (Object.keys(TIME_TYPE_LABELS) as TimeType[]).map(c => ({
                                     id: c, code: c, name: TIME_TYPE_LABELS[c], billable: c === 'normal', sort_order: 0,
                                   }));
+                              const options = timeTypesForProject(proj, allOptions);
                               // Använd id som Select-value så att varianter med samma kod (t.ex. två "normal") går att skilja åt.
                               const selectedId = row.time_type_id
                                 ?? options.find(o => o.code === row.time_type && o.billable)?.id
                                 ?? options.find(o => o.code === row.time_type)?.id
                                 ?? '';
-                              const selectedOpt = options.find(o => o.id === selectedId);
+                              // Look up in all types so already saved hours keep showing their type
+                              const selectedOpt = allOptions.find(o => o.id === selectedId);
                               const renderLabel = (opt: TimeTypeOption) => (
                                 <span className="inline-flex items-center gap-1.5">
                                   {opt.billable

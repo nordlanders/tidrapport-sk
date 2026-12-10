@@ -24,6 +24,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -53,6 +54,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -78,6 +80,7 @@ export type Database = {
           id: string
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_id: string
           created_at?: string
@@ -113,6 +116,7 @@ export type Database = {
           created_at: string
           organization_id: string
         }
+        ComputedFields: never
         Insert: {
           approver_id: string
           created_at?: string
@@ -145,6 +149,7 @@ export type Database = {
           row_count: number
           total_hours: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -177,6 +182,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           day_date: string
@@ -203,6 +209,7 @@ export type Database = {
           notes: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           contact_email?: string | null
           contact_phone?: string | null
@@ -230,6 +237,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -254,6 +262,7 @@ export type Database = {
           organization_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -289,6 +298,7 @@ export type Database = {
           project_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -323,10 +333,12 @@ export type Database = {
           is_default: boolean
           is_public: boolean
           name: string
+          pob_number: string | null
           require_time_type: boolean
           restrict_activities: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -338,6 +350,7 @@ export type Database = {
           is_default?: boolean
           is_public?: boolean
           name: string
+          pob_number?: string | null
           require_time_type?: boolean
           restrict_activities?: boolean
           updated_at?: string
@@ -353,6 +366,7 @@ export type Database = {
           is_default?: boolean
           is_public?: boolean
           name?: string
+          pob_number?: string | null
           require_time_type?: boolean
           restrict_activities?: boolean
           updated_at?: string
@@ -388,6 +402,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           absence_reason_id?: string | null
           activity_id?: string | null
@@ -472,6 +487,7 @@ export type Database = {
           old_data: Json | null
           time_entry_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           changed_by?: string | null
@@ -508,6 +524,7 @@ export type Database = {
           user_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -540,6 +557,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           billable?: boolean
@@ -572,6 +590,7 @@ export type Database = {
           id: string
           time_entry_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           comment: string
@@ -610,6 +629,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           absence_reason_id?: string | null
           activity_id?: string | null
@@ -674,6 +694,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -690,22 +711,23 @@ export type Database = {
       }
       user_ui_preferences: {
         Row: {
-          collapsed_absences: Json
-          collapsed_projects: Json
+          collapsed_absences: NonNullable<Json>
+          collapsed_projects: NonNullable<Json>
           totals_expanded: boolean
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          collapsed_absences?: Json
-          collapsed_projects?: Json
+          collapsed_absences?: NonNullable<Json>
+          collapsed_projects?: NonNullable<Json>
           totals_expanded?: boolean
           updated_at?: string
           user_id: string
         }
         Update: {
-          collapsed_absences?: Json
-          collapsed_projects?: Json
+          collapsed_absences?: NonNullable<Json>
+          collapsed_projects?: NonNullable<Json>
           totals_expanded?: boolean
           updated_at?: string
           user_id?: string
@@ -718,7 +740,7 @@ export type Database = {
     }
     Functions: {
       admin_get_customers: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           contact_email: string | null
           contact_phone: string | null
@@ -744,7 +766,7 @@ export type Database = {
         Returns: boolean
       }
       get_customers_basic: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           name: string

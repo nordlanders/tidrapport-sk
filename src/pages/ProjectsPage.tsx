@@ -17,6 +17,7 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, Plus, Pencil, Trash2, FolderKanban } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { isValidPobNumber } from '@/lib/project-billing';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
@@ -28,6 +29,7 @@ interface Project {
   is_default: boolean;
   is_capex: boolean;
   economic_project_number: string | null;
+  pob_number: string | null;
   customer: { name: string } | null;
   members: { user_id: string }[];
 }
@@ -52,6 +54,7 @@ export default function ProjectsPage() {
   const [isDefault, setIsDefault] = useState(false);
   const [isCapex, setIsCapex] = useState(false);
   const [economicNumber, setEconomicNumber] = useState('');
+  const [pobNumber, setPobNumber] = useState('');
   const [memberIds, setMemberIds] = useState<string[]>([]);
 
   useEffect(() => { load(); }, []);
@@ -60,7 +63,7 @@ export default function ProjectsPage() {
     setLoading(true);
     const [{ data: pData }, { data: cData }, { data: uData }] = await Promise.all([
       supabase.from('projects')
-        .select('id, name, description, customer_id, active, is_public, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, customer:customers(name), members:project_members(user_id)')
+        .select('id, name, description, customer_id, active, is_public, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, customer:customers(name), members:project_members(user_id)')
         .order('name'),
       supabase.from('customers').select('id, name').order('name'),
       supabase.from('profiles').select('id, full_name, email').order('full_name'),
@@ -73,7 +76,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setEditing(null);
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setIsCapex(false); setEconomicNumber(''); setMemberIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setIsCapex(false); setEconomicNumber(''); setPobNumber(''); setMemberIds([]);
     setDialogOpen(true);
   }
 
@@ -89,6 +92,7 @@ export default function ProjectsPage() {
     setIsDefault(p.is_default);
     setIsCapex(p.is_capex);
     setEconomicNumber(p.economic_project_number ?? '');
+    setPobNumber(p.pob_number ?? '');
     setMemberIds(p.members.map(m => m.user_id));
     setDialogOpen(true);
   }
@@ -104,6 +108,11 @@ export default function ProjectsPage() {
       toast({ title: 'CAPEX-projekt', description: 'CAPEX-projektnummer måste börja med 9.', variant: 'destructive' });
       return;
     }
+    const pob = pobNumber.trim();
+    if (pob && !isValidPobNumber(pob)) {
+      toast({ title: 'Ogiltigt POB-nummer', description: 'POB-numret får bara innehålla siffror och måste vara minst 7 siffror långt.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -117,6 +126,7 @@ export default function ProjectsPage() {
         is_default: isDefault,
         is_capex: isCapex,
         economic_project_number: econ || null,
+        pob_number: pob || null,
       };
       let projectId: string;
       if (editing) {
@@ -285,6 +295,20 @@ export default function ProjectsPage() {
                       Valfritt. Måste vara exakt 5 siffror{isCapex ? ' och börja med 9' : ''}.
                     </p>
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="p-pob">POB-nummer</Label>
+                    <Input
+                      id="p-pob"
+                      inputMode="numeric"
+                      placeholder="Minst 7 siffror"
+                      value={pobNumber}
+                      onChange={(e) => setPobNumber(e.target.value.replace(/\D/g, ''))}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Valfritt. Ange för projekt som ska debiteras – endast siffror, minst 7 stycken.
+                      På ett projekt med POB-nummer går det bara att rapportera tid med debiterbara tidstyper.
+                    </p>
+                  </div>
                   {!isPublic && (
                     <div className="space-y-2">
                       <Label>Medlemmar</Label>
@@ -331,6 +355,7 @@ export default function ProjectsPage() {
                         <h3 className="font-semibold">{p.name}</h3>
                         {p.is_capex && <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>}
                         {p.economic_project_number && <Badge variant="outline" className="font-mono">#{p.economic_project_number}</Badge>}
+                        {p.pob_number && <Badge variant="outline" className="font-mono">POB {p.pob_number}</Badge>}
                         {!p.active && <Badge variant="secondary">Inaktiv</Badge>}
                         {p.is_public && <Badge>Öppet för alla</Badge>}
                         {p.restrict_activities && <Badge variant="outline">Endast egna aktiviteter</Badge>}
