@@ -1,0 +1,79 @@
+// Project type and the search/filter rules for the project administration list.
+
+export const PROJECT_TYPES = ['line', 'development'] as const;
+export type ProjectType = (typeof PROJECT_TYPES)[number];
+
+export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
+  line: 'Linje',
+  development: 'Utvecklingsprojekt',
+};
+
+export type ProjectTypeFilter = 'all' | 'unset' | ProjectType;
+export type ProjectStatusFilter = 'all' | 'active' | 'ended';
+
+export interface ProjectFilters {
+  search: string;
+  type: ProjectTypeFilter;
+  status: ProjectStatusFilter;
+  /** 'all' or the id of an organization that must be able to see the project. */
+  organizationId: string;
+}
+
+export interface FilterableProject {
+  name: string;
+  description: string | null;
+  economic_project_number: string | null;
+  pob_number: string | null;
+  project_type: string | null;
+  is_public: boolean;
+  customerName: string | null;
+  organizationIds: string[];
+  isActive: boolean;
+}
+
+export const isProjectType = (value: string | null | undefined): value is ProjectType =>
+  PROJECT_TYPES.some((type) => type === value);
+
+export const projectTypeLabel = (value: string | null | undefined): string | null =>
+  isProjectType(value) ? PROJECT_TYPE_LABELS[value] : null;
+
+export const parseProjectTypeFilter = (value: string | null): ProjectTypeFilter =>
+  value === 'unset' || isProjectType(value) ? value : 'all';
+
+export const parseProjectStatusFilter = (value: string | null): ProjectStatusFilter =>
+  value === 'active' || value === 'ended' ? value : 'all';
+
+const matchesSearch = (project: FilterableProject, search: string): boolean => {
+  const needle = search.trim().toLocaleLowerCase('sv');
+  if (!needle) return true;
+  return [
+    project.name,
+    project.description,
+    project.customerName,
+    project.economic_project_number,
+    project.pob_number,
+    projectTypeLabel(project.project_type),
+  ].some((field) => field?.toLocaleLowerCase('sv').includes(needle));
+};
+
+const matchesType = (project: FilterableProject, type: ProjectTypeFilter): boolean => {
+  if (type === 'all') return true;
+  if (type === 'unset') return !isProjectType(project.project_type);
+  return project.project_type === type;
+};
+
+const matchesStatus = (project: FilterableProject, status: ProjectStatusFilter): boolean =>
+  status === 'all' || (status === 'active') === project.isActive;
+
+/** A project open to all users is visible to every organization. */
+const matchesOrganization = (project: FilterableProject, organizationId: string): boolean =>
+  organizationId === 'all' || project.is_public || project.organizationIds.includes(organizationId);
+
+export const filterProjects = <T extends FilterableProject>(projects: T[], filters: ProjectFilters): T[] =>
+  projects.filter(
+    (project) =>
+      matchesSearch(project, filters.search) &&
+      matchesType(project, filters.type) &&
+      matchesStatus(project, filters.status) &&
+      matchesOrganization(project, filters.organizationId),
+  );

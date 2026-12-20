@@ -78,6 +78,13 @@
       "when": 1797802982478,
       "tag": "0010_line_manager_approval_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797803534095,
+      "tag": "0011_project_type_and_organization_access",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,13 +16,18 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Loader2, Plus, Pencil, Trash2, FolderKanban } from 'lucide-react';
+import { Loader2, Plus, Pencil, Trash2, FolderKanban, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { isValidPobNumber } from '@/lib/project-billing';
+import {
+  PROJECT_TYPES, PROJECT_TYPE_LABELS, filterProjects, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel,
+} from '@/lib/project-filter';
+import type { ProjectFilters } from '@/lib/project-filter';
 import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectEndDate } from '@/lib/project-dates';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
+interface Organization { id: string; name: string; }
 interface Project {
   id: string; name: string; description: string | null; customer_id: string | null; active: boolean;
   is_public: boolean;
@@ -31,17 +37,23 @@ interface Project {
   is_capex: boolean;
   economic_project_number: string | null;
   pob_number: string | null;
+  project_type: string | null;
   created_at: string;
   ended_on: string | null;
   customer: { name: string } | null;
   members: { user_id: string }[];
+  organizations: { organization_id: string }[];
 }
+
+const NO_TYPE = 'none';
 
 export default function ProjectsPage() {
   const { toast } = useToast();
   const [projects, setProjects] = useState<Project[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Project | null>(null);
@@ -60,28 +72,70 @@ export default function ProjectsPage() {
   const [economicNumber, setEconomicNumber] = useState('');
   const [pobNumber, setPobNumber] = useState('');
   const [memberIds, setMemberIds] = useState<string[]>([]);
+  const [projectType, setProjectType] = useState<string>(NO_TYPE);
+  const [organizationIds, setOrganizationIds] = useState<string[]>([]);
+
+  const filters: ProjectFilters = useMemo(() => ({
+    search: searchParams.get('q') ?? '',
+    type: parseProjectTypeFilter(searchParams.get('type')),
+    status: parseProjectStatusFilter(searchParams.get('status')),
+    organizationId: searchParams.get('org') ?? 'all',
+  }), [searchParams]);
+
+  const filteredProjects = useMemo(
+    () => filterProjects(
+      projects.map((p) => ({
+        ...p,
+        customerName: p.customer?.name ?? null,
+        organizationIds: p.organizations.map((o) => o.organization_id),
+        isActive: isProjectActive(p.active, p.ended_on),
+      })),
+      filters,
+    ),
+    [projects, filters],
+  );
+
+  const hasFilters = filters.search !== '' || filters.type !== 'all' || filters.status !== 'all' || filters.organizationId !== 'all';
+
+  function setFilter(key: 'q' | 'type' | 'status' | 'org', value: string) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value === '' || value === 'all') next.delete(key); else next.set(key, value);
+      return next;
+    }, { replace: true });
+  }
+
+  function clearFilters() {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      ['q', 'type', 'status', 'org'].forEach((key) => next.delete(key));
+      return next;
+    }, { replace: true });
+  }
 
   useEffect(() => { load(); }, []);
 
   async function load() {
     setLoading(true);
-    const [{ data: pData }, { data: cData }, { data: uData }] = await Promise.all([
+    const [{ data: pData }, { data: cData }, { data: uData }, { data: oData }] = await Promise.all([
       supabase.from('projects')
-        .select('id, name, description, customer_id, active, is_public, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, created_at, ended_on, customer:customers(name), members:project_members(user_id)')
+        .select('id, name, description, customer_id, active, is_public, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, project_type, created_at, ended_on, customer:customers(name), members:project_members(user_id), organizations:project_organizations(organization_id)')
         .order('name'),
       supabase.from('customers').select('id, name').order('name'),
       supabase.from('profiles').select('id, full_name, email').order('full_name'),
+      supabase.from('organizations').select('id, name').order('name'),
     ]);
     setProjects(pData ?? []);
     setCustomers(cData ?? []);
     setUsers(uData ?? []);
+    setOrganizations(oData ?? []);
     setLoading(false);
   }
 
   function openCreate() {
     setEditing(null);
     setEndDate('');
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setIsCapex(false); setEconomicNumber(''); setPobNumber(''); setMemberIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setIsCapex(false); setEconomicNumber(''); setPobNumber(''); setMemberIds([]); setProjectType(NO_TYPE); setOrganizationIds([]);
     setDialogOpen(true);
   }
 
@@ -100,6 +154,8 @@ export default function ProjectsPage() {
     setEconomicNumber(p.economic_project_number ?? '');
     setPobNumber(p.pob_number ?? '');
     setMemberIds(p.members.map(m => m.user_id));
+    setProjectType(p.project_type ?? NO_TYPE);
+    setOrganizationIds(p.organizations.map(o => o.organization_id));
     setDialogOpen(true);
   }
 
@@ -134,6 +190,7 @@ export default function ProjectsPage() {
         is_capex: isCapex,
         economic_project_number: econ || null,
         pob_number: pob || null,
+        project_type: projectType === NO_TYPE ? null : projectType,
       };
       let projectId: string;
       if (editing) {
@@ -141,6 +198,8 @@ export default function ProjectsPage() {
         if (error) throw error;
         projectId = editing.id;
         await supabase.from('project_members').delete().eq('project_id', projectId);
+        const { error: orgDeleteError } = await supabase.from('project_organizations').delete().eq('project_id', projectId);
+        if (orgDeleteError) throw orgDeleteError;
       } else {
         const { data, error } = await supabase.from('projects').insert(payload).select('id').single();
         if (error) throw error;
@@ -148,6 +207,12 @@ export default function ProjectsPage() {
       }
       if (!isPublic && memberIds.length) {
         await supabase.from('project_members').insert(memberIds.map(uid => ({ project_id: projectId, user_id: uid })));
+      }
+      if (!isPublic && organizationIds.length) {
+        const { error: orgInsertError } = await supabase
+          .from('project_organizations')
+          .insert(organizationIds.map(organization_id => ({ project_id: projectId, organization_id })));
+        if (orgInsertError) throw orgInsertError;
       }
       toast({ title: editing ? 'Projekt uppdaterat' : 'Projekt skapat' });
       setDialogOpen(false);
@@ -207,7 +272,9 @@ export default function ProjectsPage() {
                 <FolderKanban className="h-5 w-5 text-primary" />
                 Alla projekt
               </CardTitle>
-              <CardDescription>{projects.length} projekt</CardDescription>
+              <CardDescription>
+                {hasFilters ? `${filteredProjects.length} av ${projects.length} projekt` : `${projects.length} projekt`}
+              </CardDescription>
             </div>
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogTrigger asChild>
@@ -236,6 +303,16 @@ export default function ProjectsPage() {
                       <SelectContent>
                         <SelectItem value="none">Ingen kund</SelectItem>
                         {customers.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="p-type">Projekttyp</Label>
+                    <Select value={projectType} onValueChange={setProjectType}>
+                      <SelectTrigger id="p-type"><SelectValue placeholder="Välj projekttyp" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NO_TYPE}>Ej angiven</SelectItem>
+                        {PROJECT_TYPES.map((t) => <SelectItem key={t} value={t}>{PROJECT_TYPE_LABELS[t]}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
@@ -334,6 +411,29 @@ export default function ProjectsPage() {
                   </div>
                   {!isPublic && (
                     <div className="space-y-2">
+                      <Label>Organisationer som ser projektet</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Alla i de valda organisationerna ser projektet och kan rapportera tid på det, utöver medlemmarna nedan.
+                      </p>
+                      <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                        {organizations.length === 0 ? (
+                          <p className="text-sm text-muted-foreground">Inga organisationer finns upplagda</p>
+                        ) : organizations.map((o) => (
+                          <label key={o.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                            <Checkbox
+                              checked={organizationIds.includes(o.id)}
+                              onCheckedChange={(v) => {
+                                setOrganizationIds(v ? [...organizationIds, o.id] : organizationIds.filter(id => id !== o.id));
+                              }}
+                            />
+                            <span>{o.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {!isPublic && (
+                    <div className="space-y-2">
                       <Label>Medlemmar</Label>
                       <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
                         {users.length === 0 ? (
@@ -363,19 +463,73 @@ export default function ProjectsPage() {
             </Dialog>
           </CardHeader>
           <CardContent>
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4 mb-4">
+              <div className="space-y-2">
+                <Label htmlFor="pf-search">Sök projekt</Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <Input
+                    id="pf-search"
+                    type="search"
+                    className="pl-9"
+                    placeholder="Namn, kund eller nummer"
+                    value={filters.search}
+                    onChange={(e) => setFilter('q', e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pf-type">Projekttyp</Label>
+                <Select value={filters.type} onValueChange={(v) => setFilter('type', v)}>
+                  <SelectTrigger id="pf-type"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alla typer</SelectItem>
+                    {PROJECT_TYPES.map((t) => <SelectItem key={t} value={t}>{PROJECT_TYPE_LABELS[t]}</SelectItem>)}
+                    <SelectItem value="unset">Ej angiven</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pf-status">Status</Label>
+                <Select value={filters.status} onValueChange={(v) => setFilter('status', v)}>
+                  <SelectTrigger id="pf-status"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alla</SelectItem>
+                    <SelectItem value="active">Aktiva</SelectItem>
+                    <SelectItem value="ended">Avslutade</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pf-org">Synligt för organisation</Label>
+                <Select value={filters.organizationId} onValueChange={(v) => setFilter('org', v)}>
+                  <SelectTrigger id="pf-org"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Alla organisationer</SelectItem>
+                    {organizations.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
             {loading ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : projects.length === 0 ? (
               <p className="text-center text-muted-foreground py-8">Inga projekt skapade ännu.</p>
+            ) : filteredProjects.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-8">
+                <p className="text-center text-muted-foreground">Inga projekt matchar sökningen.</p>
+                <Button variant="outline" onClick={clearFilters}>Rensa filter</Button>
+              </div>
             ) : (
               <div className="space-y-3">
-                {projects.map((p) => (
+                {filteredProjects.map((p) => (
                   <div key={p.id} className="border rounded-lg p-4 flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold">{p.name}</h3>
+                        {projectTypeLabel(p.project_type) && <Badge variant="secondary">{projectTypeLabel(p.project_type)}</Badge>}
                         {p.is_capex && <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>}
                         {p.economic_project_number && <Badge variant="outline" className="font-mono">#{p.economic_project_number}</Badge>}
                         {p.pob_number && <Badge variant="outline" className="font-mono">POB {p.pob_number}</Badge>}
@@ -391,7 +545,7 @@ export default function ProjectsPage() {
                       <p className="text-xs text-muted-foreground mt-1">
                         {p.is_public
                           ? 'Tillgängligt för alla användare'
-                          : `${p.members.length} medlem${p.members.length === 1 ? '' : 'mar'}`}
+                          : `${p.members.length} medlem${p.members.length === 1 ? '' : 'mar'} · ${p.organizations.length} organisation${p.organizations.length === 1 ? '' : 'er'}`}
                       </p>
                     </div>
                     <div className="flex gap-1">

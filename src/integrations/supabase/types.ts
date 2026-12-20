@@ -335,6 +335,47 @@ export type Database = {
           },
         ]
       }
+      project_organizations: {
+        Row: {
+          created_at: string
+          organization_id: string
+          project_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          organization_id: string
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          organization_id?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_organizations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_organizations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "active_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_organizations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
           active: boolean
@@ -349,6 +390,7 @@ export type Database = {
           is_public: boolean
           name: string
           pob_number: string | null
+          project_type: string | null
           require_time_type: boolean
           restrict_activities: boolean
           updated_at: string
@@ -367,6 +409,7 @@ export type Database = {
           is_public?: boolean
           name: string
           pob_number?: string | null
+          project_type?: string | null
           require_time_type?: boolean
           restrict_activities?: boolean
           updated_at?: string
@@ -384,6 +427,7 @@ export type Database = {
           is_public?: boolean
           name?: string
           pob_number?: string | null
+          project_type?: string | null
           require_time_type?: boolean
           restrict_activities?: boolean
           updated_at?: string
@@ -881,6 +925,10 @@ export type Database = {
         Returns: boolean
       }
       is_project_member: {
+        Args: { _project_id: string; _user_id: string }
+        Returns: boolean
+      }
+      project_open_to_user: {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
       }

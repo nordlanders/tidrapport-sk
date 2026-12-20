@@ -6,3 +6,4 @@
 - A project with a POB number is billed: validate the number (digits only, minimum length) and restrict its time entries to billable time types in database triggers as well as in `src/lib/project-billing.ts`, so no client can bypass it.
 - Resolve who may approve whose time in the database function `approver_can_access_user` (approvers: assigned organizations; line managers: own organization plus assigned ones, never themselves) and reuse it in every policy; `src/lib/approval-scope.ts` mirrors it for display only.
 - Use the security-invoker active_projects view for active-project pickers; scheduled end dates expire at Stockholm midnight without polling or rewriting historical reports.
+- Decide who may pick a project and report time on it in the database function `project_open_to_user` (shared projects, current members, organizations selected on the project) and reuse it in project visibility and time-entry write policies, so the UI cannot widen access.

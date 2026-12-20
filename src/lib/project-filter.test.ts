@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { filterProjects, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel } from "./project-filter";
+import type { FilterableProject, ProjectFilters } from "./project-filter";
+
+const base: FilterableProject = {
+  name: "",
+  description: null,
+  economic_project_number: null,
+  pob_number: null,
+  project_type: null,
+  is_public: false,
+  customerName: null,
+  organizationIds: [],
+  isActive: true,
+};
+
+const projects: FilterableProject[] = [
+  { ...base, name: "Drift e-tjänster", project_type: "line", organizationIds: ["org-a"] },
+  { ...base, name: "Nytt ärendesystem", project_type: "development", organizationIds: ["org-b"], pob_number: "1234567" },
+  { ...base, name: "Intern administration", is_public: true },
+  { ...base, name: "Avslutad förstudie", project_type: "development", isActive: false, customerName: "Kultur och fritid" },
+];
+
+const all: ProjectFilters = { search: "", type: "all", status: "all", organizationId: "all" };
+const names = (filters: Partial<ProjectFilters>): string[] =>
+  filterProjects(projects, { ...all, ...filters }).map((p) => p.name);
+
+describe("filterProjects", () => {
+  it("returns every project without filters", () => {
+    expect(names({})).toHaveLength(4);
+  });
+  it("finds line projects", () => {
+    expect(names({ type: "line" })).toEqual(["Drift e-tjänster"]);
+  });
+  it("finds development projects", () => {
+    expect(names({ type: "development" })).toEqual(["Nytt ärendesystem", "Avslutad förstudie"]);
+  });
+  it("finds projects without a type", () => {
+    expect(names({ type: "unset" })).toEqual(["Intern administration"]);
+  });
+  it("searches name, customer and numbers regardless of case", () => {
+    expect(names({ search: "ÄRENDE" })).toEqual(["Nytt ärendesystem"]);
+    expect(names({ search: "kultur" })).toEqual(["Avslutad förstudie"]);
+    expect(names({ search: "1234567" })).toEqual(["Nytt ärendesystem"]);
+  });
+  it("searches on the type label", () => {
+    expect(names({ search: "linje" })).toEqual(["Drift e-tjänster"]);
+  });
+  it("separates active and ended projects", () => {
+    expect(names({ status: "ended" })).toEqual(["Avslutad förstudie"]);
+    expect(names({ status: "active" })).toHaveLength(3);
+  });
+  it("shows what an organization can see, including projects open to all", () => {
+    expect(names({ organizationId: "org-a" })).toEqual(["Drift e-tjänster", "Intern administration"]);
+  });
+  it("combines filters", () => {
+    expect(names({ type: "development", status: "active", organizationId: "org-b" })).toEqual(["Nytt ärendesystem"]);
+  });
+});
+
+describe("filter parsing", () => {
+  it("falls back to all for unknown values", () => {
+    expect(parseProjectTypeFilter("something")).toBe("all");
+    expect(parseProjectTypeFilter(null)).toBe("all");
+    expect(parseProjectStatusFilter("x")).toBe("all");
+  });
+  it("keeps known values", () => {
+    expect(parseProjectTypeFilter("line")).toBe("line");
+    expect(parseProjectTypeFilter("unset")).toBe("unset");
+    expect(parseProjectStatusFilter("ended")).toBe("ended");
+  });
+});
+
+describe("projectTypeLabel", () => {
+  it("labels known types in Swedish and nothing else", () => {
+    expect(projectTypeLabel("line")).toBe("Linje");
+    expect(projectTypeLabel("development")).toBe("Utvecklingsprojekt");
+    expect(projectTypeLabel(null)).toBeNull();
+  });
+});
