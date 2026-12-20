@@ -43,6 +43,13 @@
       "when": 1797797049189,
       "tag": "0005_revoke_project_view_after_membership_removal",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797797152170,
+      "tag": "0006_add_project_end_date",
+      "breakpoints": true
     }
   ]
 }

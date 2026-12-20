@@ -18,6 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, Plus, Pencil, Trash2, FolderKanban } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { isValidPobNumber } from '@/lib/project-billing';
+import { getProjectToday, resolveProjectEndDate } from '@/lib/project-dates';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
@@ -30,6 +31,8 @@ interface Project {
   is_capex: boolean;
   economic_project_number: string | null;
   pob_number: string | null;
+  created_at: string;
+  ended_on: string | null;
   customer: { name: string } | null;
   members: { user_id: string }[];
 }
@@ -48,6 +51,7 @@ export default function ProjectsPage() {
   const [description, setDescription] = useState('');
   const [customerId, setCustomerId] = useState<string>('none');
   const [active, setActive] = useState(true);
+  const [endDate, setEndDate] = useState('');
   const [isPublic, setIsPublic] = useState(false);
   const [restrictActivities, setRestrictActivities] = useState(false);
   const [requireTimeType, setRequireTimeType] = useState(true);
@@ -63,12 +67,12 @@ export default function ProjectsPage() {
     setLoading(true);
     const [{ data: pData }, { data: cData }, { data: uData }] = await Promise.all([
       supabase.from('projects')
-        .select('id, name, description, customer_id, active, is_public, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, customer:customers(name), members:project_members(user_id)')
+        .select('id, name, description, customer_id, active, is_public, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, created_at, ended_on, customer:customers(name), members:project_members(user_id)')
         .order('name'),
       supabase.from('customers').select('id, name').order('name'),
       supabase.from('profiles').select('id, full_name, email').order('full_name'),
     ]);
-    setProjects((pData ?? []) as any);
+    setProjects(pData ?? []);
     setCustomers(cData ?? []);
     setUsers(uData ?? []);
     setLoading(false);
@@ -76,6 +80,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setEditing(null);
+    setEndDate('');
     setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setIsCapex(false); setEconomicNumber(''); setPobNumber(''); setMemberIds([]);
     setDialogOpen(true);
   }
@@ -86,6 +91,7 @@ export default function ProjectsPage() {
     setDescription(p.description ?? '');
     setCustomerId(p.customer_id ?? 'none');
     setActive(p.active);
+    setEndDate(p.ended_on ?? '');
     setIsPublic(p.is_public);
     setRestrictActivities(p.restrict_activities);
     setRequireTimeType(p.require_time_type);
@@ -120,6 +126,7 @@ export default function ProjectsPage() {
         description: description.trim() || null,
         customer_id: customerId === 'none' ? null : customerId,
         active,
+        ended_on: resolveProjectEndDate(active, endDate),
         is_public: isPublic,
         restrict_activities: restrictActivities,
         require_time_type: requireTimeType,
@@ -145,8 +152,9 @@ export default function ProjectsPage() {
       toast({ title: editing ? 'Projekt uppdaterat' : 'Projekt skapat' });
       setDialogOpen(false);
       load();
-    } catch (e: any) {
-      toast({ title: 'Fel', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : typeof e === 'object' && e !== null && 'message' in e ? String(e.message) : 'Projektet kunde inte sparas.';
+      toast({ title: 'Fel', description: message, variant: 'destructive' });
     } finally { setSaving(false); }
   }
 
@@ -160,7 +168,7 @@ export default function ProjectsPage() {
     }
     // Foreign key violation – projektet har kopplade tidrapporter
     const isFkError =
-      (error as any).code === '23503' ||
+      error.code === '23503' ||
       /foreign key/i.test(error.message) ||
       /time_entries/i.test(error.message);
     if (isFkError) {
@@ -233,7 +241,19 @@ export default function ProjectsPage() {
                   </div>
                   <div className="flex items-center justify-between">
                     <Label htmlFor="p-active">Aktivt</Label>
-                    <Switch id="p-active" checked={active} onCheckedChange={setActive} />
+                    <Switch id="p-active" checked={active} onCheckedChange={(value) => {
+                      setActive(value);
+                      setEndDate(value ? '' : endDate || getProjectToday());
+                    }} />
+                  </div>
+                  <div>
+                    <Label htmlFor="p-created">Skapandedatum</Label>
+                    <Input id="p-created" value={editing ? getProjectToday(new Date(editing.created_at)) : 'Sätts automatiskt när projektet sparas'} readOnly />
+                  </div>
+                  <div>
+                    <Label htmlFor="p-ended">Avslutsdatum</Label>
+                    <Input id="p-ended" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} aria-describedby="p-ended-help" />
+                    <p id="p-ended-help">Du kan ange ett datum i framtiden. När projektet inaktiveras utan datum sätts dagens datum automatiskt.</p>
                   </div>
                   <div className="flex items-center justify-between gap-4 rounded-md border p-3">
                     <div className="space-y-0.5">
@@ -364,6 +384,7 @@ export default function ProjectsPage() {
                         {p.customer && <Badge variant="outline">{p.customer.name}</Badge>}
                       </div>
                       {p.description && <p className="text-sm text-muted-foreground mt-1">{p.description}</p>}
+                      <p>Skapat: {getProjectToday(new Date(p.created_at))}{p.ended_on ? ` · Avslutsdatum: ${p.ended_on}` : ''}</p>
                       <p className="text-xs text-muted-foreground mt-1">
                         {p.is_public
                           ? 'Tillgängligt för alla användare'
@@ -371,7 +392,7 @@ export default function ProjectsPage() {
                       </p>
                     </div>
                     <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(p)}>
+                      <Button variant="ghost" size="icon" aria-label={`Redigera ${p.name}`} onClick={() => openEdit(p)}>
                         <Pencil className="h-4 w-4" />
                       </Button>
                       <Button variant="ghost" size="icon" onClick={() => remove(p)}>

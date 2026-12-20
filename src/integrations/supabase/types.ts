@@ -328,6 +328,7 @@ export type Database = {
           customer_id: string | null
           description: string | null
           economic_project_number: string | null
+          ended_on: string | null
           id: string
           is_capex: boolean
           is_default: boolean
@@ -345,6 +346,7 @@ export type Database = {
           customer_id?: string | null
           description?: string | null
           economic_project_number?: string | null
+          ended_on?: string | null
           id?: string
           is_capex?: boolean
           is_default?: boolean
@@ -361,6 +363,7 @@ export type Database = {
           customer_id?: string | null
           description?: string | null
           economic_project_number?: string | null
+          ended_on?: string | null
           id?: string
           is_capex?: boolean
           is_default?: boolean
