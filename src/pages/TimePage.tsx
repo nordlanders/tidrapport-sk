@@ -1797,7 +1797,7 @@ export default function TimePage() {
                               // Look up in all types so already saved hours keep showing their type
                               const selectedOpt = allOptions.find(o => o.id === selectedId);
                               const renderLabel = (opt: TimeTypeOption) => (
-                                <span className="inline-flex items-center gap-1.5">
+                                <span className="flex min-w-0 items-center gap-[var(--sk-spacing-6)] whitespace-normal text-left">
                                   {opt.billable
                                     ? <KrBanknote className="h-[18px] w-[18px] text-emerald-600 shrink-0" strokeWidth={2.5} aria-label="Debiterbar" />
                                     : (
@@ -1808,7 +1808,7 @@ export default function TimePage() {
                                         </span>
                                       </span>
                                     )}
-                                  <span className={cn(!opt.billable && 'text-muted-foreground')}>
+                                  <span className={cn('min-w-0 break-words', !opt.billable && 'text-muted-foreground')}>
                                     {opt.name}{!opt.billable ? ' (ej debiterbar)' : ''}
                                   </span>
                                 </span>
@@ -1822,7 +1822,10 @@ export default function TimePage() {
                                   }}
                                   disabled={ttDisabled}
                                 >
-                                  <SelectTrigger className="h-9">
+                                  <SelectTrigger
+                                    aria-label="Tidstyp"
+                                    className="h-auto min-h-[var(--sk-spacing-36)] gap-[var(--sk-spacing-6)] [&>span]:min-w-0 [&>span]:flex-1 [&>span]:line-clamp-none"
+                                  >
                                     <SelectValue>
                                       {selectedOpt ? renderLabel(selectedOpt) : null}
                                     </SelectValue>
