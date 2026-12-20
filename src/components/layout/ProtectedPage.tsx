@@ -11,7 +11,7 @@ interface Props {
 }
 
 export default function ProtectedPage({ children, requireAdmin, requireApproverOrAdmin }: Props) {
-  const { user, loading, isAdmin, isApprover, mustChangePassword } = useAuth();
+  const { user, loading, isAdmin, isApprover, isLineManager, mustChangePassword } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -36,7 +36,7 @@ export default function ProtectedPage({ children, requireAdmin, requireApproverO
   if (mustChangePassword) return null;
   const denied =
     (requireAdmin && !isAdmin) ||
-    (requireApproverOrAdmin && !isAdmin && !isApprover);
+    (requireApproverOrAdmin && !isAdmin && !isApprover && !isLineManager);
   if (denied) {
     return (
       <DashboardLayout>

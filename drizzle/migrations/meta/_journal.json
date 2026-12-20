@@ -64,6 +64,20 @@
       "when": 1797802844550,
       "tag": "0008_preserve_manual_project_closure",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797802961544,
+      "tag": "0009_add_line_manager_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797802982478,
+      "tag": "0010_line_manager_approval_scope",
+      "breakpoints": true
     }
   ]
 }

@@ -46,6 +46,7 @@ interface AuthContextType {
   loading: boolean;
   isAdmin: boolean;
   isApprover: boolean;
+  isLineManager: boolean;
   fullName: string | null;
   mustChangePassword: boolean;
   refreshUserMeta: () => Promise<void>;
@@ -62,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isApprover, setIsApprover] = useState(false);
+  const [isLineManager, setIsLineManager] = useState(false);
   const [fullName, setFullName] = useState<string | null>(null);
   const [mustChangePassword, setMustChangePassword] = useState(false);
 
@@ -129,6 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ]);
     setIsAdmin(!!roles?.some((r) => r.role === 'admin'));
     setIsApprover(!!roles?.some((r) => r.role === 'approver'));
+    setIsLineManager(!!roles?.some((r) => r.role === 'line_manager'));
     setFullName(profile?.full_name ?? null);
     setMustChangePassword(!!profile?.must_change_password);
   }
@@ -167,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         isAdmin,
         isApprover,
+        isLineManager,
         fullName,
         mustChangePassword,
         refreshUserMeta,

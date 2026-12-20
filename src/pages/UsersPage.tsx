@@ -14,7 +14,8 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus } from 'lucide-react';
+import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus, UserCog } from 'lucide-react';
+import { approvalOrganizationIds, hasScopedApprovalRole } from '@/lib/approval-scope';
 import { useToast } from '@/hooks/use-toast';
 
 interface UserRow {
@@ -177,7 +178,7 @@ export default function UsersPage() {
     }
     setOrgSaving(false);
     setOrgTarget(null);
-    toast({ title: 'Organisationer för godkännare uppdaterade' });
+    toast({ title: 'Organisationer att godkänna för uppdaterade' });
     load();
   }
 
@@ -204,11 +205,26 @@ export default function UsersPage() {
       if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
       else { toast({ title: 'Godkännanderätt borttagen' }); load(); }
     } else {
-      const { error } = await supabase.from('user_roles').insert({ user_id: u.id, role: 'approver' as any });
+      const { error } = await supabase.from('user_roles').insert({ user_id: u.id, role: 'approver' });
       if (error) toast({ title: 'Fel', description: error.message, variant: 'destructive' });
       else { toast({ title: 'Godkännanderätt tilldelad' }); load(); }
     }
   }
+
+  async function toggleLineManager(u: UserRow) {
+    const isLineManager = u.roles.includes('line_manager');
+    const { error } = isLineManager
+      ? await supabase.from('user_roles').delete().eq('user_id', u.id).eq('role', 'line_manager')
+      : await supabase.from('user_roles').insert({ user_id: u.id, role: 'line_manager' });
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: isLineManager ? 'Rollen linjechef borttagen' : 'Rollen linjechef tilldelad' });
+    load();
+  }
+
+  const orgTargetIsLineManager = !!orgTarget?.roles.includes('line_manager');
 
   return (
     <ProtectedPage requireAdmin>
@@ -243,7 +259,12 @@ export default function UsersPage() {
                   const isAdmin = u.roles.includes('admin');
                   const isApprover = u.roles.includes('approver');
                   const orgName = orgs.find((o) => o.id === u.organization_id)?.name;
-                  const approverOrgCount = (approverOrgs[u.id] ?? []).length;
+                  const isLineManager = u.roles.includes('line_manager');
+                  const approverOrgCount = approvalOrganizationIds({
+                    roles: u.roles,
+                    organizationId: u.organization_id,
+                    assignedOrganizationIds: approverOrgs[u.id] ?? [],
+                  }).length;
                   return (
                     <div key={u.id} className="border rounded-lg p-4 space-y-3">
                       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -252,7 +273,8 @@ export default function UsersPage() {
                             <h3 className="font-semibold">{u.full_name || u.email}</h3>
                             {isAdmin && <Badge className="bg-accent text-accent-foreground">Admin</Badge>}
                             {isApprover && <Badge className="bg-primary/15 text-primary">Godkännare</Badge>}
-                            {!isAdmin && !isApprover && <Badge variant="secondary">Medarbetare</Badge>}
+                            {isLineManager && <Badge className="bg-primary/15 text-primary">Linjechef</Badge>}
+                            {!isAdmin && !isApprover && !isLineManager && <Badge variant="secondary">Medarbetare</Badge>}
                             {u.id === currentUser?.id && <Badge variant="outline">Du</Badge>}
                             {orgName && (
                               <Badge variant="outline" className="gap-1">
@@ -268,6 +290,9 @@ export default function UsersPage() {
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => toggleApprover(u)} className="gap-2">
                             {isApprover ? (<><FileX className="h-4 w-4" /> Ta bort godkännare</>) : (<><FileCheck className="h-4 w-4" /> Gör till godkännare</>)}
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => toggleLineManager(u)} className="gap-2">
+                            <UserCog className="h-4 w-4" /> {isLineManager ? 'Ta bort linjechef' : 'Gör till linjechef'}
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => toggleAdmin(u)} className="gap-2">
                             {isAdmin ? (<><ShieldOff className="h-4 w-4" /> Ta bort admin</>) : (<><Shield className="h-4 w-4" /> Gör till admin</>)}
@@ -291,7 +316,7 @@ export default function UsersPage() {
                             </SelectContent>
                           </Select>
                         </div>
-                        {isApprover && (
+                        {hasScopedApprovalRole(u.roles) && (
                           <div className="space-y-1">
                             <Label className="text-xs">Godkänner för organisationer</Label>
                             <div>
@@ -346,9 +371,10 @@ export default function UsersPage() {
         <Dialog open={!!orgTarget} onOpenChange={(open) => { if (!open) setOrgTarget(null); }}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Organisationer för godkännare</DialogTitle>
+              <DialogTitle>Organisationer att godkänna för</DialogTitle>
               <DialogDescription>
                 Välj vilka organisationer {orgTarget?.full_name || orgTarget?.email} ska kunna godkänna tidrapporter för.
+                {orgTargetIsLineManager && ' Som linjechef ingår den egna organisationen alltid.'}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 max-h-80 overflow-y-auto">
@@ -356,11 +382,13 @@ export default function UsersPage() {
                 <p className="text-sm text-muted-foreground">Inga organisationer finns. Skapa under Organisationer.</p>
               )}
               {orgs.map((o) => {
-                const checked = orgSelection.has(o.id);
+                const isOwnOrg = orgTargetIsLineManager && o.id === orgTarget?.organization_id;
+                const checked = isOwnOrg || orgSelection.has(o.id);
                 return (
                   <label key={o.id} className="flex items-center gap-3 border rounded-md p-2 cursor-pointer hover:bg-muted/50">
                     <Checkbox
                       checked={checked}
+                      disabled={isOwnOrg}
                       onCheckedChange={(v) => {
                         setOrgSelection((prev) => {
                           const next = new Set(prev);
@@ -370,6 +398,7 @@ export default function UsersPage() {
                       }}
                     />
                     <span>{o.name}</span>
+                    {isOwnOrg && <span className="text-xs text-muted-foreground">Egen organisation</span>}
                   </label>
                 );
               })}

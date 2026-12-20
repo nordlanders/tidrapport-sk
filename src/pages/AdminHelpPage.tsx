@@ -37,7 +37,7 @@ export default function AdminHelpPage() {
                     <li><strong>Godkänn</strong> – låser perioden för användaren.</li>
                     <li><strong>Återsänd</strong> – skickar tillbaka veckan med en kommentar så användaren kan rätta till. Kommentaren visas både i listan över återsända veckor och på själva veckan.</li>
                   </ul>
-                  <p>Godkännare (utan adminrättigheter) ser samma sida i huvudmenyn.</p>
+                  <p>Godkännare och linjechefer (utan adminrättigheter) ser samma sida i huvudmenyn.</p>
                 </AccordionContent>
               </AccordionItem>
 
@@ -152,6 +152,7 @@ export default function AdminHelpPage() {
           <CardContent className="text-sm text-muted-foreground space-y-2">
             <p>• Endast administratörer ser administrationsmenyn och de fullständiga rapporterna.</p>
             <p>• Godkännare har bara åtkomst till sidan <em>Godkännanden</em>, inte resten av administrationen.</p>
+            <p>• Linjechefer godkänner tidrapporter för sin egen organisation och för de organisationer som lagts till under <em>Användare</em>. En linjechef kan inte godkänna sin egen tid.</p>
             <p>• Återställning av lösenord görs via <em>Användare</em> – användaren tvingas välja ett nytt vid nästa inloggning.</p>
             <p>• Återsända veckor får en kommentar så användaren förstår vad som behöver justeras.</p>
             <p>• Justeringar som admin gör på en användares vecka loggas i <em>Historik</em>.</p>

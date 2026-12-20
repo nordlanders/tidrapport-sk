@@ -56,13 +56,13 @@ const adminNavItems = [
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
-  const { user, signOut, isAdmin, isApprover } = useAuth();
+  const { user, signOut, isAdmin, isApprover, isLineManager } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState<number>(0);
   const { theme, setTheme } = useTheme();
 
-  const canApprove = isAdmin || isApprover;
+  const canApprove = isAdmin || isApprover || isLineManager;
 
   useEffect(() => {
     if (!canApprove) {
@@ -175,7 +175,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </Link>
             )}
 
-            {!isAdmin && isApprover && (
+            {!isAdmin && (isApprover || isLineManager) && (
               <Link to="/admin/approvals">
                 <Button
                   variant={location.pathname === '/admin/approvals' ? 'secondary' : 'ghost'}
@@ -249,6 +249,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     {isAdmin ? (
                       <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">
                         Admin
+                      </span>
+                    ) : isLineManager ? (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">
+                        Linjechef
                       </span>
                     ) : isApprover ? (
                       <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">
@@ -369,7 +373,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 </Button>
               </Link>
             )}
-            {!isAdmin && isApprover && (
+            {!isAdmin && (isApprover || isLineManager) && (
               <Link to="/admin/approvals" onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="ghost" className="w-full justify-start gap-3">
                   <FileCheck className="h-5 w-5" />
