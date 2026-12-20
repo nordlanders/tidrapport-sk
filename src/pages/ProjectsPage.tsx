@@ -18,7 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, Plus, Pencil, Trash2, FolderKanban } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { isValidPobNumber } from '@/lib/project-billing';
-import { getProjectToday, resolveProjectEndDate } from '@/lib/project-dates';
+import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectEndDate } from '@/lib/project-dates';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
@@ -90,7 +90,7 @@ export default function ProjectsPage() {
     setName(p.name);
     setDescription(p.description ?? '');
     setCustomerId(p.customer_id ?? 'none');
-    setActive(p.active);
+    setActive(isProjectActive(p.active, p.ended_on));
     setEndDate(p.ended_on ?? '');
     setIsPublic(p.is_public);
     setRestrictActivities(p.restrict_activities);
@@ -125,7 +125,7 @@ export default function ProjectsPage() {
         name: name.trim(),
         description: description.trim() || null,
         customer_id: customerId === 'none' ? null : customerId,
-        active,
+        active: resolveProjectActive(active, endDate),
         ended_on: resolveProjectEndDate(active, endDate),
         is_public: isPublic,
         restrict_activities: restrictActivities,
@@ -178,7 +178,7 @@ export default function ProjectsPage() {
       if (inactivate) {
         const { error: updErr } = await supabase
           .from('projects')
-          .update({ active: false })
+          .update({ active: false, ended_on: getProjectToday() })
           .eq('id', p.id);
         if (updErr) {
           toast({ title: 'Fel', description: updErr.message, variant: 'destructive' });
@@ -243,7 +243,7 @@ export default function ProjectsPage() {
                     <Label htmlFor="p-active">Aktivt</Label>
                     <Switch id="p-active" checked={active} onCheckedChange={(value) => {
                       setActive(value);
-                      setEndDate(value ? '' : endDate || getProjectToday());
+                      setEndDate(value ? '' : getProjectToday());
                     }} />
                   </div>
                   <div>
@@ -252,8 +252,11 @@ export default function ProjectsPage() {
                   </div>
                   <div>
                     <Label htmlFor="p-ended">Avslutsdatum</Label>
-                    <Input id="p-ended" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} aria-describedby="p-ended-help" />
-                    <p id="p-ended-help">Du kan ange ett datum i framtiden. När projektet inaktiveras utan datum sätts dagens datum automatiskt.</p>
+                    <Input id="p-ended" type="date" value={endDate} onChange={(e) => {
+                      setEndDate(e.target.value);
+                      setActive(resolveProjectActive(active, e.target.value));
+                    }} aria-describedby="p-ended-help" />
+                    <p id="p-ended-help">Ett framtida datum planerar avslutet. Projektet är aktivt fram till avslutsdatumet och avslutas då automatiskt. När projektet inaktiveras utan datum sätts dagens datum.</p>
                   </div>
                   <div className="flex items-center justify-between gap-4 rounded-md border p-3">
                     <div className="space-y-0.5">
@@ -376,7 +379,7 @@ export default function ProjectsPage() {
                         {p.is_capex && <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>}
                         {p.economic_project_number && <Badge variant="outline" className="font-mono">#{p.economic_project_number}</Badge>}
                         {p.pob_number && <Badge variant="outline" className="font-mono">POB {p.pob_number}</Badge>}
-                        {!p.active && <Badge variant="secondary">Inaktiv</Badge>}
+                         {!isProjectActive(p.active, p.ended_on) && <Badge variant="secondary">Inaktiv</Badge>}
                         {p.is_public && <Badge>Öppet för alla</Badge>}
                         {p.restrict_activities && <Badge variant="outline">Endast egna aktiviteter</Badge>}
                         {!p.require_time_type && <Badge variant="outline">Ingen tidstyp</Badge>}

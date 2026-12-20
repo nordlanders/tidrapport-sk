@@ -43,7 +43,7 @@ export default function ActivitiesPage() {
     setLoading(true);
     const [aRes, pRes, lRes] = await Promise.all([
       supabase.from('activities').select('*').order('name'),
-      supabase.from('projects').select('id, name').eq('active', true).order('name'),
+      supabase.from('active_projects').select('id, name').order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
     ]);
     if (aRes.error) toast({ title: 'Fel', description: aRes.error.message, variant: 'destructive' });

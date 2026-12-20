@@ -67,6 +67,7 @@ export default function AdminAdjustPage() {
   const [weekStart, setWeekStart] = useState<Date>(startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [entries, setEntries] = useState<Entry[]>([]);
   const [projects, setProjects] = useState<ProjectOption[]>([]);
+  const [projectMetadata, setProjectMetadata] = useState<ProjectOption[]>([]);
   const [activities, setActivities] = useState<ActivityOption[]>([]);
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceOption[]>([]);
   const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
@@ -84,15 +85,17 @@ export default function AdminAdjustPage() {
 
   useEffect(() => {
     (async () => {
-      const [{ data: profs }, { data: projData }, { data: actData }, { data: absData }, { data: ttData }] = await Promise.all([
+      const [{ data: profs }, { data: projData }, { data: metadata }, { data: actData }, { data: absData }, { data: ttData }] = await Promise.all([
         supabase.from('profiles').select('id, full_name, email').order('full_name'),
-        supabase.from('projects').select('id, name').eq('active', true).order('name'),
+        supabase.from('active_projects').select('id, name').order('name'),
+        supabase.from('projects').select('id, name').order('name'),
         supabase.from('activities').select('id, name').eq('active', true).order('name'),
         supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
         supabase.from('time_types').select('id, code, billable').eq('active', true),
       ]);
       setUsers((profs ?? []) as UserOption[]);
       setProjects((projData ?? []) as ProjectOption[]);
+      setProjectMetadata(metadata ?? []);
       setActivities((actData ?? []) as ActivityOption[]);
       setAbsenceReasons((absData ?? []) as AbsenceOption[]);
       setTimeTypes((ttData ?? []) as TimeTypeOption[]);
@@ -384,7 +387,7 @@ export default function AdminAdjustPage() {
                                       <SelectValue placeholder="Välj projekt" />
                                     </SelectTrigger>
                                     <SelectContent className="bg-popover z-50">
-                                      {projects.map(p => (
+                                      {projectMetadata.filter(p => p.id === e.project_id || projects.some(active => active.id === p.id)).map(p => (
                                         <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                                       ))}
                                     </SelectContent>

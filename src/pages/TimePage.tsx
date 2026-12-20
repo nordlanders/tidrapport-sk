@@ -138,6 +138,7 @@ export default function TimePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [projects, setProjects] = useState<Project[]>([]);
+  const [projectMetadata, setProjectMetadata] = useState<Project[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   // activityId -> set of projectIds it's locked to (empty/missing = all projects)
   const [activityProjectMap, setActivityProjectMap] = useState<Record<string, Set<string>>>({});
@@ -287,6 +288,7 @@ export default function TimePage() {
     const we = fmt(endOfWeek(weekStart, { weekStartsOn: 1 }));
     const [
       { data: projData },
+      { data: metadata },
       { data: actData },
       { data: actProjData },
       { data: absData },
@@ -294,7 +296,8 @@ export default function TimePage() {
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, customer:customers(name)').eq('active', true).order('name'),
+      supabase.from('active_projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, customer:customers(name)').order('name'),
+      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, customer:customers(name)').order('name'),
       supabase.from('activities').select('id, name, description').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name, is_default').eq('active', true).order('name'),
@@ -308,7 +311,8 @@ export default function TimePage() {
         .eq('user_id', user!.id)
         .lte('effective_from', we),
     ]);
-    setProjects((projData ?? []) as any);
+    setProjects((projData ?? []) as Project[]);
+    setProjectMetadata((metadata ?? []) as Project[]);
     setActivities((actData ?? []) as any);
     const apMap: Record<string, Set<string>> = {};
     (actProjData ?? []).forEach((r: any) => {
@@ -381,6 +385,7 @@ export default function TimePage() {
     for (const t of (tplData ?? []) as any[]) {
       const tt = (t.time_type ?? 'normal') as TimeType;
       const isAbs = !!t.is_absence;
+      if (!isAbs && !(projData ?? []).some(p => p.id === t.project_id)) continue;
       const tplProject = isAbs ? null : ((projData ?? []) as Project[]).find(p => p.id === t.project_id);
       // Billed (POB) projects only accept billable time types
       const ttId: string | null = allowedTimeTypeId(tplProject, ttList, t.time_type_id ?? defaultTtIdForCode(tt));
@@ -485,7 +490,7 @@ export default function TimePage() {
     // If the user has manually reordered rows, respect that order first.
     const projectOrderIndex = new Map<string, number>();
     projectOrder.forEach((id, i) => projectOrderIndex.set(id, i));
-    const projectNameFor = (r: Row) => projects.find(x => x.id === r.project_id)?.name ?? '';
+    const projectNameFor = (r: Row) => projectMetadata.find(x => x.id === r.project_id)?.name ?? '';
     const activityNameFor = (r: Row) => activities.find(x => x.id === r.activity_id)?.name ?? '';
     const timeTypeOrderFor = (r: Row) => timeTypes.find(x => x.code === r.time_type)?.sort_order ?? Number.MAX_SAFE_INTEGER;
     const absenceReasonNameFor = (r: Row) => absenceReasons.find(x => x.id === r.absence_reason_id)?.name ?? '';
@@ -529,7 +534,7 @@ export default function TimePage() {
       if (reasonCmp !== 0) return reasonCmp;
       return TIME_TYPE_LABELS[a.time_type].localeCompare(TIME_TYPE_LABELS[b.time_type], 'sv');
     });
-  }, [entries, extraRows, projects, activities, absenceReasons, timeTypes, projectOrder]);
+  }, [entries, extraRows, projectMetadata, activities, absenceReasons, timeTypes, projectOrder]);
 
   const totals = useMemo(() => {
     const perDay: Record<string, number> = {};
@@ -579,7 +584,7 @@ export default function TimePage() {
 
   function projectLabel(pid: string | null) {
     if (!pid) return '—';
-    const p = projects.find(x => x.id === pid);
+    const p = projectMetadata.find(x => x.id === pid);
     if (!p) return '—';
     return p.customer ? `${p.name} · ${p.customer.name}` : p.name;
   }
@@ -595,7 +600,7 @@ export default function TimePage() {
   }
 
   function ProjectHoverLabel({ projectId }: { projectId: string | null }) {
-    const proj = projectId ? projects.find(p => p.id === projectId) : null;
+    const proj = projectId ? projectMetadata.find(p => p.id === projectId) : null;
     if (!proj) return <span>—</span>;
     const label = proj.customer ? `${proj.name} · ${proj.customer.name}` : proj.name;
     if (!proj.description?.trim()) return <span>{label}</span>;
@@ -832,7 +837,7 @@ export default function TimePage() {
     const linked = activityProjectMap[activityId];
     const isGeneric = !linked || linked.size === 0;
     if (projectId) {
-      const project = projects.find(p => p.id === projectId);
+      const project = projectMetadata.find(p => p.id === projectId);
       // If project only allows its own activities, exclude generic ones
       if (project?.restrict_activities) {
         return !isGeneric && linked!.has(projectId);
@@ -864,7 +869,7 @@ export default function TimePage() {
     const keepActivity = !row.is_absence
       && row.activity_id
       && activityAllowedForProject(row.activity_id, value);
-    const newProj = projects.find(p => p.id === value);
+    const newProj = projectMetadata.find(p => p.id === value);
     const forceNormal = !!(newProj && !newProj.require_time_type);
     const nextTimeType: TimeType = forceNormal ? 'normal' : row.time_type;
     const nextTimeTypeId: string | null = forceNormal
@@ -1378,7 +1383,7 @@ export default function TimePage() {
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
-            ) : projects.length === 0 ? (
+            ) : projects.length === 0 && entries.length === 0 && extraRows.length === 0 ? (
               <p className="text-center text-muted-foreground py-8">
                 Inga aktiva projekt finns. Be admin lägga till projekt.
               </p>
@@ -1459,7 +1464,7 @@ export default function TimePage() {
                       const isSingleActivityProject = false;
 
                       if (newProjectGroup && projectId) {
-                        const proj = projects.find(p => p.id === projectId);
+                        const proj = projectMetadata.find(p => p.id === projectId);
                         const projectWeekTotal = projectRows.reduce((s, r) => s + days.reduce((s2, d) => {
                           const date = fmt(d);
                           const pendKey = `${r.key}::${date}`;
@@ -1641,7 +1646,7 @@ export default function TimePage() {
                           </td>
                           <td className={cn("p-2 align-middle", isSingleActivityProject ? "font-bold italic" : "font-medium")}>
                             {(() => {
-                              const proj = row.project_id ? projects.find(p => p.id === row.project_id) : null;
+                              const proj = row.project_id ? projectMetadata.find(p => p.id === row.project_id) : null;
                               const capexBadge = proj?.is_capex ? (
                                 <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90 ml-2 align-middle">CAPEX</Badge>
                               ) : null;
@@ -1769,7 +1774,7 @@ export default function TimePage() {
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
                             {row.is_absence ? null : (() => {
-                              const proj = row.project_id ? projects.find(p => p.id === row.project_id) : null;
+                              const proj = row.project_id ? projectMetadata.find(p => p.id === row.project_id) : null;
                               // If project doesn't require a time type, don't show the selector
                               if (proj && !proj.require_time_type) {
                                 return <span className="text-xs text-muted-foreground">–</span>;

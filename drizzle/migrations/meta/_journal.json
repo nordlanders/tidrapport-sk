@@ -50,6 +50,20 @@
       "when": 1797797152170,
       "tag": "0006_add_project_end_date",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797802739935,
+      "tag": "0007_schedule_project_end_dates",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797802844550,
+      "tag": "0008_preserve_manual_project_closure",
+      "breakpoints": true
     }
   ]
 }

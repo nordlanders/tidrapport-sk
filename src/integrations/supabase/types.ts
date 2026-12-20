@@ -105,6 +105,13 @@ export type Database = {
             foreignKeyName: "activity_projects_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
+            referencedRelation: "active_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_projects_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id"]
           },
@@ -316,6 +323,13 @@ export type Database = {
             foreignKeyName: "project_members_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
+            referencedRelation: "active_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_members_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id"]
           },
@@ -459,6 +473,13 @@ export type Database = {
             columns: ["activity_id"]
             isOneToOne: false
             referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "active_projects"
             referencedColumns: ["id"]
           },
           {
@@ -678,6 +699,13 @@ export type Database = {
             foreignKeyName: "timesheet_templates_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
+            referencedRelation: "active_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheet_templates_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id"]
           },
@@ -739,7 +767,69 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      active_projects: {
+        Row: {
+          active: boolean | null
+          created_at: string | null
+          customer_id: string | null
+          description: string | null
+          economic_project_number: string | null
+          ended_on: string | null
+          id: string | null
+          is_capex: boolean | null
+          is_default: boolean | null
+          is_public: boolean | null
+          name: string | null
+          pob_number: string | null
+          require_time_type: boolean | null
+          restrict_activities: boolean | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean | null
+          created_at?: string | null
+          customer_id?: string | null
+          description?: string | null
+          economic_project_number?: string | null
+          ended_on?: string | null
+          id?: string | null
+          is_capex?: boolean | null
+          is_default?: boolean | null
+          is_public?: boolean | null
+          name?: string | null
+          pob_number?: string | null
+          require_time_type?: boolean | null
+          restrict_activities?: boolean | null
+          updated_at?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          created_at?: string | null
+          customer_id?: string | null
+          description?: string | null
+          economic_project_number?: string | null
+          ended_on?: string | null
+          id?: string | null
+          is_capex?: boolean | null
+          is_default?: boolean | null
+          is_public?: boolean | null
+          name?: string | null
+          pob_number?: string | null
+          require_time_type?: boolean | null
+          restrict_activities?: boolean | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       admin_get_customers: {
