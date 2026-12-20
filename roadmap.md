@@ -1,4 +1,4 @@
 # Aktuellt arbete
-- [x] Aktivera direkta uppdateringar av väntande godkännanden.
-- [x] Uppdatera både menyens antal och godkännandelistan utan navigering.
-- [x] Kontrollera tester och visning i appen.
+- [x] Visa alla projekt i rapporter för linjechefer och administratörer.
+- [ ] Separera projektval för egen tidregistrering från rapportåtkomst; väntar på svar om gemensamma projekt och direkt medlemskap.
+- [x] Kontrollera rapporternas projektlista, tester och visning för linjechef och administratör.

@@ -1,5 +1,7 @@
 import { Fragment as FragmentRow, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { fetchReportProjects } from '@/lib/report-projects-service';
 import { formatNumber } from '@/lib/format-number';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -45,7 +47,7 @@ type Dimension = 'mine' | 'project';
 type View = 'overview' | 'week-grid' | 'day-grid' | 'activity-users' | 'export';
 
 export default function ReportsPage() {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isLineManager } = useAuth();
   const [params, setParams] = useSearchParams();
 
   const requestedDim = params.get('dim') as Dimension | null;
@@ -68,41 +70,18 @@ export default function ReportsPage() {
   // Vald användare för "Min rapport" – default inloggad användare. Endast admin kan välja annan.
   const [userFilter, setUserFilter] = useState<string>('');
 
-  const [availableProjects, setAvailableProjects] = useState<{ id: string; name: string; customer_name: string | null }[]>([]);
+  const fullProjectCatalogue = isAdmin || isLineManager;
+  const { data: availableProjects = [], isPending: projectsLoading, error: projectsError } = useQuery({
+    queryKey: ['report-projects', user?.id, fullProjectCatalogue],
+    queryFn: () => fetchReportProjects(user!.id, fullProjectCatalogue),
+    enabled: !!user?.id,
+  });
   const [availableUsers, setAvailableUsers] = useState<{ id: string; name: string }[]>([]);
 
   // Initiera userFilter till inloggad användare så fort vi har user.id
   useEffect(() => {
     if (user?.id && !userFilter) setUserFilter(user.id);
   }, [user?.id, userFilter]);
-
-  // Ladda projektlistan: admin ser alla aktiva, vanlig användare bara sina medlemsprojekt
-  useEffect(() => {
-    (async () => {
-      if (!user?.id) return;
-      if (isAdmin) {
-        const { data } = await supabase
-          .from('projects')
-          .select('id, name, active, customer:customers(name)')
-          .eq('active', true)
-          .order('name');
-        setAvailableProjects((data ?? []).map((p: { id: string; name: string; customer: { name: string } | null }) => ({
-          id: p.id, name: p.name, customer_name: p.customer?.name ?? null,
-        })));
-      } else {
-        const { data } = await supabase
-          .from('project_members')
-          .select('project:projects(id, name, active, customer:customers(name))')
-          .eq('user_id', user.id);
-        const list = (data ?? [])
-          .map((r: { project: { id: string; name: string; active: boolean; customer: { name: string } | null } | null }) => r.project)
-          .filter((p): p is { id: string; name: string; active: boolean; customer: { name: string } | null } => !!p && p.active)
-          .map(p => ({ id: p.id, name: p.name, customer_name: p.customer?.name ?? null }))
-          .sort((a, b) => a.name.localeCompare(b.name, 'sv'));
-        setAvailableProjects(list);
-      }
-    })();
-  }, [user?.id, isAdmin]);
 
   // Ladda användarlistan för admin (för val i Min rapport)
   useEffect(() => {
@@ -403,7 +382,7 @@ export default function ReportsPage() {
               {dimension === 'project' && (
                 <div className="space-y-1">
                   <Label>Projekt <span className="text-destructive">*</span></Label>
-                  <Select value={projectFilter} onValueChange={setProjectFilter}>
+                  <Select value={projectFilter} onValueChange={setProjectFilter} disabled={projectsLoading || !!projectsError}>
                     <SelectTrigger><SelectValue placeholder="Välj projekt …" /></SelectTrigger>
                     <SelectContent>
                       {availableProjects.map(p => (
@@ -450,7 +429,11 @@ export default function ReportsPage() {
             </div>
             {dimension === 'project' && !projectFilter && (
               <p className="text-sm text-muted-foreground mt-3">
-                {availableProjects.length === 0
+                {projectsLoading
+                  ? 'Hämtar projekt …'
+                  : projectsError
+                  ? 'Projektlistan kunde inte hämtas. Försök igen genom att ladda om sidan.'
+                  : availableProjects.length === 0
                   ? 'Du har inte rättighet att se något projekt. Kontakta administratör för att läggas till som medlem.'
                   : 'Välj ett projekt för att visa rapporten.'}
               </p>
