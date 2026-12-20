@@ -36,6 +36,13 @@
       "when": 1796941820442,
       "tag": "0004_add_project_pob_number",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797797049189,
+      "tag": "0005_revoke_project_view_after_membership_removal",
+      "breakpoints": true
     }
   ]
 }
