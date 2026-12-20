@@ -1,4 +1,4 @@
 # Aktuellt arbete
-- [x] Rollen linjechef: godkänner för egen organisation och tillagda organisationer.
-- [x] Projekttyp (linje/utvecklingsprojekt) med sökning och filter på projektsidan.
-- [x] Styr vilka organisationer som ser ett projekt och kan rapportera tid på det.
+- [x] Aktivera direkta uppdateringar av väntande godkännanden.
+- [x] Uppdatera både menyens antal och godkännandelistan utan navigering.
+- [x] Kontrollera tester och visning i appen.

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useTimeEntryRefresh } from '@/hooks/use-pending-approvals';
 import { formatNumber } from '@/lib/format-number';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -61,11 +62,22 @@ export default function ApprovalsPage() {
   const [returnDialog, setReturnDialog] = useState<{ userId: string; weekStart: string } | null>(null);
   const [returnComment, setReturnComment] = useState('');
   const [editing, setEditing] = useState<Record<string, string>>({});
+  const requestGeneration = useRef(0);
+  const refreshPaused = !!busy || !!returnDialog || Object.keys(editing).length > 0;
+
+  useLayoutEffect(() => {
+    requestGeneration.current += 1;
+    if (refreshPaused) setLoading(false);
+    return () => { requestGeneration.current += 1; };
+  }, [statusFilter, busy, returnDialog, editing, refreshPaused]);
 
   useEffect(() => { load(); }, [statusFilter]);
+  useTimeEntryRefresh(user?.id, !refreshPaused, () => { void load(true); });
 
-  async function load() {
-    setLoading(true);
+  async function load(background = false) {
+    if (background && refreshPaused) return;
+    const generation = ++requestGeneration.current;
+    if (!background) setLoading(true);
     const { data, error } = await supabase
       .from('time_entries')
       .select(`
@@ -78,13 +90,14 @@ export default function ApprovalsPage() {
       .eq('status', statusFilter)
       .order('entry_date', { ascending: true });
 
+    if (generation !== requestGeneration.current) return;
     if (error) {
       toast({ title: 'Fel', description: error.message, variant: 'destructive' });
-      setEntries([]);
+      if (!background) setEntries([]);
       setLoading(false);
       return;
     }
-    const rows = (data ?? []) as any[] as Entry[];
+    const rows = (data ?? []) as unknown as Entry[];
     const userIds = Array.from(new Set(rows.map(r => r.user_id)));
     let profiles: Record<string, UserInfo> = {};
     if (userIds.length > 0) {
@@ -93,12 +106,13 @@ export default function ApprovalsPage() {
         .select('id, full_name, email')
         .in('id', userIds);
       profiles = Object.fromEntries(
-        (profs ?? []).map((p: any) => [p.id, { full_name: p.full_name, email: p.email }])
+        (profs ?? []).map((p) => [p.id, { full_name: p.full_name, email: p.email }])
       );
     }
+    if (generation !== requestGeneration.current) return;
     setProfilesById(profiles);
     setEntries(rows);
-    setEditing({});
+    if (!background) setEditing({});
     setLoading(false);
   }
 
@@ -127,6 +141,7 @@ export default function ApprovalsPage() {
       return;
     }
     if (Number(entry.hours) === num) return;
+    requestGeneration.current += 1;
     if (num === 0) {
       const { error } = await supabase.from('time_entries').delete().eq('id', entry.id);
       if (error) {
@@ -149,6 +164,7 @@ export default function ApprovalsPage() {
       .filter(e => e.user_id === userId && weekKeyFromDate(e.entry_date) === weekStart)
       .map(e => e.id);
     if (ids.length === 0) return;
+    requestGeneration.current += 1;
     setBusy(`${userId}::${weekStart}`);
     const { error } = await supabase
       .from('time_entries')
@@ -169,6 +185,7 @@ export default function ApprovalsPage() {
       .map(e => e.id);
     if (ids.length === 0) return;
     if (!window.confirm('Återkalla godkännandet? Veckan får status "Inskickad" igen så att den kan granskas eller skickas tillbaka.')) return;
+    requestGeneration.current += 1;
     setBusy(`${userId}::${weekStart}`);
     const { error } = await supabase
       .from('time_entries')
@@ -189,6 +206,7 @@ export default function ApprovalsPage() {
     const items = entries.filter(e => e.user_id === userId && weekKeyFromDate(e.entry_date) === weekStart);
     const ids = items.map(e => e.id);
     if (ids.length === 0) { setReturnDialog(null); return; }
+    requestGeneration.current += 1;
     setBusy(`${userId}::${weekStart}`);
     const { error } = await supabase
       .from('time_entries')

@@ -1,11 +1,11 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Footer from '@/components/layout/Footer';
-import { supabase } from '@/integrations/supabase/client';
+import { usePendingApprovalCount } from '@/hooks/use-pending-approvals';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,50 +59,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user, signOut, isAdmin, isApprover, isLineManager } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [pendingCount, setPendingCount] = useState<number>(0);
   const { theme, setTheme } = useTheme();
 
   const canApprove = isAdmin || isApprover || isLineManager;
-
-  useEffect(() => {
-    if (!canApprove) {
-      setPendingCount(0);
-      return;
-    }
-    let cancelled = false;
-    const fetchCount = async () => {
-      const { data } = await supabase
-        .from('time_entries')
-        .select('user_id, entry_date')
-        .eq('status', 'submitted');
-      if (cancelled) return;
-      const weeks = new Set<string>();
-      (data ?? []).forEach((row) => {
-        const d = new Date(row.entry_date as string);
-        // ISO week calculation
-        const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-        const dayNr = (target.getUTCDay() + 6) % 7;
-        target.setUTCDate(target.getUTCDate() - dayNr + 3);
-        const firstThursday = new Date(Date.UTC(target.getUTCFullYear(), 0, 4));
-        const week = 1 + Math.round(((target.getTime() - firstThursday.getTime()) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
-        weeks.add(`${row.user_id}-${target.getUTCFullYear()}-${week}`);
-      });
-      setPendingCount(weeks.size);
-    };
-    fetchCount();
-    const channel = supabase
-      .channel('approvals-pending-count')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'time_entries' }, () => {
-        fetchCount();
-      })
-      .subscribe();
-    const interval = window.setInterval(fetchCount, 60_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-      supabase.removeChannel(channel);
-    };
-  }, [canApprove, location.pathname]);
+  const pendingCount = usePendingApprovalCount(user?.id, canApprove);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">

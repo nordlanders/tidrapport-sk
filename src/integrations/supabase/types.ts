@@ -902,6 +902,10 @@ export type Database = {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
       }
+      count_pending_approval_weeks: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_customers_basic: {
         Args: Record<PropertyKey, never>
         Returns: {
