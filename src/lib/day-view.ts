@@ -30,3 +30,33 @@ export function parseHoursInput(raw: string): number | null {
 export function formatHoursInput(value: number): string {
   return value === 0 ? '' : String(value).replace('.', ',');
 }
+
+export interface DayProjectGroup<T> {
+  projectId: string;
+  rows: T[];
+}
+
+/** Groups work rows by project in order of first appearance; rows without a project stay unassigned. */
+export function groupWorkRowsByProject<T extends { project_id: string | null }>(
+  workRows: T[],
+): { groups: DayProjectGroup<T>[]; unassigned: T[] } {
+  const groups: DayProjectGroup<T>[] = [];
+  const byProject = new Map<string, DayProjectGroup<T>>();
+  const unassigned: T[] = [];
+
+  for (const row of workRows) {
+    if (!row.project_id) {
+      unassigned.push(row);
+      continue;
+    }
+    let group = byProject.get(row.project_id);
+    if (!group) {
+      group = { projectId: row.project_id, rows: [] };
+      byProject.set(row.project_id, group);
+      groups.push(group);
+    }
+    group.rows.push(row);
+  }
+
+  return { groups, unassigned };
+}

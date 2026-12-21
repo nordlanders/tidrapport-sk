@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatHoursInput, parseHoursInput, stepHours, weekdayIndex } from './day-view';
+import { formatHoursInput, groupWorkRowsByProject, parseHoursInput, stepHours, weekdayIndex } from './day-view';
 
 describe('weekdayIndex', () => {
   it('counts Monday as the first day of the week', () => {
@@ -41,5 +41,28 @@ describe('hours input', () => {
   it('shows hours with decimal comma and leaves 0 empty', () => {
     expect(formatHoursInput(7.5)).toBe('7,5');
     expect(formatHoursInput(0)).toBe('');
+  });
+});
+
+describe('groupWorkRowsByProject', () => {
+  it('groups rows by project while preserving order and separates unassigned rows', () => {
+    const rows = [
+      { id: '1', project_id: 'p-b' },
+      { id: '2', project_id: 'p-a' },
+      { id: '3', project_id: 'p-b' },
+      { id: '4', project_id: null },
+    ];
+
+    const result = groupWorkRowsByProject(rows);
+
+    expect(result.groups).toEqual([
+      { projectId: 'p-b', rows: [{ id: '1', project_id: 'p-b' }, { id: '3', project_id: 'p-b' }] },
+      { projectId: 'p-a', rows: [{ id: '2', project_id: 'p-a' }] },
+    ]);
+    expect(result.unassigned).toEqual([{ id: '4', project_id: null }]);
+  });
+
+  it('returns empty lists when there are no work rows', () => {
+    expect(groupWorkRowsByProject([])).toEqual({ groups: [], unassigned: [] });
   });
 });

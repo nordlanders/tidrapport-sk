@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { formatHoursInput, parseHoursInput, stepHours, weekdayIndex } from '@/lib/day-view';
+import { formatHoursInput, groupWorkRowsByProject, parseHoursInput, stepHours, weekdayIndex } from '@/lib/day-view';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { formatNumber } from '@/lib/format-number';
 import { projectCostLabel } from '@/lib/project-cost-type';
@@ -857,6 +858,10 @@ export default function TimePage() {
     const dayAbsence = totals.absencePerDay[date] ?? 0;
     const workRows = rows.filter(r => !r.is_absence);
     const absenceRows = rows.filter(r => r.is_absence);
+    const { groups: projectGroups, unassigned: unassignedWorkRows } = groupWorkRowsByProject(workRows);
+    const openProjectIds = projectGroups
+      .map(g => g.projectId)
+      .filter(id => !collapsedProjects.has(id));
     const absenceCollapsed = collapsedAbsences.has('__absence_section__');
     const hasUnsavedChanges = Object.keys(pending).length > 0 || pendingRemovals.size > 0 || dirty;
     const hoursFor = (row: Row, dateKey: string) => {
@@ -865,7 +870,17 @@ export default function TimePage() {
       return pendKey in pending ? pending[pendKey] : (cell ? Number(cell.hours) : 0);
     };
 
-    const renderCard = (row: Row) => {
+    const handleProjectAccordionChange = (nextOpen: string[]) => {
+      const prevSet = new Set(openProjectIds);
+      const nextSet = new Set(nextOpen);
+      for (const group of projectGroups) {
+        if (prevSet.has(group.projectId) !== nextSet.has(group.projectId)) {
+          toggleProjectCollapsed(group.projectId);
+        }
+      }
+    };
+
+    const renderCard = (row: Row, inProjectAccordion = false) => {
       const cell = row.cells[date];
       const pendKey = `${row.key}::${date}`;
       const current = hoursFor(row, date);
@@ -884,8 +899,12 @@ export default function TimePage() {
         <li
           key={row.key}
           className={cn(
-            'rounded-md border p-3 space-y-3',
-            row.is_absence ? 'bg-absence text-absence-foreground' : 'bg-card',
+            inProjectAccordion ? 'border-t pt-3 space-y-3' : 'rounded-md border p-3 space-y-3',
+            row.is_absence
+              ? 'bg-absence text-absence-foreground'
+              : inProjectAccordion
+                ? ''
+                : 'bg-card',
             markedForRemoval && 'opacity-50',
           )}
         >
@@ -893,6 +912,10 @@ export default function TimePage() {
             <div className="space-y-2">
               {renderProjectPicker(row, false)}
               {renderActivityPicker(row)}
+            </div>
+          ) : inProjectAccordion ? (
+            <div className="font-semibold">
+              <ActivityHoverLabel activityId={row.activity_id} />
             </div>
           ) : (
             <div className="space-y-1">
@@ -1020,7 +1043,57 @@ export default function TimePage() {
           {workRows.length === 0 ? (
             <p className="text-sm text-muted-foreground">Inga rader än. Tryck på Lägg till rad för att börja.</p>
           ) : (
-            <ul className="space-y-3">{workRows.map(renderCard)}</ul>
+            <div className="space-y-3">
+              {projectGroups.length > 0 && (
+                <Accordion
+                  type="multiple"
+                  value={openProjectIds}
+                  onValueChange={handleProjectAccordionChange}
+                  className="space-y-3"
+                >
+                  {projectGroups.map(({ projectId, rows: groupRows }) => {
+                    const proj = projectMetadata.find(p => p.id === projectId) ?? null;
+                    const projectDayTotal = groupRows.reduce((sum, r) => sum + hoursFor(r, date), 0);
+                    return (
+                      <AccordionItem
+                        key={projectId}
+                        value={projectId}
+                        className="rounded-md border bg-card"
+                      >
+                        <AccordionTrigger className="gap-3 px-3 py-3 text-left hover:no-underline">
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2 font-semibold">
+                              <span className="break-words">{projectLabel(projectId)}</span>
+                              {projectCostLabel(proj) && (
+                                <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>
+                                  {projectCostLabel(proj)}
+                                </CostBadge>
+                              )}
+                            </div>
+                            <div className="text-xs font-normal text-muted-foreground">
+                              {groupRows.length} {groupRows.length === 1 ? 'aktivitet' : 'aktiviteter'}
+                            </div>
+                          </div>
+                          <span className="mono shrink-0 text-sm font-semibold">
+                            {formatNumber(projectDayTotal, 2)} h
+                          </span>
+                        </AccordionTrigger>
+                        <AccordionContent className="px-3 pb-3 pt-0">
+                          <ul className="space-y-3">
+                            {groupRows.map(row => renderCard(row, true))}
+                          </ul>
+                        </AccordionContent>
+                      </AccordionItem>
+                    );
+                  })}
+                </Accordion>
+              )}
+              {unassignedWorkRows.length > 0 && (
+                <ul className="space-y-3">
+                  {unassignedWorkRows.map(row => renderCard(row, false))}
+                </ul>
+              )}
+            </div>
           )}
         </section>
 
@@ -1038,7 +1111,7 @@ export default function TimePage() {
               </span>
               <span className="mono">{formatNumber(dayAbsence, 2)} h</span>
             </Button>
-            {!absenceCollapsed && <ul className="space-y-3">{absenceRows.map(renderCard)}</ul>}
+            {!absenceCollapsed && <ul className="space-y-3">{absenceRows.map(row => renderCard(row, false))}</ul>}
           </section>
         )}
 
