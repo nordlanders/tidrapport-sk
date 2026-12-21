@@ -18,7 +18,7 @@ export default function Footer() {
             </span>
           </div>
           <span className="hidden sm:inline">•</span>
-          <span className="text-[10px] sm:text-xs">
+          <span className="text-xs">
             Designed and Engineered by DigIT Black Op's 2026
           </span>
         </div>
