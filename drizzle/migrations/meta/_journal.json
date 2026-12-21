@@ -99,6 +99,13 @@
       "when": 1797803943002,
       "tag": "0013_count_pending_approval_weeks",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797837611989,
+      "tag": "0014_admins_insert_time_entries",
+      "breakpoints": true
     }
   ]
 }
