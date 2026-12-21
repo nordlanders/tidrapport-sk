@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { formatHoursInput, parseHoursInput, stepHours, weekdayIndex } from '@/lib/day-view';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { formatNumber } from '@/lib/format-number';
 import { projectCostLabel } from '@/lib/project-cost-type';
 import { matchesProjectPickerSearch } from '@/lib/project-picker-search';
@@ -29,7 +33,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import {
-  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, ChevronDown, Send, CalendarDays, Save, Undo2, GripVertical, MessageCircle
+  Loader2, Plus, Trash2, Clock, ChevronLeft, ChevronRight, ChevronDown, Send, CalendarDays, Save, Undo2, GripVertical, MessageCircle, Minus
 } from 'lucide-react';
 import { KrBanknote } from '@/components/icons/kr-banknote';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -141,6 +145,11 @@ function projectOrderDefaultStorageKey(userId: string) {
 export default function TimePage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const isMobile = useIsMobile();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // On mobile the day view is the default; ?view=week switches back to the week table.
+  const dayView = isMobile && searchParams.get('view') !== 'week';
+  const [dayIndex, setDayIndex] = useState(() => weekdayIndex(new Date()));
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectSearches, setProjectSearches] = useState<Record<string, string>>({});
   const [projectMetadata, setProjectMetadata] = useState<Project[]>([]);
@@ -645,6 +654,406 @@ export default function TimePage() {
       </HoverCard>
     );
   }
+
+  // --- Row controls shared by the week table and the mobile day view ---
+  function renderProjectPicker(row: Row, canCollapse: boolean) {
+    return (
+                                  <div className="flex-1">
+                                    <input
+                                      className="sk-form-input sk-form-input-sm"
+                                      type="search"
+                                      aria-label="Sök projekt på namn, OPEX, CAPEX, POB- eller objektnummer"
+                                      placeholder="Sök namn eller projektnummer, POB# eller objektnummer"
+                                      value={projectSearches[row.key] ?? ''}
+                                      onChange={(event) => setProjectSearches((previous) => ({ ...previous, [row.key]: event.target.value }))}
+                                    />
+                                    <Select
+                                      value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
+                                      onValueChange={(v) => changeRowProject(row, v)}
+                                    >
+                                      <SelectTrigger aria-label="Välj projekt">
+                                        <SelectValue placeholder={canCollapse ? "Samma projekt" : "Välj projekt"} />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
+                                        {projects.filter(p => p.id === row.project_id || matchesProjectPickerSearch(p, projectSearches[row.key] ?? '')).map(p => (
+                                          <SelectItem key={p.id} value={p.id}>
+                                            {p.name}{projectCostLabel(p) ? ` — ${projectCostLabel(p)}` : ''}{p.pob_number ? ` — POB# ${p.pob_number}` : ''}{p.customer ? ` — ${p.customer.name}` : ''}{!p.is_capex && p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                    {projectSearches[row.key]?.trim() && !projects.some(p => matchesProjectPickerSearch(p, projectSearches[row.key])) && (
+                                      <p role="status">Inga projekt matchar sökningen.</p>
+                                    )}
+                                  </div>
+    );
+  }
+
+  function renderActivityPicker(row: Row) {
+    return (
+                              row.is_absence ? (
+                                <Select
+                                  value={row.absence_reason_id ?? undefined}
+                                  onValueChange={(v) => changeRowAbsenceReason(row, v)}
+                                >
+                                  <SelectTrigger className="h-9">
+                                    <SelectValue placeholder="Välj orsak" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {absenceReasons.length === 0 ? (
+                                      <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                                        Inga frånvaroorsaker. Be admin lägga till.
+                                      </div>
+                                    ) : absenceReasons.map(r => (
+                                      <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <Select
+                                  value={row.activity_id ?? undefined}
+                                  onValueChange={(v) => changeRowActivity(row, v)}
+                                  disabled={!row.project_id}
+                                >
+                                  <SelectTrigger
+                                    className={cn(
+                                      "h-9",
+                                      row.project_id && !row.activity_id && "border-destructive ring-1 ring-destructive/40"
+                                    )}
+                                  >
+                                    <SelectValue placeholder="Välj aktivitet *" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {(() => {
+                                      const opts = activitiesForProject(row.project_id);
+                                      if (opts.length === 0) {
+                                        return (
+                                          <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                                            {activities.length === 0
+                                              ? 'Inga aktiviteter. Be admin lägga till.'
+                                              : 'Inga aktiviteter är kopplade till detta projekt.'}
+                                          </div>
+                                        );
+                                      }
+                                      return opts.map(a => (
+                                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                                      ));
+                                    })()}
+                                  </SelectContent>
+                                </Select>
+                              )
+    );
+  }
+
+  function renderTimeTypePicker(row: Row, ttDisabled: boolean) {
+                              const proj = row.project_id ? projectMetadata.find(p => p.id === row.project_id) : null;
+                              // If project doesn't require a time type, don't show the selector
+                              if (proj && !proj.require_time_type) {
+                                return <span className="text-xs text-muted-foreground">–</span>;
+                              }
+                              // Locked when någon cell är godkänd eller när det redan finns sparade poster på raden
+                              // (byte av tidstyp skulle annars ge nyckelkonflikt med befintliga poster)
+                              // Billed (POB) projects only offer billable time types
+                              const allOptions: TimeTypeOption[] = timeTypes.length > 0
+                                ? timeTypes
+                                : (Object.keys(TIME_TYPE_LABELS) as TimeType[]).map(c => ({
+                                    id: c, code: c, name: TIME_TYPE_LABELS[c], billable: c === 'normal', sort_order: 0,
+                                  }));
+                              const options = timeTypesForProject(proj, allOptions);
+                              // Använd id som Select-value så att varianter med samma kod (t.ex. två "normal") går att skilja åt.
+                              const selectedId = row.time_type_id
+                                ?? options.find(o => o.code === row.time_type && o.billable)?.id
+                                ?? options.find(o => o.code === row.time_type)?.id
+                                ?? '';
+                              // Look up in all types so already saved hours keep showing their type
+                              const selectedOpt = allOptions.find(o => o.id === selectedId);
+                              const renderLabel = (opt: TimeTypeOption) => (
+                                <span className="flex min-w-0 items-center gap-[var(--sk-spacing-6)] whitespace-normal text-left">
+                                  {opt.billable
+                                    ? <KrBanknote className="h-[18px] w-[18px] text-emerald-600 shrink-0" strokeWidth={2.5} aria-label="Debiterbar" />
+                                    : (
+                                      <span className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center" aria-hidden="true">
+                                        <KrBanknote className="h-[18px] w-[18px] text-muted-foreground/70" strokeWidth={2.5} />
+                                        <span className="absolute inset-0 flex items-center justify-center">
+                                          <span className="block h-[2px] w-[130%] rotate-45 bg-muted-foreground rounded" />
+                                        </span>
+                                      </span>
+                                    )}
+                                  <span className={cn('min-w-0 break-words', !opt.billable && 'text-muted-foreground')}>
+                                    {opt.name}{!opt.billable ? ' (ej debiterbar)' : ''}
+                                  </span>
+                                </span>
+                              );
+                              return (
+                                <Select
+                                  value={selectedId}
+                                  onValueChange={(v) => {
+                                    const opt = options.find(o => o.id === v);
+                                    if (opt) changeRowTimeType(row, opt);
+                                  }}
+                                  disabled={ttDisabled}
+                                >
+                                  <SelectTrigger
+                                    aria-label="Tidstyp"
+                                    className="h-auto min-h-[var(--sk-spacing-36)] gap-[var(--sk-spacing-6)] [&>span]:min-w-0 [&>span]:flex-1 [&>span]:line-clamp-none"
+                                  >
+                                    <SelectValue>
+                                      {selectedOpt ? renderLabel(selectedOpt) : null}
+                                    </SelectValue>
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {options.map(tt => (
+                                      <SelectItem key={tt.id} value={tt.id}>
+                                        {renderLabel(tt)}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              );
+  }
+
+  function renderNoteButton(row: Row, markedForRemoval: boolean) {
+                              const sk = stableKeyForRow(row);
+                              const legacySk = legacyStableKeyForRow(row);
+                              const fullySelected = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
+                              const note = fullySelected ? (rowNotes[sk] ?? rowNotes[legacySk] ?? '') : '';
+                              const hasNote = note.trim().length > 0;
+                              return (
+                                <Popover>
+                                  <PopoverTrigger asChild>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-7 w-7"
+                                      disabled={!fullySelected || markedForRemoval}
+                                      title={hasNote ? note : 'Lägg till kommentar'}
+                                      aria-label="Kommentar för raden"
+                                    >
+                                      <MessageCircle
+                                        className={cn(
+                                          'h-4 w-4',
+                                          hasNote ? 'text-note fill-note' : 'text-muted-foreground',
+                                        )}
+                                      />
+                                    </Button>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-80" align="end">
+                                    <RowNoteEditor
+                                      initial={note}
+                                      onSave={(v) => saveRowNote(row, v)}
+                                    />
+                                  </PopoverContent>
+                                </Popover>
+                              );
+  }
+
+  // --- Mobile day view: one day at a time, using the same rows and unsaved-changes buffer as the week table ---
+  function renderDayView() {
+    const day = days[dayIndex] ?? days[0];
+    const date = fmt(day);
+    const holidayName = offDayLabel(day);
+    const dayTotal = totals.perDay[date] ?? 0;
+    const dayAbsence = totals.absencePerDay[date] ?? 0;
+    const workRows = rows.filter(r => !r.is_absence);
+    const absenceRows = rows.filter(r => r.is_absence);
+    const absenceCollapsed = collapsedAbsences.has('__absence_section__');
+    const hasUnsavedChanges = Object.keys(pending).length > 0 || pendingRemovals.size > 0 || dirty;
+    const hoursFor = (row: Row, dateKey: string) => {
+      const pendKey = `${row.key}::${dateKey}`;
+      const cell = row.cells[dateKey];
+      return pendKey in pending ? pending[pendKey] : (cell ? Number(cell.hours) : 0);
+    };
+
+    const renderCard = (row: Row) => {
+      const cell = row.cells[date];
+      const pendKey = `${row.key}::${date}`;
+      const current = hoursFor(row, date);
+      const weekTotal = days.reduce((sum, d) => sum + hoursFor(row, fmt(d)), 0);
+      const rowLocked = Object.values(row.cells).some(e => e?.status === 'approved');
+      const hasAnyEntries = Object.values(row.cells).some(e => !!e);
+      const rowReady = row.is_absence ? !!row.absence_reason_id : (!!row.project_id && !!row.activity_id);
+      const editableRow = !hasAnyEntries && weekTotal === 0 && !rowReady;
+      const markedForRemoval = pendingRemovals.has(row.key);
+      const locked = cell?.status === 'approved' || !rowReady || markedForRemoval;
+      const proj = row.project_id ? projectMetadata.find(p => p.id === row.project_id) : null;
+      const rowName = row.is_absence
+        ? absenceReasonLabel(row.absence_reason_id)
+        : `${projectLabel(row.project_id)}, ${activityLabel(row.activity_id)}`;
+      return (
+        <li
+          key={row.key}
+          className={cn(
+            'rounded-md border p-3 space-y-3',
+            row.is_absence ? 'bg-absence text-absence-foreground' : 'bg-card',
+            markedForRemoval && 'opacity-50',
+          )}
+        >
+          {editableRow ? (
+            <div className="space-y-2">
+              {renderProjectPicker(row, false)}
+              {renderActivityPicker(row)}
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2 font-semibold">
+                {row.is_absence
+                  ? <span>{absenceReasonLabel(row.absence_reason_id)}</span>
+                  : <ProjectHoverLabel projectId={row.project_id} />}
+                {projectCostLabel(proj) && (
+                  <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>{projectCostLabel(proj)}</CostBadge>
+                )}
+              </div>
+              {!row.is_absence && (
+                <div className="text-sm text-muted-foreground">
+                  <ActivityHoverLabel activityId={row.activity_id} />
+                </div>
+              )}
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              {row.is_absence ? null : renderTimeTypePicker(row, rowLocked || hasAnyEntries)}
+            </div>
+            {renderNoteButton(row, markedForRemoval)}
+            {markedForRemoval ? (
+              <Button variant="ghost" size="icon" onClick={() => undoRemoveRow(row.key)} aria-label={`Ångra borttagning av ${rowName}`}>
+                <Undo2 className="h-4 w-4" />
+              </Button>
+            ) : !rowLocked && (
+              <Button variant="ghost" size="icon" onClick={() => removeRow(row)} aria-label={`Ta bort raden ${rowName}`}>
+                <Trash2 className="h-4 w-4 text-destructive" />
+              </Button>
+            )}
+          </div>
+          <div className="space-y-2">
+            <span className="flex items-center gap-2 text-sm font-medium">
+              Timmar
+              {cell?.status && cell.status !== 'draft' && <StatusBadge status={cell.status} />}
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={`Minska timmar för ${rowName}`}
+                disabled={locked || current <= 0}
+                onClick={() => setCellValue(row, date, String(stepHours(current, -1)))}
+              >
+                <Minus className="h-4 w-4" />
+              </Button>
+              <div className="min-w-0 flex-1">
+                <DayHoursInput
+                  value={current}
+                  status={cell?.status}
+                  disabled={locked}
+                  label={`Timmar för ${rowName}`}
+                  onLive={(n) => setPending(p => {
+                    const saved = cell ? Number(cell.hours) : 0;
+                    if (n === saved) {
+                      if (!(pendKey in p)) return p;
+                      const c = { ...p }; delete c[pendKey]; return c;
+                    }
+                    if (p[pendKey] === n) return p;
+                    return { ...p, [pendKey]: n };
+                  })}
+                  onCommit={(v) => setCellValue(row, date, v)}
+                />
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={`Öka timmar för ${rowName}`}
+                disabled={locked || current >= 16}
+                onClick={() => setCellValue(row, date, String(stepHours(current, 1)))}
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </li>
+      );
+    };
+
+    return (
+      <div className="space-y-4">
+        <div role="group" aria-label="Välj dag" className="grid grid-cols-7 gap-1">
+          {days.map((d, i) => {
+            const selected = i === dayIndex;
+            const today = isSameDay(d, new Date());
+            return (
+              <Button
+                key={d.toISOString()}
+                variant={selected ? 'default' : 'outline'}
+                aria-pressed={selected}
+                aria-label={`${format(d, 'EEEE', { locale: sv })} ${fmt(d)}${today ? ' (idag)' : ''}`}
+                onClick={() => setDayIndex(i)}
+                className={cn(
+                  'h-auto flex-col gap-0 px-0 py-2',
+                  !selected && isOffDay(d) && 'bg-muted',
+                  !selected && today && 'border-primary text-primary',
+                )}
+              >
+                <span className="text-xs capitalize">{format(d, 'EEE', { locale: sv })}</span>
+                <span className="mono font-semibold">{format(d, 'd')}</span>
+                <span className="mono text-xs font-normal">{formatNumber(totals.perDay[fmt(d)] ?? 0, 1)}</span>
+              </Button>
+            );
+          })}
+        </div>
+
+        <div className="rounded-md border bg-muted/40 p-3 space-y-1" aria-live="polite">
+          <p className="font-semibold">
+            <span className="capitalize">{format(day, 'EEEE', { locale: sv })}</span> {date}
+            {isSameDay(day, new Date()) ? ' · Idag' : ''}{holidayName ? ` · ${holidayName}` : ''}
+          </p>
+          <p className="text-sm text-muted-foreground">Normaltid: {formatNumber(expectedHoursForDay(day), 2)} h</p>
+          <p className="text-sm">
+            Registrerat: <span className="mono font-semibold">{formatNumber(dayTotal, 2)} h</span>
+            {dayAbsence > 0 && (
+              <span className="text-muted-foreground"> (varav {formatNumber(dayAbsence, 2)} h frånvaro)</span>
+            )}
+          </p>
+        </div>
+
+        <section aria-labelledby="day-view-projects" className="space-y-3">
+          <h2 id="day-view-projects" className="text-sm font-semibold text-muted-foreground">Projekt och aktiviteter</h2>
+          {workRows.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Inga rader än. Tryck på Lägg till rad för att börja.</p>
+          ) : (
+            <ul className="space-y-3">{workRows.map(renderCard)}</ul>
+          )}
+        </section>
+
+        {absenceRows.length > 0 && (
+          <section className="space-y-3">
+            <Button
+              variant="ghost"
+              className="w-full justify-between"
+              aria-expanded={!absenceCollapsed}
+              onClick={() => toggleAbsenceCollapsed('__absence_section__')}
+            >
+              <span className="flex items-center gap-2">
+                {absenceCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                Frånvaro
+              </span>
+              <span className="mono">{formatNumber(dayAbsence, 2)} h</span>
+            </Button>
+            {!absenceCollapsed && <ul className="space-y-3">{absenceRows.map(renderCard)}</ul>}
+          </section>
+        )}
+
+        <Button
+          variant={hasUnsavedChanges && !saving ? 'default' : 'outline'}
+          onClick={saveAll}
+          disabled={saving || !hasUnsavedChanges}
+          className="w-full gap-2"
+        >
+          <Save className="h-4 w-4" /> Spara ändringar
+        </Button>
+      </div>
+    );
+  }
+
 
   // --- Drag and drop reordering of project blocks ---
   function reorderProjects(fromProjectId: string, toProjectId: string) {
@@ -1256,7 +1665,7 @@ export default function TimePage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">Tidregistrering</h1>
-            <p className="text-muted-foreground mt-1">Fyll i timmar per projekt och aktivitet i veckotabellen</p>
+            <p className="text-muted-foreground mt-1">{dayView ? 'Fyll i timmar per projekt och aktivitet för vald dag' : 'Fyll i timmar per projekt och aktivitet i veckotabellen'}</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <Button variant="outline" size="icon" onClick={() => setWeekStart(addWeeks(weekStart, -1))}>
@@ -1288,9 +1697,29 @@ export default function TimePage() {
             <Button variant="outline" size="icon" onClick={() => setWeekStart(addWeeks(weekStart, 1))}>
               <ChevronRight className="h-4 w-4" />
             </Button>
-            <Button variant="outline" onClick={() => setWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }))}>
+            <Button variant="outline" onClick={() => { setWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 })); setDayIndex(weekdayIndex(new Date())); }}>
               Idag
             </Button>
+            {isMobile && (
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                aria-label="Välj vy"
+                value={dayView ? 'day' : 'week'}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  setSearchParams((previous) => {
+                    const next = new URLSearchParams(previous);
+                    if (value === 'week') next.set('view', 'week');
+                    else next.delete('view');
+                    return next;
+                  }, { replace: true });
+                }}
+              >
+                <ToggleGroupItem value="day">Dag</ToggleGroupItem>
+                <ToggleGroupItem value="week">Vecka</ToggleGroupItem>
+              </ToggleGroup>
+            )}
           </div>
         </div>
 
@@ -1333,11 +1762,11 @@ export default function TimePage() {
         })()}
 
         <Card>
-          <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 space-y-0">
+          <CardHeader className={cn('flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 space-y-0', dayView && 'px-3')}>
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="h-5 w-5 text-primary" />
-                Veckotabell
+                {dayView ? 'Dagsvy' : 'Veckotabell'}
               </CardTitle>
               <CardDescription className="flex items-center gap-2 mt-1">
                 Totalt vecka: <span className={cn('mono font-semibold', totals.week < expectedWeekHours ? 'text-warning' : 'text-foreground')}>{formatNumber(totals.week, 2)} h</span>
@@ -1368,7 +1797,7 @@ export default function TimePage() {
               })()}
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className={cn(dayView && 'px-3')}>
             {!loading && returnComments.length > 0 && entries.some(e => e.status === 'returned') && (
               <Alert className="mb-4 border-warning/40 bg-warning/10">
                 <MessageCircle className="h-4 w-4" />
@@ -1397,6 +1826,7 @@ export default function TimePage() {
               </p>
             ) : (
               <div className="overflow-x-auto">
+                {dayView ? renderDayView() : (
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr className="border-b">
@@ -1682,35 +2112,7 @@ export default function TimePage() {
                               return editableRow ? (
                                 <div className="flex items-center gap-2">
                                   {dragHandle}
-                                  <div className="flex-1">
-                                    <input
-                                      className="sk-form-input sk-form-input-sm"
-                                      type="search"
-                                      aria-label="Sök projekt på namn, OPEX, CAPEX, POB- eller objektnummer"
-                                      placeholder="Sök namn eller projektnummer, POB# eller objektnummer"
-                                      value={projectSearches[row.key] ?? ''}
-                                      onChange={(event) => setProjectSearches((previous) => ({ ...previous, [row.key]: event.target.value }))}
-                                    />
-                                    <Select
-                                      value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
-                                      onValueChange={(v) => changeRowProject(row, v)}
-                                    >
-                                      <SelectTrigger aria-label="Välj projekt">
-                                        <SelectValue placeholder={canCollapse ? "Samma projekt" : "Välj projekt"} />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
-                                        {projects.filter(p => p.id === row.project_id || matchesProjectPickerSearch(p, projectSearches[row.key] ?? '')).map(p => (
-                                          <SelectItem key={p.id} value={p.id}>
-                                            {p.name}{projectCostLabel(p) ? ` — ${projectCostLabel(p)}` : ''}{p.pob_number ? ` — POB# ${p.pob_number}` : ''}{p.customer ? ` — ${p.customer.name}` : ''}{!p.is_capex && p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
-                                          </SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
-                                    {projectSearches[row.key]?.trim() && !projects.some(p => matchesProjectPickerSearch(p, projectSearches[row.key])) && (
-                                      <p role="status">Inga projekt matchar sökningen.</p>
-                                    )}
-                                  </div>
+                                  {renderProjectPicker(row, canCollapse)}
                                   {capexBadge}
                                   {numBadge}
                                 </div>
@@ -1736,129 +2138,13 @@ export default function TimePage() {
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
                             {editableRow ? (
-                              row.is_absence ? (
-                                <Select
-                                  value={row.absence_reason_id ?? undefined}
-                                  onValueChange={(v) => changeRowAbsenceReason(row, v)}
-                                >
-                                  <SelectTrigger className="h-9">
-                                    <SelectValue placeholder="Välj orsak" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {absenceReasons.length === 0 ? (
-                                      <div className="px-2 py-1.5 text-xs text-muted-foreground">
-                                        Inga frånvaroorsaker. Be admin lägga till.
-                                      </div>
-                                    ) : absenceReasons.map(r => (
-                                      <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              ) : (
-                                <Select
-                                  value={row.activity_id ?? undefined}
-                                  onValueChange={(v) => changeRowActivity(row, v)}
-                                  disabled={!row.project_id}
-                                >
-                                  <SelectTrigger
-                                    className={cn(
-                                      "h-9",
-                                      row.project_id && !row.activity_id && "border-destructive ring-1 ring-destructive/40"
-                                    )}
-                                  >
-                                    <SelectValue placeholder="Välj aktivitet *" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {(() => {
-                                      const opts = activitiesForProject(row.project_id);
-                                      if (opts.length === 0) {
-                                        return (
-                                          <div className="px-2 py-1.5 text-xs text-muted-foreground">
-                                            {activities.length === 0
-                                              ? 'Inga aktiviteter. Be admin lägga till.'
-                                              : 'Inga aktiviteter är kopplade till detta projekt.'}
-                                          </div>
-                                        );
-                                      }
-                                      return opts.map(a => (
-                                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
-                                      ));
-                                    })()}
-                                  </SelectContent>
-                                </Select>
-                              )
+                              renderActivityPicker(row)
                               ) : row.is_absence
                                 ? absenceReasonLabel(row.absence_reason_id)
                                 : <ActivityHoverLabel activityId={row.activity_id} />}
                           </td>
                           <td className="p-2 align-middle text-muted-foreground">
-                            {row.is_absence ? null : (() => {
-                              const proj = row.project_id ? projectMetadata.find(p => p.id === row.project_id) : null;
-                              // If project doesn't require a time type, don't show the selector
-                              if (proj && !proj.require_time_type) {
-                                return <span className="text-xs text-muted-foreground">–</span>;
-                              }
-                              // Locked when någon cell är godkänd eller när det redan finns sparade poster på raden
-                              // (byte av tidstyp skulle annars ge nyckelkonflikt med befintliga poster)
-                              const ttDisabled = rowLocked || hasAnyEntries;
-                              // Billed (POB) projects only offer billable time types
-                              const allOptions: TimeTypeOption[] = timeTypes.length > 0
-                                ? timeTypes
-                                : (Object.keys(TIME_TYPE_LABELS) as TimeType[]).map(c => ({
-                                    id: c, code: c, name: TIME_TYPE_LABELS[c], billable: c === 'normal', sort_order: 0,
-                                  }));
-                              const options = timeTypesForProject(proj, allOptions);
-                              // Använd id som Select-value så att varianter med samma kod (t.ex. två "normal") går att skilja åt.
-                              const selectedId = row.time_type_id
-                                ?? options.find(o => o.code === row.time_type && o.billable)?.id
-                                ?? options.find(o => o.code === row.time_type)?.id
-                                ?? '';
-                              // Look up in all types so already saved hours keep showing their type
-                              const selectedOpt = allOptions.find(o => o.id === selectedId);
-                              const renderLabel = (opt: TimeTypeOption) => (
-                                <span className="flex min-w-0 items-center gap-[var(--sk-spacing-6)] whitespace-normal text-left">
-                                  {opt.billable
-                                    ? <KrBanknote className="h-[18px] w-[18px] text-emerald-600 shrink-0" strokeWidth={2.5} aria-label="Debiterbar" />
-                                    : (
-                                      <span className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center" aria-hidden="true">
-                                        <KrBanknote className="h-[18px] w-[18px] text-muted-foreground/70" strokeWidth={2.5} />
-                                        <span className="absolute inset-0 flex items-center justify-center">
-                                          <span className="block h-[2px] w-[130%] rotate-45 bg-muted-foreground rounded" />
-                                        </span>
-                                      </span>
-                                    )}
-                                  <span className={cn('min-w-0 break-words', !opt.billable && 'text-muted-foreground')}>
-                                    {opt.name}{!opt.billable ? ' (ej debiterbar)' : ''}
-                                  </span>
-                                </span>
-                              );
-                              return (
-                                <Select
-                                  value={selectedId}
-                                  onValueChange={(v) => {
-                                    const opt = options.find(o => o.id === v);
-                                    if (opt) changeRowTimeType(row, opt);
-                                  }}
-                                  disabled={ttDisabled}
-                                >
-                                  <SelectTrigger
-                                    aria-label="Tidstyp"
-                                    className="h-auto min-h-[var(--sk-spacing-36)] gap-[var(--sk-spacing-6)] [&>span]:min-w-0 [&>span]:flex-1 [&>span]:line-clamp-none"
-                                  >
-                                    <SelectValue>
-                                      {selectedOpt ? renderLabel(selectedOpt) : null}
-                                    </SelectValue>
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {options.map(tt => (
-                                      <SelectItem key={tt.id} value={tt.id}>
-                                        {renderLabel(tt)}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              );
-                            })()}
+                            {row.is_absence ? null : renderTimeTypePicker(row, rowLocked || hasAnyEntries)}
                           </td>
                           {days.map(d => {
                             const date = fmt(d);
@@ -1890,40 +2176,7 @@ export default function TimePage() {
                           })}
                           <td className="p-2 text-right mono font-semibold">{formatNumber(rowTotal, 2)}</td>
                           <td className="p-1 text-center">
-                            {(() => {
-                              const sk = stableKeyForRow(row);
-                              const legacySk = legacyStableKeyForRow(row);
-                              const fullySelected = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
-                              const note = fullySelected ? (rowNotes[sk] ?? rowNotes[legacySk] ?? '') : '';
-                              const hasNote = note.trim().length > 0;
-                              return (
-                                <Popover>
-                                  <PopoverTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-7 w-7"
-                                      disabled={!fullySelected || markedForRemoval}
-                                      title={hasNote ? note : 'Lägg till kommentar'}
-                                      aria-label="Kommentar för raden"
-                                    >
-                                      <MessageCircle
-                                        className={cn(
-                                          'h-4 w-4',
-                                          hasNote ? 'text-note fill-note' : 'text-muted-foreground',
-                                        )}
-                                      />
-                                    </Button>
-                                  </PopoverTrigger>
-                                  <PopoverContent className="w-80" align="end">
-                                    <RowNoteEditor
-                                      initial={note}
-                                      onSave={(v) => saveRowNote(row, v)}
-                                    />
-                                  </PopoverContent>
-                                </Popover>
-                              );
-                            })()}
+                            {renderNoteButton(row, markedForRemoval)}
                           </td>
                           <td className="p-1 text-center">
                             {markedForRemoval ? (
@@ -2035,13 +2288,14 @@ export default function TimePage() {
                     </tfoot>
                   )}
                 </table>
+                )}
                 {rows.length > 0 ? (() => {
                   const hasUnsaved = saving || Object.keys(pending).length > 0 || pendingRemovals.size > 0 || dirty;
                   const unsavedMsg = saving
                     ? 'Osparade ändringar – vänta tills sparning är klar.'
                     : 'Osparade ändringar – tryck Spara innan du skickar in veckan.';
                   return (
-                    <div className="flex justify-between items-center gap-3 mt-4">
+                    <div className="flex flex-wrap justify-between items-center gap-3 mt-4">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -2182,5 +2436,51 @@ function RowNoteEditor({ initial, onSave }: { initial: string; onSave: (v: strin
         </Button>
       </div>
     </div>
+  );
+}
+
+function DayHoursInput({
+  value, status, disabled, label, onCommit, onLive,
+}: {
+  value: number;
+  status?: string;
+  disabled?: boolean;
+  label: string;
+  onCommit: (v: string) => void;
+  onLive: (n: number) => void;
+}) {
+  const [local, setLocal] = useState(formatHoursInput(value));
+  // Follow changes made by the plus and minus buttons without disturbing text being typed (e.g. "7,").
+  useEffect(() => {
+    setLocal(previous => (parseHoursInput(previous) === value ? previous : formatHoursInput(value)));
+  }, [value]);
+
+  return (
+    <Input
+      type="text"
+      inputMode="decimal"
+      aria-label={label}
+      value={local}
+      disabled={disabled}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setLocal(raw);
+        const parsed = parseHoursInput(raw);
+        if (parsed !== null) onLive(parsed);
+      }}
+      onBlur={() => {
+        onCommit(local);
+        if (parseHoursInput(local) === null) setLocal(formatHoursInput(value));
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+      }}
+      placeholder="0"
+      className={cn(
+        'h-10 text-center mono px-1',
+        status === 'submitted' && 'border-warning/40 bg-warning/5',
+        status === 'approved' && 'border-success/40 bg-success/5',
+      )}
+    />
   );
 }
