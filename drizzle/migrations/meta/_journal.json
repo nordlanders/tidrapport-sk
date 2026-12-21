@@ -113,6 +113,20 @@
       "when": 1797838133398,
       "tag": "0015_record_project_creator",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797838334828,
+      "tag": "0016_allow_requested_legacy_creator_completion",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797838347959,
+      "tag": "0017_restore_immutable_project_creator",
+      "breakpoints": true
     }
   ]
 }
