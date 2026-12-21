@@ -1,16 +1,19 @@
 // Rules for the project portfolio overview: who may open it, how projects are filtered and how totals are summed.
 import { budgetStatus, type BudgetLevel } from './project-budget';
 import { projectCostLabel } from './project-cost-type';
-import {
-  isProjectType, projectTypeLabel,
-  type ProjectStatusFilter, type ProjectTypeFilter,
-} from './project-filter';
+import { projectTypeLabel, type ProjectStatusFilter } from './project-filter';
 
 /** Roles that may open the portfolio overview. Mirrors the database function can_view_portfolio. */
 export const PORTFOLIO_ROLES = ['admin', 'line_manager', 'portfolio_manager'] as const;
 
 export const canViewPortfolio = (roles: readonly string[]): boolean =>
   PORTFOLIO_ROLES.some((role) => roles.includes(role));
+
+/** The portfolio covers development projects only. Mirrors the filter in the database function project_portfolio. */
+export const PORTFOLIO_PROJECT_TYPE = 'development';
+
+export const isPortfolioProject = (projectType: string | null): boolean =>
+  projectType === PORTFOLIO_PROJECT_TYPE;
 
 /** Line managers and administrators may adjust other people's time reports. */
 export const canAdjustTimeReports = (roles: readonly string[]): boolean =>
@@ -60,7 +63,6 @@ export const PORTFOLIO_BUDGET_LABELS: Record<PortfolioBudgetFilter, string> = {
 
 export interface PortfolioFilters {
   search: string;
-  type: ProjectTypeFilter;
   status: ProjectStatusFilter;
   cost: PortfolioCostFilter;
   budget: PortfolioBudgetFilter;
@@ -104,12 +106,6 @@ const matchesBudget = (project: PortfolioProject, budget: PortfolioBudgetFilter)
   return budget === 'none' ? level === null : level === budget;
 };
 
-const matchesType = (project: PortfolioProject, type: ProjectTypeFilter): boolean => {
-  if (type === 'all') return true;
-  if (type === 'unset') return !isProjectType(project.projectType);
-  return project.projectType === type;
-};
-
 const matchesSearch = (project: PortfolioProject, search: string): boolean => {
   const needle = search.trim().toLocaleLowerCase('sv');
   if (!needle) return true;
@@ -130,7 +126,6 @@ const matchesSearch = (project: PortfolioProject, search: string): boolean => {
 export const filterPortfolio = (projects: PortfolioProject[], filters: PortfolioFilters): PortfolioProject[] =>
   projects.filter((project) =>
     matchesSearch(project, filters.search)
-    && matchesType(project, filters.type)
     && (filters.status === 'all' || (filters.status === 'active') === project.active)
     && matchesCost(project, filters.cost)
     && matchesBudget(project, filters.budget)

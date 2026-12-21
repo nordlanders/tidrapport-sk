@@ -154,7 +154,7 @@ export default function AdminHelpPage() {
             <p>• Godkännare har bara åtkomst till sidan <em>Godkännanden</em>, inte resten av administrationen.</p>
             <p>• Linjechefer godkänner tidrapporter för sin egen organisation och för de organisationer som lagts till under <em>Användare</em>. En linjechef kan inte godkänna sin egen tid.</p>
             <p>• Linjechefer kan under menyn <em>Chef</em> även justera tidrapporter för medarbetare i de organisationer de godkänner för, aldrig sin egen.</p>
-            <p>• <em>Projektportfölj</em> visas för administratörer, linjechefer och användare med rollen projektportföljansvarig, som delas ut under <em>Användare</em>. Där visas bara summor per projekt, inga enskilda tidrader.</p>
+            <p>• <em>Projektportfölj</em> visas för administratörer, linjechefer och användare med rollen projektportföljansvarig, som delas ut under <em>Användare</em>. Där visas bara utvecklingsprojekt, och bara summor per projekt, inga enskilda tidrader.</p>
             <p>• Återställning av lösenord görs via <em>Användare</em> – användaren tvingas välja ett nytt vid nästa inloggning.</p>
             <p>• Återsända veckor får en kommentar så användaren förstår vad som behöver justeras.</p>
             <p>• Justeringar som admin gör på en användares vecka loggas i <em>Historik</em>.</p>

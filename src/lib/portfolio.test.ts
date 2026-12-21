@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canAdjustTimeReports, canViewPortfolio, filterPortfolio, portfolioExportRows, summarizePortfolio,
+  canAdjustTimeReports, canViewPortfolio, filterPortfolio, isPortfolioProject, portfolioExportRows, summarizePortfolio,
   type PortfolioFilters, type PortfolioProject,
 } from './portfolio';
 
@@ -12,7 +12,7 @@ const project = (overrides: Partial<PortfolioProject>): PortfolioProject => ({
 });
 
 const filters = (overrides: Partial<PortfolioFilters> = {}): PortfolioFilters => ({
-  search: '', type: 'all', status: 'active', cost: 'all', budget: 'all', manager: 'all', ...overrides,
+  search: '', status: 'active', cost: 'all', budget: 'all', manager: 'all', ...overrides,
 });
 
 describe('portfolio access', () => {
@@ -25,6 +25,15 @@ describe('portfolio access', () => {
   it('is closed to employees and approvers', () => {
     expect(canViewPortfolio([])).toBe(false);
     expect(canViewPortfolio(['employee', 'approver'])).toBe(false);
+  });
+});
+
+describe('portfolio scope', () => {
+  it('covers development projects only', () => {
+    expect(isPortfolioProject('development')).toBe(true);
+    expect(isPortfolioProject('line')).toBe(false);
+    expect(isPortfolioProject('object')).toBe(false);
+    expect(isPortfolioProject(null)).toBe(false);
   });
 });
 

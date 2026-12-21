@@ -13,9 +13,7 @@ import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
 import { useAuth } from '@/hooks/useAuth';
 import { formatNumber } from '@/lib/format-number';
 import { getProjectToday } from '@/lib/project-dates';
-import {
-  PROJECT_TYPES, PROJECT_TYPE_LABELS, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel,
-} from '@/lib/project-filter';
+import { parseProjectStatusFilter } from '@/lib/project-filter';
 import {
   PORTFOLIO_BUDGET_FILTERS, PORTFOLIO_BUDGET_LABELS, PORTFOLIO_COST_FILTERS, PORTFOLIO_COST_LABELS,
   filterPortfolio, parsePortfolioBudgetFilter, parsePortfolioCostFilter, portfolioCostLabel,
@@ -23,7 +21,7 @@ import {
 } from '@/lib/portfolio';
 import { exportPortfolioToExcel, fetchPortfolio } from '@/lib/portfolio-service';
 
-type FilterKey = 'q' | 'type' | 'status' | 'cost' | 'budget' | 'manager';
+type FilterKey = 'q' | 'status' | 'cost' | 'budget' | 'manager';
 
 export default function PortfolioPage() {
   const { user, canViewPortfolio } = useAuth();
@@ -37,7 +35,6 @@ export default function PortfolioPage() {
 
   const filters: PortfolioFilters = useMemo(() => ({
     search: searchParams.get('q') ?? '',
-    type: parseProjectTypeFilter(searchParams.get('type')),
     status: parseProjectStatusFilter(searchParams.get('status')),
     cost: parsePortfolioCostFilter(searchParams.get('cost')),
     budget: parsePortfolioBudgetFilter(searchParams.get('budget')),
@@ -47,7 +44,7 @@ export default function PortfolioPage() {
   const filtered = useMemo(() => filterPortfolio(projects, filters), [projects, filters]);
   const summary = useMemo(() => summarizePortfolio(filtered), [filtered]);
   const managers = useMemo(() => portfolioManagerNames(projects), [projects]);
-  const hasFilters = filters.search !== '' || filters.type !== 'all' || filters.status !== 'active'
+  const hasFilters = filters.search !== '' || filters.status !== 'active'
     || filters.cost !== 'all' || filters.budget !== 'all' || filters.manager !== 'all';
 
   function setFilter(key: FilterKey, value: string) {
@@ -61,7 +58,7 @@ export default function PortfolioPage() {
   function clearFilters() {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      (['q', 'type', 'status', 'cost', 'budget', 'manager'] as const).forEach((key) => next.delete(key));
+      (['q', 'status', 'cost', 'budget', 'manager'] as const).forEach((key) => next.delete(key));
       return next;
     }, { replace: true });
   }
@@ -73,7 +70,7 @@ export default function PortfolioPage() {
           <div>
             <h1 className="text-h1-sm">Projektportfölj</h1>
             <p className="text-muted-foreground mt-1">
-              Samlad bild av projektens timbudget och nedlagda tid. All registrerad tid sedan projektstart räknas.
+              Samlad bild av utvecklingsprojektens timbudget och nedlagda tid. All registrerad tid sedan projektstart räknas.
             </p>
           </div>
           <Button
@@ -129,12 +126,12 @@ export default function PortfolioPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Briefcase className="h-5 w-5 text-primary" />
-              {filters.status === 'active' ? 'Aktiva projekt' : filters.status === 'ended' ? 'Avslutade projekt' : 'Alla projekt'}
+              {filters.status === 'active' ? 'Aktiva utvecklingsprojekt' : filters.status === 'ended' ? 'Avslutade utvecklingsprojekt' : 'Alla utvecklingsprojekt'}
             </CardTitle>
-            <CardDescription>{`${filtered.length} av ${projects.length} projekt`}</CardDescription>
+            <CardDescription>{`${filtered.length} av ${projects.length} utvecklingsprojekt`}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 mb-4">
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5 mb-4">
               <div className="space-y-2">
                 <label className="sk-form-label" htmlFor="pp-search">Sök projekt</label>
                 <input
@@ -145,14 +142,6 @@ export default function PortfolioPage() {
                   value={filters.search}
                   onChange={(event) => setFilter('q', event.target.value)}
                 />
-              </div>
-              <div className="space-y-2">
-                <label className="sk-form-label" htmlFor="pp-type">Projekttyp</label>
-                <select id="pp-type" className="sk-form-select sk-form-select-md w-full" value={filters.type} onChange={(event) => setFilter('type', event.target.value)}>
-                  <option value="all">Alla typer</option>
-                  {PROJECT_TYPES.map((type) => <option key={type} value={type}>{PROJECT_TYPE_LABELS[type]}</option>)}
-                  <option value="unset">Ej angiven</option>
-                </select>
               </div>
               <div className="space-y-2">
                 <label className="sk-form-label" htmlFor="pp-status">Status</label>
@@ -193,7 +182,7 @@ export default function PortfolioPage() {
             ) : filtered.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-8">
                 <p className="text-center text-muted-foreground">
-                  {projects.length === 0 ? 'Det finns inga projekt ännu.' : 'Inga projekt matchar urvalet.'}
+                  {projects.length === 0 ? 'Det finns inga utvecklingsprojekt ännu.' : 'Inga projekt matchar urvalet.'}
                 </p>
                 {hasFilters && <Button variant="outline" onClick={clearFilters}>Rensa filter</Button>}
               </div>
@@ -213,13 +202,12 @@ export default function PortfolioPage() {
                   <TableBody>
                     {filtered.map((project) => {
                       const costLabel = portfolioCostLabel(project);
-                      const details = [projectTypeLabel(project.projectType), project.customerName].filter(Boolean).join(' · ');
                       return (
                         <TableRow key={project.id}>
                           <TableCell className="align-top">
                             <div className="flex flex-col gap-1">
                               <span className="font-semibold">{project.name}</span>
-                              {details && <span className="text-small text-dark-secondary">{details}</span>}
+                              {project.customerName && <span className="text-small text-dark-secondary">{project.customerName}</span>}
                               <div className="flex flex-wrap gap-2">
                                 {costLabel && <StatusBadge status={project.isCapex ? 'warning' : 'info'}>{costLabel}</StatusBadge>}
                                 {project.pobNumber && <StatusBadge status="neutral">POB {project.pobNumber}</StatusBadge>}

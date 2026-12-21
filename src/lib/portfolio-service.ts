@@ -1,6 +1,8 @@
 import * as XLSX from 'xlsx';
 import { supabase } from '@/integrations/supabase/client';
-import { PORTFOLIO_EXPORT_HEADERS, portfolioExportRows, type PortfolioProject } from './portfolio';
+import {
+  PORTFOLIO_EXPORT_HEADERS, isPortfolioProject, portfolioExportRows, type PortfolioProject,
+} from './portfolio';
 
 const PAGE_SIZE = 1000;
 
@@ -12,7 +14,7 @@ export async function fetchPortfolio(): Promise<PortfolioProject[]> {
       .range(projects.length, projects.length + PAGE_SIZE - 1);
     if (error) throw error;
     const rows = data ?? [];
-    projects.push(...rows.map((row) => ({
+    projects.push(...rows.filter((row) => isPortfolioProject(row.project_type)).map((row) => ({
       id: row.project_id,
       name: row.name,
       projectType: row.project_type,
