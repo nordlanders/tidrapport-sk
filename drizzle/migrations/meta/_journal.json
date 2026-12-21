@@ -162,6 +162,13 @@
       "when": 1797882788238,
       "tag": "0022_unified_object_project_type",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797886397343,
+      "tag": "0023_allow_admins_to_update_profiles",
+      "breakpoints": true
     }
   ]
 }
