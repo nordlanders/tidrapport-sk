@@ -1,0 +1,39 @@
+import { supabase } from '@/integrations/supabase/client';
+
+// Report visibility does not grant eligibility for personal time registration.
+export async function fetchTimeProjects(userId: string) {
+  const { data: profile, error: profileError } = await supabase.from('profiles')
+    .select('organization_id').eq('id', userId).maybeSingle();
+  if (profileError) throw profileError;
+
+  const projectIds = new Set<string>();
+  for (const table of ['project_members', 'project_organizations'] as const) {
+    if (table === 'project_organizations' && !profile?.organization_id) continue;
+    let offset = 0;
+    while (true) {
+      const query = table === 'project_members'
+        ? supabase.from('project_members').select('project_id').eq('user_id', userId)
+        : supabase.from('project_organizations').select('project_id').eq('organization_id', profile!.organization_id!);
+      const { data, error } = await query.order('project_id').range(offset, offset + 499);
+      if (error) throw error;
+      if (!data?.length) break;
+      data.forEach(({ project_id }) => projectIds.add(project_id));
+      offset += data.length;
+    }
+  }
+
+  const eligibility = projectIds.size
+    ? `is_public.eq.true,id.in.(${[...projectIds].join(',')})`
+    : 'is_public.eq.true';
+  const readPage = (offset: number) => supabase.from('active_projects')
+    .select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, customer:customers(name)')
+    .or(eligibility).order('name').order('id').range(offset, offset + 499);
+  const projects: NonNullable<Awaited<ReturnType<typeof readPage>>['data']> = [];
+  while (true) {
+    const { data, error } = await readPage(projects.length);
+    if (error) throw error;
+    if (!data?.length) break;
+    projects.push(...data);
+  }
+  return projects;
+}

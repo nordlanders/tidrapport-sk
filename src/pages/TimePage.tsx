@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { formatNumber } from '@/lib/format-number';
+import { fetchTimeProjects } from '@/lib/time-projects-service';
 import { allowedTimeTypeId, timeTypesForProject } from '@/lib/project-billing';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -296,7 +297,10 @@ export default function TimePage() {
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      supabase.from('active_projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, customer:customers(name)').order('name'),
+      fetchTimeProjects(user!.id).then(data => ({ data })).catch(() => {
+        toast({ title: 'Kunde inte hämta projekt', description: 'Försök igen genom att ladda om sidan.', variant: 'destructive' });
+        return { data: [] };
+      }),
       supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, customer:customers(name)').order('name'),
       supabase.from('activities').select('id, name, description').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
