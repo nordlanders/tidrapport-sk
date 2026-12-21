@@ -25,6 +25,8 @@ import {
 import type { ProjectFilters } from '@/lib/project-filter';
 import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectEndDate } from '@/lib/project-dates';
 import { fetchProjects } from '@/lib/projects-service';
+import { projectCostLabel, validateProjectCost } from '@/lib/project-cost-type';
+import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
@@ -37,6 +39,7 @@ interface Project {
   is_default: boolean;
   is_capex: boolean;
   economic_project_number: string | null;
+  opex_project_number: string | null;
   pob_number: string | null;
   project_type: string | null;
   created_at: string;
@@ -73,6 +76,7 @@ export default function ProjectsPage() {
   const [isDefault, setIsDefault] = useState(false);
   const [isCapex, setIsCapex] = useState(false);
   const [economicNumber, setEconomicNumber] = useState('');
+  const [opexNumber, setOpexNumber] = useState('');
   const [pobNumber, setPobNumber] = useState('');
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [projectType, setProjectType] = useState<string>(NO_TYPE);
@@ -139,6 +143,7 @@ export default function ProjectsPage() {
   }
 
   function openCreate() {
+    setOpexNumber('');
     setEditing(null);
     setEndDate('');
     setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setIsCapex(false); setEconomicNumber(''); setPobNumber(''); setMemberIds([]); setProjectType(NO_TYPE); setOrganizationIds([]);
@@ -158,6 +163,7 @@ export default function ProjectsPage() {
     setIsDefault(p.is_default);
     setIsCapex(p.is_capex);
     setEconomicNumber(p.economic_project_number ?? '');
+    setOpexNumber(p.opex_project_number ?? '');
     setPobNumber(p.pob_number ?? '');
     setMemberIds(p.members.map(m => m.user_id));
     setProjectType(p.project_type ?? NO_TYPE);
@@ -168,6 +174,8 @@ export default function ProjectsPage() {
   async function save() {
     if (!name.trim()) { toast({ title: 'Namn krävs', variant: 'destructive' }); return; }
     const econ = economicNumber.trim();
+    const costError = validateProjectCost({ is_capex: isCapex, economic_project_number: econ || null, opex_project_number: opexNumber.trim() || null });
+    if (costError) { toast({ title: 'Kontrollera projektnumren', description: costError, variant: 'destructive' }); return; }
     if (econ && !/^[0-9]{5}$/.test(econ)) {
       toast({ title: 'Ogiltigt projektnummer', description: 'Projektnumret måste bestå av exakt 5 siffror.', variant: 'destructive' });
       return;
@@ -195,6 +203,7 @@ export default function ProjectsPage() {
         is_default: isDefault,
         is_capex: isCapex,
         economic_project_number: econ || null,
+        opex_project_number: opexNumber.trim() || null,
         pob_number: pob || null,
         project_type: projectType === NO_TYPE ? null : projectType,
       };
@@ -388,21 +397,30 @@ export default function ProjectsPage() {
                         Ekonomiskt projektnummer för CAPEX måste börja med 9.
                       </p>
                     </div>
-                    <Switch id="p-capex" checked={isCapex} onCheckedChange={setIsCapex} />
+                    <Switch id="p-capex" checked={isCapex} onCheckedChange={setIsCapex} disabled={!!opexNumber.trim()} />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="p-econ">Ekonomiskt projektnummer</Label>
+                    <Label htmlFor="p-econ">{isCapex ? 'CAPEX-projektnummer' : 'Ekonomiskt projektnummer'}</Label>
                     <Input
                       id="p-econ"
                       inputMode="numeric"
                       maxLength={5}
                       placeholder={isCapex ? '9XXXX' : '5 siffror'}
                       value={economicNumber}
+                      disabled={!!opexNumber.trim()}
                       onChange={(e) => setEconomicNumber(e.target.value.replace(/\D/g, '').slice(0, 5))}
                     />
                     <p className="text-xs text-muted-foreground">
                       Valfritt. Måste vara exakt 5 siffror{isCapex ? ' och börja med 9' : ''}.
                     </p>
+                  </div>
+                  <div>
+                    <Label htmlFor="p-opex">OPEX-projektnummer</Label>
+                    <Input id="p-opex" inputMode="numeric" maxLength={5} value={opexNumber}
+                      disabled={isCapex || !!economicNumber.trim()}
+                      onChange={(e) => setOpexNumber(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                      aria-describedby="p-opex-help" />
+                    <p id="p-opex-help">Fem siffror, börjar på 1. OPEX och CAPEX ska vara två olika projekt. Ta bort det andra projektnumret och stäng av CAPEX för att ange OPEX.</p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="p-pob">POB-nummer</Label>
@@ -539,8 +557,8 @@ export default function ProjectsPage() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-semibold">{p.name}</h3>
                         {projectTypeLabel(p.project_type) && <Badge variant="secondary">{projectTypeLabel(p.project_type)}</Badge>}
-                        {p.is_capex && <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>}
-                        {p.economic_project_number && <Badge variant="outline" className="font-mono">#{p.economic_project_number}</Badge>}
+                        {projectCostLabel(p) && <CostBadge status={p.is_capex ? 'warning' : 'info'}>{projectCostLabel(p)}</CostBadge>}
+                        {!p.is_capex && p.economic_project_number && <Badge variant="outline" className="font-mono">#{p.economic_project_number}</Badge>}
                         {p.pob_number && <Badge variant="outline" className="font-mono">POB {p.pob_number}</Badge>}
                          {!isProjectActive(p.active, p.ended_on) && <Badge variant="secondary">Inaktiv</Badge>}
                         {p.is_public && <Badge>Öppet för alla</Badge>}

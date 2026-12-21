@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { formatNumber } from '@/lib/format-number';
+import { projectCostLabel } from '@/lib/project-cost-type';
+import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 import { fetchTimeProjects } from '@/lib/time-projects-service';
 import { allowedTimeTypeId, timeTypesForProject } from '@/lib/project-billing';
 import { supabase } from '@/integrations/supabase/client';
@@ -48,7 +50,7 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; pob_number: string | null; customer: { name: string } | null; }
+interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; opex_project_number: string | null; pob_number: string | null; customer: { name: string } | null; }
 interface Activity { id: string; name: string; description: string | null; }
 interface AbsenceReason { id: string; name: string; is_default: boolean; }
 interface TimeTypeOption { id: string; code: TimeType; name: string; billable: boolean; sort_order: number; }
@@ -301,7 +303,7 @@ export default function TimePage() {
         toast({ title: 'Kunde inte hämta projekt', description: 'Försök igen genom att ladda om sidan.', variant: 'destructive' });
         return { data: [] };
       }),
-      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, customer:customers(name)').order('name'),
+      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, opex_project_number, pob_number, customer:customers(name)').order('name'),
       supabase.from('activities').select('id, name, description').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name, is_default').eq('active', true).order('name'),
@@ -1538,10 +1540,10 @@ export default function TimePage() {
                                     </button>
                                     {proj?.name ? <ProjectHoverLabel projectId={projectId} /> : projectLabel(projectId)}
                                   </span>
-                                  {proj?.is_capex && (
-                                    <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90">CAPEX</Badge>
+                                  {projectCostLabel(proj) && (
+                                    <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>{projectCostLabel(proj)}</CostBadge>
                                   )}
-                                  {proj?.economic_project_number && (
+                                  {!proj?.is_capex && proj?.economic_project_number && (
                                     <Badge variant="outline" className="font-mono text-[10px]">#{proj.economic_project_number}</Badge>
                                   )}
                                   <span className="text-xs font-normal text-muted-foreground">
@@ -1651,10 +1653,10 @@ export default function TimePage() {
                           <td className={cn("p-2 align-middle", isSingleActivityProject ? "font-bold italic" : "font-medium")}>
                             {(() => {
                               const proj = row.project_id ? projectMetadata.find(p => p.id === row.project_id) : null;
-                              const capexBadge = proj?.is_capex ? (
-                                <Badge className="bg-amber-500 text-amber-950 hover:bg-amber-500/90 ml-2 align-middle">CAPEX</Badge>
+                              const capexBadge = projectCostLabel(proj) ? (
+                                <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>{projectCostLabel(proj)}</CostBadge>
                               ) : null;
-                              const numBadge = proj?.economic_project_number ? (
+                              const numBadge = !proj?.is_capex && proj?.economic_project_number ? (
                                 <Badge variant="outline" className="ml-2 align-middle font-mono text-[10px]">#{proj.economic_project_number}</Badge>
                               ) : null;
                               const dragHandle = isSingleActivityProject ? (
@@ -1683,14 +1685,14 @@ export default function TimePage() {
                                       value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
                                       onValueChange={(v) => changeRowProject(row, v)}
                                     >
-                                      <SelectTrigger className={`h-9 ${proj?.is_capex ? 'border-amber-500 ring-1 ring-amber-500/40' : ''}`}>
+                                      <SelectTrigger className="h-9">
                                         <SelectValue placeholder={canCollapse ? "Samma projekt" : "Välj projekt"} />
                                       </SelectTrigger>
                                       <SelectContent>
                                         <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
                                         {projects.map(p => (
                                           <SelectItem key={p.id} value={p.id}>
-                                            {p.is_capex ? '⚑ ' : ''}{p.name}{p.customer ? ` — ${p.customer.name}` : ''}{p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
+                                            {p.name}{projectCostLabel(p) ? ` — ${projectCostLabel(p)}` : ''}{p.customer ? ` — ${p.customer.name}` : ''}{!p.is_capex && p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
                                           </SelectItem>
                                         ))}
                                       </SelectContent>

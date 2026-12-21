@@ -127,6 +127,20 @@
       "when": 1797838347959,
       "tag": "0017_restore_immutable_project_creator",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797838610182,
+      "tag": "0018_add_opex_project_number",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797838634925,
+      "tag": "0019_validate_opex_project_number",
+      "breakpoints": true
     }
   ]
 }

@@ -391,6 +391,7 @@ export type Database = {
           is_default: boolean
           is_public: boolean
           name: string
+          opex_project_number: string | null
           pob_number: string | null
           project_type: string | null
           require_time_type: boolean
@@ -412,6 +413,7 @@ export type Database = {
           is_default?: boolean
           is_public?: boolean
           name: string
+          opex_project_number?: string | null
           pob_number?: string | null
           project_type?: string | null
           require_time_type?: boolean
@@ -432,6 +434,7 @@ export type Database = {
           is_default?: boolean
           is_public?: boolean
           name?: string
+          opex_project_number?: string | null
           pob_number?: string | null
           project_type?: string | null
           require_time_type?: boolean
@@ -821,6 +824,8 @@ export type Database = {
         Row: {
           active: boolean | null
           created_at: string | null
+          created_by: string | null
+          created_by_name: string | null
           customer_id: string | null
           description: string | null
           economic_project_number: string | null
@@ -830,7 +835,9 @@ export type Database = {
           is_default: boolean | null
           is_public: boolean | null
           name: string | null
+          opex_project_number: string | null
           pob_number: string | null
+          project_type: string | null
           require_time_type: boolean | null
           restrict_activities: boolean | null
           updated_at: string | null
@@ -839,6 +846,8 @@ export type Database = {
         Insert: {
           active?: boolean | null
           created_at?: string | null
+          created_by?: string | null
+          created_by_name?: string | null
           customer_id?: string | null
           description?: string | null
           economic_project_number?: string | null
@@ -848,7 +857,9 @@ export type Database = {
           is_default?: boolean | null
           is_public?: boolean | null
           name?: string | null
+          opex_project_number?: string | null
           pob_number?: string | null
+          project_type?: string | null
           require_time_type?: boolean | null
           restrict_activities?: boolean | null
           updated_at?: string | null
@@ -856,6 +867,8 @@ export type Database = {
         Update: {
           active?: boolean | null
           created_at?: string | null
+          created_by?: string | null
+          created_by_name?: string | null
           customer_id?: string | null
           description?: string | null
           economic_project_number?: string | null
@@ -865,7 +878,9 @@ export type Database = {
           is_default?: boolean | null
           is_public?: boolean | null
           name?: string | null
+          opex_project_number?: string | null
           pob_number?: string | null
+          project_type?: string | null
           require_time_type?: boolean | null
           restrict_activities?: boolean | null
           updated_at?: string | null

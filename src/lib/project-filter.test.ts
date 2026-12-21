@@ -46,6 +46,15 @@ describe("filterProjects", () => {
   it("searches on the type label", () => {
     expect(names({ search: "linje" })).toEqual(["Drift e-tjänster"]);
   });
+  it("finds OPEX by number and cost type without including CAPEX", () => {
+    const items = [
+      { ...base, name: "Drift", opex_project_number: "12345", is_capex: false },
+      { ...base, name: "Investering", economic_project_number: "92345", is_capex: true },
+    ];
+    expect(filterProjects(items, { ...all, search: "12345" }).map(p => p.name)).toEqual(["Drift"]);
+    expect(filterProjects(items, { ...all, search: "opex" }).map(p => p.name)).toEqual(["Drift"]);
+    expect(filterProjects(items, { ...all, search: "capex" }).map(p => p.name)).toEqual(["Investering"]);
+  });
   it("finds the creator by name without matching unknown historical creators", () => {
     const items = [
       { ...base, name: "Projekt A", created_by_name: "Mikael Nordlander" },

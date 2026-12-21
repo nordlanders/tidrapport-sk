@@ -1,0 +1,4 @@
+ALTER TABLE public.projects ADD COLUMN opex_project_number text;
+ALTER TABLE public.projects ADD CONSTRAINT projects_exclusive_opex_capex CHECK (opex_project_number IS NULL OR (btrim(opex_project_number) <> '' AND NOT is_capex AND NULLIF(btrim(economic_project_number), '') IS NULL));
+CREATE OR REPLACE VIEW public.active_projects WITH (security_invoker = true) AS SELECT * FROM public.projects WHERE active AND (ended_on IS NULL OR ended_on > (now() AT TIME ZONE 'Europe/Stockholm')::date);
+COMMENT ON COLUMN public.projects.opex_project_number IS 'OPEX project number; cannot coexist with CAPEX classification or an economic project number.';

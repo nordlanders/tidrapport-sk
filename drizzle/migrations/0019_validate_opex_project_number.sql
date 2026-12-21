@@ -1,0 +1,1 @@
+ALTER TABLE public.projects ADD CONSTRAINT projects_opex_number_format CHECK (opex_project_number IS NULL OR opex_project_number ~ '^1[0-9]{4}$');

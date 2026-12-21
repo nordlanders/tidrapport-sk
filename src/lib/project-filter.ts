@@ -23,6 +23,8 @@ export interface FilterableProject {
   name: string;
   description: string | null;
   economic_project_number: string | null;
+  opex_project_number?: string | null;
+  is_capex?: boolean;
   pob_number: string | null;
   project_type: string | null;
   is_public: boolean;
@@ -53,6 +55,8 @@ const matchesSearch = (project: FilterableProject, search: string): boolean => {
     project.customerName,
     project.created_by_name,
     project.economic_project_number,
+    project.opex_project_number,
+    project.opex_project_number ? 'OPEX' : project.is_capex ? 'CAPEX' : null,
     project.pob_number,
     projectTypeLabel(project.project_type),
   ].some((field) => field?.toLocaleLowerCase('sv').includes(needle));

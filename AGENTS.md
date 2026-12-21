@@ -8,3 +8,4 @@
 - Use the security-invoker active_projects view for active-project pickers; scheduled end dates expire at Stockholm midnight without polling or rewriting historical reports.
 - Decide who may pick a project and report time on it in the database function `project_open_to_user` (shared projects, current members, organizations selected on the project) and reuse it in project visibility and time-entry write policies, so the UI cannot widen access.
 - Capture project creator identity and name in an immutable database trigger, not client payloads; preserve the name snapshot and leave legacy creators unknown to avoid forged or guessed attribution.
+- Enforce OPEX/CAPEX number exclusivity and format in the database and mirror validation in `project-cost-type`; reuse its labels for current and historical time reporting to keep classification consistent.
