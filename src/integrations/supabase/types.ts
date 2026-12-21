@@ -984,6 +984,7 @@ export type Database = {
         Args: { _approver: string; _user: string }
         Returns: boolean
       }
+      can_view_portfolio: { Args: { _user_id: string }; Returns: boolean }
       can_view_project: {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
@@ -1044,6 +1045,27 @@ export type Database = {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
       }
+      project_portfolio: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          budget_hours: number
+          customer_name: string
+          economic_project_number: string
+          ended_on: string
+          is_capex: boolean
+          linked_entity_type: string
+          manager_names: string[]
+          month_hours: number
+          name: string
+          object_number: string
+          opex_project_number: string
+          pob_number: string
+          project_id: string
+          project_type: string
+          total_hours: number
+        }[]
+      }
       reviewable_time_entries: {
         Args: { _status: Database["public"]["Enums"]["entry_status"] }
         Returns: {
@@ -1075,7 +1097,12 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "employee" | "approver" | "line_manager"
+      app_role:
+        | "admin"
+        | "employee"
+        | "approver"
+        | "line_manager"
+        | "portfolio_manager"
       entry_status: "draft" | "submitted" | "approved" | "returned"
       time_type: "normal" | "overtime_simple" | "overtime_qualified"
     }
@@ -1205,7 +1232,13 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "employee", "approver", "line_manager"],
+      app_role: [
+        "admin",
+        "employee",
+        "approver",
+        "line_manager",
+        "portfolio_manager",
+      ],
       entry_status: ["draft", "submitted", "approved", "returned"],
       time_type: ["normal", "overtime_simple", "overtime_qualified"],
     },

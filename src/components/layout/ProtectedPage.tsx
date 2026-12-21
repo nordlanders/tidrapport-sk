@@ -8,10 +8,14 @@ interface Props {
   children: ReactNode;
   requireAdmin?: boolean;
   requireApproverOrAdmin?: boolean;
+  /** Administrators and line managers. */
+  requireManagerOrAdmin?: boolean;
+  /** Administrators, line managers and portfolio managers. */
+  requirePortfolio?: boolean;
 }
 
-export default function ProtectedPage({ children, requireAdmin, requireApproverOrAdmin }: Props) {
-  const { user, loading, isAdmin, isApprover, isLineManager, mustChangePassword } = useAuth();
+export default function ProtectedPage({ children, requireAdmin, requireApproverOrAdmin, requireManagerOrAdmin, requirePortfolio }: Props) {
+  const { user, loading, isAdmin, isApprover, isLineManager, canViewPortfolio, canAdjustTimeReports, mustChangePassword } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -36,7 +40,9 @@ export default function ProtectedPage({ children, requireAdmin, requireApproverO
   if (mustChangePassword) return null;
   const denied =
     (requireAdmin && !isAdmin) ||
-    (requireApproverOrAdmin && !isAdmin && !isApprover && !isLineManager);
+    (requireApproverOrAdmin && !isAdmin && !isApprover && !isLineManager) ||
+    (requireManagerOrAdmin && !canAdjustTimeReports) ||
+    (requirePortfolio && !canViewPortfolio);
   if (denied) {
     return (
       <DashboardLayout>

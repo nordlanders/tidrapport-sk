@@ -9,6 +9,7 @@ import Auth from "./pages/Auth";
 import TimePage from "./pages/TimePage";
 import { Index } from "./pages/Index";
 
+import PortfolioPage from "./pages/PortfolioPage";
 import ReportsPage from "./pages/ReportsPage";
 import ApprovalsPage from "./pages/ApprovalsPage";
 import ProjectsPage from "./pages/ProjectsPage";
@@ -49,6 +50,7 @@ const App = () => (
             <Route path="/time" element={<TimePage />} />
             
             <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/portfolio" element={<PortfolioPage />} />
             <Route path="/admin/approvals" element={<ApprovalsPage />} />
             <Route path="/admin/projects" element={<ProjectsPage />} />
             <Route path="/admin/customers" element={<CustomersPage />} />

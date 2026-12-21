@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { canAdjustTimeReports, canViewPortfolio } from '@/lib/portfolio';
 
 const INACTIVITY_TIMEOUT_MS = 4 * 60 * 60 * 1000;
 const MAX_SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
@@ -47,6 +48,11 @@ interface AuthContextType {
   isAdmin: boolean;
   isApprover: boolean;
   isLineManager: boolean;
+  isPortfolioManager: boolean;
+  /** Administrators, line managers and portfolio managers may open the portfolio overview. */
+  canViewPortfolio: boolean;
+  /** Administrators and line managers may adjust other people's time reports. */
+  canAdjustTimeReports: boolean;
   fullName: string | null;
   mustChangePassword: boolean;
   refreshUserMeta: () => Promise<void>;
@@ -64,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isApprover, setIsApprover] = useState(false);
   const [isLineManager, setIsLineManager] = useState(false);
+  const [isPortfolioManager, setIsPortfolioManager] = useState(false);
   const [fullName, setFullName] = useState<string | null>(null);
   const [mustChangePassword, setMustChangePassword] = useState(false);
 
@@ -76,6 +83,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setIsAdmin(false);
         setIsApprover(false);
+        setIsLineManager(false);
+        setIsPortfolioManager(false);
         setFullName(null);
         setMustChangePassword(false);
         return;
@@ -87,6 +96,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setIsAdmin(false);
         setIsApprover(false);
+        setIsLineManager(false);
+        setIsPortfolioManager(false);
         setFullName(null);
         setMustChangePassword(false);
       }
@@ -132,9 +143,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsAdmin(!!roles?.some((r) => r.role === 'admin'));
     setIsApprover(!!roles?.some((r) => r.role === 'approver'));
     setIsLineManager(!!roles?.some((r) => r.role === 'line_manager'));
+    setIsPortfolioManager(!!roles?.some((r) => r.role === 'portfolio_manager'));
     setFullName(profile?.full_name ?? null);
     setMustChangePassword(!!profile?.must_change_password);
   }
+
+  const roleNames = [isAdmin && 'admin', isLineManager && 'line_manager', isPortfolioManager && 'portfolio_manager']
+    .filter((role): role is string => Boolean(role));
 
   const refreshUserMeta = async () => {
     if (user) await loadUserMeta(user.id);
@@ -171,6 +186,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin,
         isApprover,
         isLineManager,
+        isPortfolioManager,
+        canViewPortfolio: canViewPortfolio(roleNames),
+        canAdjustTimeReports: canAdjustTimeReports(roleNames),
         fullName,
         mustChangePassword,
         refreshUserMeta,

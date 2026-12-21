@@ -11,3 +11,10 @@
 - [x] Aktiva som standard, med fortsatt val av Alla och Avslutade.
 - [x] Enhetliga typsnitt och fältstilar på projektvyn och i dialogen.
 - [x] Tester och kontroll i webbläsaren.
+
+# Portfölj och chefsmeny
+- [x] Ny roll Projektportföljansvarig som administratören delar ut.
+- [x] Portföljöversikt för administratör, linjechef och projektportföljansvarig, med filter och Excel-export.
+- [x] Chefsmeny med Godkännanden och Justera tidrapport; Administration renodlas för administratörer.
+- [x] Linjechefer justerar tidrapporter för de organisationer de godkänner för.
+- [x] Tester, kodgranskning och kontroll i appen.

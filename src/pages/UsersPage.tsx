@@ -14,7 +14,7 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus, UserCog, Clock } from 'lucide-react';
+import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus, UserCog, Clock, Briefcase } from 'lucide-react';
 import { approvalOrganizationIds, hasScopedApprovalRole } from '@/lib/approval-scope';
 import { formatLastLogin } from '@/lib/format-last-login';
 import { fetchUserLastSignIns } from '@/lib/user-activity-service';
@@ -234,6 +234,19 @@ export default function UsersPage() {
     load();
   }
 
+  async function togglePortfolioManager(u: UserRow) {
+    const isPortfolioManager = u.roles.includes('portfolio_manager');
+    const { error } = isPortfolioManager
+      ? await supabase.from('user_roles').delete().eq('user_id', u.id).eq('role', 'portfolio_manager')
+      : await supabase.from('user_roles').insert({ user_id: u.id, role: 'portfolio_manager' });
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: isPortfolioManager ? 'Rollen projektportföljansvarig borttagen' : 'Rollen projektportföljansvarig tilldelad' });
+    load();
+  }
+
   const orgTargetIsLineManager = !!orgTarget?.roles.includes('line_manager');
 
   return (
@@ -270,6 +283,7 @@ export default function UsersPage() {
                   const isApprover = u.roles.includes('approver');
                   const orgName = orgs.find((o) => o.id === u.organization_id)?.name;
                   const isLineManager = u.roles.includes('line_manager');
+                  const isPortfolioManager = u.roles.includes('portfolio_manager');
                   const approverOrgCount = approvalOrganizationIds({
                     roles: u.roles,
                     organizationId: u.organization_id,
@@ -284,7 +298,8 @@ export default function UsersPage() {
                             {isAdmin && <Badge className="bg-accent text-accent-foreground">Admin</Badge>}
                             {isApprover && <Badge className="bg-primary/15 text-primary">Godkännare</Badge>}
                             {isLineManager && <Badge className="bg-primary/15 text-primary">Linjechef</Badge>}
-                            {!isAdmin && !isApprover && !isLineManager && <Badge variant="secondary">Medarbetare</Badge>}
+                            {isPortfolioManager && <Badge className="bg-primary/15 text-primary">Projektportföljansvarig</Badge>}
+                            {!isAdmin && !isApprover && !isLineManager && !isPortfolioManager && <Badge variant="secondary">Medarbetare</Badge>}
                             {u.id === currentUser?.id && <Badge variant="outline">Du</Badge>}
                             {orgName && (
                               <Badge variant="outline" className="gap-1">
@@ -307,6 +322,9 @@ export default function UsersPage() {
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => toggleLineManager(u)} className="gap-2">
                             <UserCog className="h-4 w-4" /> {isLineManager ? 'Ta bort linjechef' : 'Gör till linjechef'}
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => togglePortfolioManager(u)} className="gap-2">
+                            <Briefcase className="h-4 w-4" /> {isPortfolioManager ? 'Ta bort projektportföljansvarig' : 'Gör till projektportföljansvarig'}
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => toggleAdmin(u)} className="gap-2">
                             {isAdmin ? (<><ShieldOff className="h-4 w-4" /> Ta bort admin</>) : (<><Shield className="h-4 w-4" /> Gör till admin</>)}

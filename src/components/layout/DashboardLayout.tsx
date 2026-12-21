@@ -10,6 +10,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
   DropdownMenuSub,
@@ -20,7 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Clock, Settings, Users, LogOut, Menu, X, BarChart3,
-  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon, Sun, Moon, Monitor
+  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon, Sun, Moon, Monitor, Briefcase, UserCog
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -43,10 +44,8 @@ const adminNavItems = [
   { href: '/admin/activities', icon: ListChecks, label: 'Aktiviteter' },
   { href: '/admin/users', icon: Users, label: 'Användare' },
   { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
-  { href: '/admin/approvals', icon: FileCheck, label: 'Godkännanden' },
   { href: '/admin/billing-export', icon: FileSpreadsheet, label: 'Debiteringsexport' },
   { href: '/admin/history', icon: History, label: 'Historik' },
-  { href: '/admin/adjust', icon: Wrench, label: 'Justera tidrapport' },
   { href: '/admin/customers', icon: Building2, label: 'Kunder' },
   { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },
   { href: '/admin/help', icon: HelpCircle, label: 'Manual (admin)' },
@@ -55,14 +54,32 @@ const adminNavItems = [
   { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
 ];
 
+// Approval and adjustment belong to managers; the administration menu holds system maintenance only.
+const managerNavItems = [
+  { href: '/admin/approvals', icon: FileCheck, label: 'Godkännanden' },
+  { href: '/admin/adjust', icon: Wrench, label: 'Justera tidrapport' },
+];
+
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
-  const { user, signOut, isAdmin, isApprover, isLineManager } = useAuth();
+  const { user, signOut, isAdmin, isApprover, isLineManager, isPortfolioManager, canViewPortfolio, canAdjustTimeReports } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { theme, setTheme } = useTheme();
 
   const canApprove = isAdmin || isApprover || isLineManager;
   const pendingCount = usePendingApprovalCount(user?.id, canApprove);
+
+  const roleLabel = isAdmin ? 'Admin' : isLineManager ? 'Linjechef' : isApprover ? 'Godkännare' : isPortfolioManager ? 'Projektportföljansvarig' : null;
+  const managerMenuActive = managerNavItems.some((item) => location.pathname === item.href);
+  const pendingBadge = pendingCount > 0 ? (
+    <Badge
+      variant="default"
+      className="h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground"
+      aria-label={`${pendingCount} väntande godkännanden`}
+    >
+      {pendingCount}
+    </Badge>
+  ) : null;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -80,7 +97,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               <div className="p-2 rounded-lg bg-primary">
                 <Clock className="h-5 w-5 text-primary-foreground" />
               </div>
-              <span className="font-semibold text-lg hidden sm:block">Tidrapportering</span>
+              <span className="font-semibold text-lg hidden sm:block lg:hidden 2xl:block">Tidrapportering</span>
             </Link>
           </div>
 
@@ -135,7 +152,44 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </Link>
             )}
 
-            {!isAdmin && (isApprover || isLineManager) && (
+            {canViewPortfolio && (
+              <Link to="/portfolio">
+                <Button
+                  variant={location.pathname === '/portfolio' ? 'secondary' : 'ghost'}
+                  className={cn('gap-2', location.pathname === '/portfolio' && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                >
+                  <Briefcase className="h-4 w-4" />
+                  Projektportfölj
+                </Button>
+              </Link>
+            )}
+
+            {canAdjustTimeReports ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant={managerMenuActive ? 'secondary' : 'ghost'}
+                    className={cn('gap-2', managerMenuActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                  >
+                    <UserCog className="h-4 w-4" />
+                    Chef
+                    {pendingBadge}
+                    <ChevronDown className="h-3 w-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-popover z-50">
+                  {managerNavItems.map((item) => (
+                    <DropdownMenuItem key={item.href} asChild>
+                      <Link to={item.href} className="flex items-center gap-2 cursor-pointer">
+                        <item.icon className="h-4 w-4" />
+                        <span className="flex-1">{item.label}</span>
+                        {item.href === '/admin/approvals' && pendingBadge}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : isApprover ? (
               <Link to="/admin/approvals">
                 <Button
                   variant={location.pathname === '/admin/approvals' ? 'secondary' : 'ghost'}
@@ -143,18 +197,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 >
                   <FileCheck className="h-4 w-4" />
                   Godkännanden
-                  {pendingCount > 0 && (
-                    <Badge
-                      variant="default"
-                      className="ml-1 h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground"
-                      aria-label={`${pendingCount} väntande godkännanden`}
-                    >
-                      {pendingCount}
-                    </Badge>
-                  )}
+                  {pendingBadge}
                 </Button>
               </Link>
-            )}
+            ) : null}
 
             {isAdmin && (
               <DropdownMenu>
@@ -165,15 +211,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   >
                     <Shield className="h-4 w-4" />
                     Administration
-                    {pendingCount > 0 && (
-                      <Badge
-                        variant="default"
-                        className="ml-1 h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground"
-                        aria-label={`${pendingCount} väntande godkännanden`}
-                      >
-                        {pendingCount}
-                      </Badge>
-                    )}
                     <ChevronDown className="h-3 w-3" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -183,14 +220,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                       <Link to={item.href} className="flex items-center gap-2 cursor-pointer">
                         <item.icon className="h-4 w-4" />
                         <span className="flex-1">{item.label}</span>
-                        {item.href === '/admin/approvals' && pendingCount > 0 && (
-                          <Badge
-                            variant="default"
-                            className="h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground"
-                          >
-                            {pendingCount}
-                          </Badge>
-                        )}
                       </Link>
                     </DropdownMenuItem>
                   ))}
@@ -202,28 +231,25 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <div className="flex items-center gap-2 sm:gap-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="gap-2 px-2 sm:px-3">
+                <Button variant="ghost" className="gap-2 px-2 sm:px-3" aria-label={`Användarmeny för ${user?.email ?? 'inloggad användare'}`}>
                   <UserIcon className="h-4 w-4" />
-                  <div className="hidden sm:flex flex-col items-start leading-tight">
+                  <div className="hidden sm:flex lg:hidden flex-col items-start leading-tight">
                     <span className="text-sm font-medium">{user?.email}</span>
-                    {isAdmin ? (
+                    {roleLabel && (
                       <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">
-                        Admin
+                        {roleLabel}
                       </span>
-                    ) : isLineManager ? (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">
-                        Linjechef
-                      </span>
-                    ) : isApprover ? (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">
-                        Godkännare
-                      </span>
-                    ) : null}
+                    )}
                   </div>
                   <ChevronDown className="h-3 w-3" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="bg-popover z-50">
+                <DropdownMenuLabel className="flex flex-col gap-1 font-normal">
+                  <span className="font-medium">{user?.email}</span>
+                  {roleLabel && <span className="text-xs text-muted-foreground">{roleLabel}</span>}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link to="/change-password" className="flex items-center gap-2 cursor-pointer">
                     <KeyRound className="h-4 w-4" /> Byt lösenord
@@ -262,7 +288,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               aria-label="Logga ut"
             >
               <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Logga ut</span>
+              <span className="hidden sm:inline lg:hidden 2xl:inline">Logga ut</span>
             </Button>
           </div>
         </div>
@@ -305,7 +331,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   </span>
                   {adminNavItems.map((item) => {
                     const isActive = location.pathname === item.href;
-                    const showBadge = item.href === '/admin/approvals' && pendingCount > 0;
                     return (
                       <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
                         <Button
@@ -314,11 +339,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                         >
                           <item.icon className="h-5 w-5" />
                           <span className="flex-1 text-left">{item.label}</span>
-                          {showBadge && (
-                            <Badge className="h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground">
-                              {pendingCount}
-                            </Badge>
-                          )}
                         </Button>
                       </Link>
                     );
@@ -333,19 +353,46 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 </Button>
               </Link>
             )}
-            {!isAdmin && (isApprover || isLineManager) && (
+            {canViewPortfolio && (
+              <Link to="/portfolio" onClick={() => setMobileMenuOpen(false)}>
+                <Button
+                  variant={location.pathname === '/portfolio' ? 'secondary' : 'ghost'}
+                  className={cn('w-full justify-start gap-3', location.pathname === '/portfolio' && 'bg-primary/10 text-primary')}
+                >
+                  <Briefcase className="h-5 w-5" /> Projektportfölj
+                </Button>
+              </Link>
+            )}
+            {canAdjustTimeReports ? (
+              <div className="pt-2 mt-2 border-t">
+                <span className="px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                  <UserCog className="h-3 w-3" /> Chef
+                </span>
+                {managerNavItems.map((item) => {
+                  const isActive = location.pathname === item.href;
+                  return (
+                    <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
+                      <Button
+                        variant={isActive ? 'secondary' : 'ghost'}
+                        className={cn('w-full justify-start gap-3', isActive && 'bg-primary/10 text-primary')}
+                      >
+                        <item.icon className="h-5 w-5" />
+                        <span className="flex-1 text-left">{item.label}</span>
+                        {item.href === '/admin/approvals' && pendingBadge}
+                      </Button>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : isApprover ? (
               <Link to="/admin/approvals" onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="ghost" className="w-full justify-start gap-3">
                   <FileCheck className="h-5 w-5" />
                   <span className="flex-1 text-left">Godkännanden</span>
-                  {pendingCount > 0 && (
-                    <Badge className="h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground">
-                      {pendingCount}
-                    </Badge>
-                  )}
+                  {pendingBadge}
                 </Button>
               </Link>
-            )}
+            ) : null}
             <div className="pt-2 mt-2 border-t">
               <Button
                 variant="outline"

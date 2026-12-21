@@ -59,7 +59,7 @@ function fmt(d: Date) {
 }
 
 export default function AdminAdjustPage() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { toast } = useToast();
 
   const [users, setUsers] = useState<UserOption[]>([]);
@@ -134,6 +134,9 @@ export default function AdminAdjustPage() {
     entries.forEach(e => s.add(e.status));
     return Array.from(s);
   }, [entries]);
+
+  // A line manager adjusts for the organizations they approve for, never their own time report.
+  const selectableUsers = isAdmin ? users : users.filter(u => u.id !== user?.id);
 
   const hasApproved = entries.some(e => e.status === 'approved');
   const hasSubmitted = entries.some(e => e.status === 'submitted');
@@ -248,11 +251,15 @@ export default function AdminAdjustPage() {
   }
 
   return (
-    <ProtectedPage requireAdmin>
+    <ProtectedPage requireManagerOrAdmin>
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold">Justera tidrapport</h1>
-          <p className="text-muted-foreground">Lås upp, återöppna och redigera en användares vecka.</p>
+          <p className="text-muted-foreground">
+            {isAdmin
+              ? 'Lås upp, återöppna och redigera en användares vecka.'
+              : 'Lås upp, återöppna och redigera en vecka för medarbetare i de organisationer du godkänner för.'}
+          </p>
         </div>
 
           <Card>
@@ -268,7 +275,7 @@ export default function AdminAdjustPage() {
                     <SelectValue placeholder="Välj användare" />
                   </SelectTrigger>
                   <SelectContent className="bg-popover z-50">
-                    {users.map(u => (
+                    {selectableUsers.map(u => (
                       <SelectItem key={u.id} value={u.id}>
                         {u.full_name ?? u.email} <span className="text-muted-foreground">({u.email})</span>
                       </SelectItem>

@@ -32,7 +32,7 @@ export default function AdminHelpPage() {
                   <span className="flex items-center gap-2"><FileCheck className="h-4 w-4" /> Godkännanden</span>
                 </AccordionTrigger>
                 <AccordionContent className="text-sm text-muted-foreground space-y-2">
-                  <p>Här ser du veckor som anställda skickat in. Antalet väntande veckor visas också som en gul siffra på menyn <em>Administration</em>.</p>
+                  <p>Här ser du veckor som anställda skickat in. Antalet väntande veckor visas också som en gul siffra på menyn <em>Chef</em>, där även <em>Justera tidrapport</em> finns.</p>
                   <ul className="list-disc pl-5 space-y-1">
                     <li><strong>Godkänn</strong> – låser perioden för användaren.</li>
                     <li><strong>Återsänd</strong> – skickar tillbaka veckan med en kommentar så användaren kan rätta till. Kommentaren visas både i listan över återsända veckor och på själva veckan.</li>
@@ -153,6 +153,8 @@ export default function AdminHelpPage() {
             <p>• Endast administratörer ser administrationsmenyn och de fullständiga rapporterna.</p>
             <p>• Godkännare har bara åtkomst till sidan <em>Godkännanden</em>, inte resten av administrationen.</p>
             <p>• Linjechefer godkänner tidrapporter för sin egen organisation och för de organisationer som lagts till under <em>Användare</em>. En linjechef kan inte godkänna sin egen tid.</p>
+            <p>• Linjechefer kan under menyn <em>Chef</em> även justera tidrapporter för medarbetare i de organisationer de godkänner för, aldrig sin egen.</p>
+            <p>• <em>Projektportfölj</em> visas för administratörer, linjechefer och användare med rollen projektportföljansvarig, som delas ut under <em>Användare</em>. Där visas bara summor per projekt, inga enskilda tidrader.</p>
             <p>• Återställning av lösenord görs via <em>Användare</em> – användaren tvingas välja ett nytt vid nästa inloggning.</p>
             <p>• Återsända veckor får en kommentar så användaren förstår vad som behöver justeras.</p>
             <p>• Justeringar som admin gör på en användares vecka loggas i <em>Historik</em>.</p>
