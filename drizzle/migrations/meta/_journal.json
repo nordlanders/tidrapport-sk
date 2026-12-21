@@ -148,6 +148,13 @@
       "when": 1797882316819,
       "tag": "0020_project_object_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797882574437,
+      "tag": "0021_object_project_types",
+      "breakpoints": true
     }
   ]
 }

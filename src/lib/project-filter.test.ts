@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterProjects, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel } from "./project-filter";
+import { filterProjects, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel } from "./project-filter";
 import type { FilterableProject, ProjectFilters } from "./project-filter";
 
 const base: FilterableProject = {
@@ -26,6 +26,20 @@ const names = (filters: Partial<ProjectFilters>): string[] =>
   filterProjects(projects, { ...all, ...filters }).map((p) => p.name);
 
 describe("filterProjects", () => {
+  it.each([
+    ['system', 'System'], ['service', 'Tjänst'], ['object', 'Objekt'],
+  ] as const)('treats %s as its own searchable project type', (type, label) => {
+    const items = [
+      { ...base, name: 'Digital arbetsplats', project_type: type },
+      { ...base, name: 'Övrig utveckling', project_type: 'development' },
+    ];
+    expect(filterProjects(items, { ...all, type })).toEqual([items[0]]);
+    expect(filterProjects(items, { ...all, search: label })).toEqual([items[0]]);
+    expect(filterProjects(items, { ...all, type: 'unset' })).toEqual([]);
+    expect(parseProjectTypeFilter(type)).toBe(type);
+    expect(projectTypeLabel(type)).toBe(label);
+    expect(isObjectProjectType(type)).toBe(true);
+  });
   it('finds object-linked projects by type and number', () => {
     const items = [{ ...base, name: 'Digital arbetsplats', linked_entity_type: 'system', object_number: '0123456' }];
     expect(filterProjects(items, { ...all, search: '0123456' })).toEqual(items);
@@ -96,6 +110,11 @@ describe("filter parsing", () => {
 });
 
 describe("projectTypeLabel", () => {
+  it('does not require object numbering for line, development or unspecified types', () => {
+    for (const type of ['line', 'development', 'none', null, 'unknown']) {
+      expect(isObjectProjectType(type)).toBe(false);
+    }
+  });
   it("labels known types in Swedish and nothing else", () => {
     expect(projectTypeLabel("line")).toBe("Linje");
     expect(projectTypeLabel("development")).toBe("Utvecklingsprojekt");
