@@ -15,3 +15,4 @@
 - Let line managers add and delete other people's time entries only through policies that reuse `approver_can_access_user` and exclude their own rows; approvers without the line-manager role keep approval only.
 - Role and access helper functions (`has_role`, `can_view_project`, `is_project_manager`, `can_view_portfolio`, `approver_can_access_user`) answer only for the calling user or the service role; always pass `auth.uid()`, so they cannot be used to look up other people.
 - Keep manual texts in the `help-content` function and change passwords through `change-password`; the browser bundle must hold no manual text, and `profiles.must_change_password` is writable by server code only (trigger-enforced).
+- Enforce the required password change in the database too: restrictive write policies on the time-reporting tables call `password_change_pending()`, so skipping the browser redirect grants nothing; never put literal passwords in migrations.

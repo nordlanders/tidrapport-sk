@@ -1030,6 +1030,10 @@ export type Database = {
           week_start: string
         }[]
       }
+      password_change_pending: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       project_hours_summary: {
         Args: { _project_ids: string[] }
         Returns: {
