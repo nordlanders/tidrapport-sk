@@ -116,7 +116,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 <Link key={item.href} to={item.href}>
                   <Button
                     variant={isActive ? 'secondary' : 'ghost'}
-                    className={cn('gap-2', isActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                    className={cn('gap-2 font-normal', isActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
                   >
                     <item.icon className="h-4 w-4" />
                     {item.label}
@@ -130,7 +130,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant={reportsActive ? 'secondary' : 'ghost'}
-                    className={cn('gap-2', reportsActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                    className={cn('gap-2 font-normal', reportsActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
                   >
                     <BarChart3 className="h-4 w-4" />
                     Rapporter
@@ -152,7 +152,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               <Link to="/reports?view=week-grid">
                 <Button
                   variant={reportsActive ? 'secondary' : 'ghost'}
-                  className={cn('gap-2', reportsActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                  className={cn('gap-2 font-normal', reportsActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
                 >
                   <BarChart3 className="h-4 w-4" />
                   Rapporter
@@ -165,7 +165,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant={managerMenuActive ? 'secondary' : 'ghost'}
-                    className={cn('gap-2', managerMenuActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                    className={cn('gap-2 font-normal', managerMenuActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
                   >
                     <UserCog className="h-4 w-4" />
                     Chef
@@ -189,7 +189,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               <Link to="/admin/approvals">
                 <Button
                   variant={location.pathname === '/admin/approvals' ? 'secondary' : 'ghost'}
-                  className={cn('gap-2', location.pathname === '/admin/approvals' && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                  className={cn('gap-2 font-normal', location.pathname === '/admin/approvals' && 'bg-primary/10 text-primary hover:bg-primary/15')}
                 >
                   <FileCheck className="h-4 w-4" />
                   Godkännanden
@@ -203,7 +203,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant={adminNavItems.some(item => location.pathname === item.href) ? 'secondary' : 'ghost'}
-                    className={cn('gap-2', adminNavItems.some(item => location.pathname === item.href) && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                    className={cn('gap-2 font-normal', adminNavItems.some(item => location.pathname === item.href) && 'bg-primary/10 text-primary hover:bg-primary/15')}
                   >
                     <Shield className="h-4 w-4" />
                     Administration
@@ -227,12 +227,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <div className="flex items-center gap-2 sm:gap-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="gap-2 px-2 sm:px-3" aria-label={`Användarmeny för ${user?.email ?? 'inloggad användare'}`}>
+                <Button variant="ghost" className="gap-2 px-2 sm:px-3 font-normal" aria-label={`Användarmeny för ${user?.email ?? 'inloggad användare'}`}>
                   <UserIcon className="h-4 w-4" />
                   <div className="hidden sm:flex lg:hidden flex-col items-start leading-tight">
-                    <span className="text-sm font-medium">{user?.email}</span>
+                    <span className="text-sm font-normal">{user?.email}</span>
                     {roleLabel && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">
+                      <span className="text-small px-1.5 py-0.5 rounded-full bg-accent text-accent-foreground">
                         {roleLabel}
                       </span>
                     )}
@@ -242,8 +242,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="bg-popover z-50">
                 <DropdownMenuLabel className="flex flex-col gap-1 font-normal">
-                  <span className="font-medium">{user?.email}</span>
-                  {roleLabel && <span className="text-xs text-muted-foreground">{roleLabel}</span>}
+                  <span className="font-normal">{user?.email}</span>
+                  {roleLabel && <span className="text-small text-dark-secondary">{roleLabel}</span>}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
@@ -280,7 +280,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             <Button
               variant="outline"
               onClick={signOut}
-              className="gap-2"
+              className="gap-2 font-normal"
               aria-label="Logga ut"
             >
               <LogOut className="h-4 w-4" />
@@ -299,7 +299,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
                   <Button
                     variant={isActive ? 'secondary' : 'ghost'}
-                    className={cn('w-full justify-start gap-3', isActive && 'bg-primary/10 text-primary')}
+                    className={cn('w-full justify-start gap-3 font-normal', isActive && 'bg-primary/10 text-primary')}
                   >
                     <item.icon className="h-5 w-5" />
                     {item.label}
@@ -309,12 +309,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             })}
             {hasReportMenu ? (
               <div className="pt-2 mt-2 border-t">
-                <span className="px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                <span className="px-4 py-2 text-small font-normal text-dark-secondary flex items-center gap-2">
                   <BarChart3 className="h-3 w-3" /> Rapporter
                 </span>
                 {reportItems.map((item) => (
                   <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
-                    <Button variant="ghost" className="w-full justify-start gap-3">
+                    <Button variant="ghost" className="w-full justify-start gap-3 font-normal">
                       <item.icon className="h-5 w-5" /> {item.label}
                     </Button>
                   </Link>
@@ -322,14 +322,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </div>
             ) : (
               <Link to="/reports?view=week-grid" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="ghost" className="w-full justify-start gap-3">
+                <Button variant="ghost" className="w-full justify-start gap-3 font-normal">
                   <BarChart3 className="h-5 w-5" /> Rapporter
                 </Button>
               </Link>
             )}
             {isAdmin && (
               <div className="pt-2 mt-2 border-t">
-                <span className="px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                <span className="px-4 py-2 text-small font-normal text-dark-secondary flex items-center gap-2">
                   <Shield className="h-3 w-3" /> Administration
                 </span>
                 {adminNavItems.map((item) => {
@@ -338,7 +338,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
                       <Button
                         variant={isActive ? 'secondary' : 'ghost'}
-                        className={cn('w-full justify-start gap-3', isActive && 'bg-primary/10 text-primary')}
+                        className={cn('w-full justify-start gap-3 font-normal', isActive && 'bg-primary/10 text-primary')}
                       >
                         <item.icon className="h-5 w-5" />
                         <span className="flex-1 text-left">{item.label}</span>
@@ -350,7 +350,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             )}
             {canAdjustTimeReports ? (
               <div className="pt-2 mt-2 border-t">
-                <span className="px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                <span className="px-4 py-2 text-small font-normal text-dark-secondary flex items-center gap-2">
                   <UserCog className="h-3 w-3" /> Chef
                 </span>
                 {managerNavItems.map((item) => {
@@ -359,7 +359,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
                       <Button
                         variant={isActive ? 'secondary' : 'ghost'}
-                        className={cn('w-full justify-start gap-3', isActive && 'bg-primary/10 text-primary')}
+                        className={cn('w-full justify-start gap-3 font-normal', isActive && 'bg-primary/10 text-primary')}
                       >
                         <item.icon className="h-5 w-5" />
                         <span className="flex-1 text-left">{item.label}</span>
@@ -371,7 +371,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </div>
             ) : isApprover ? (
               <Link to="/admin/approvals" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="ghost" className="w-full justify-start gap-3">
+                <Button variant="ghost" className="w-full justify-start gap-3 font-normal">
                   <FileCheck className="h-5 w-5" />
                   <span className="flex-1 text-left">Godkännanden</span>
                   {pendingBadge}
@@ -385,7 +385,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   setMobileMenuOpen(false);
                   signOut();
                 }}
-                className="w-full justify-start gap-3"
+                className="w-full justify-start gap-3 font-normal"
               >
                 <LogOut className="h-5 w-5" /> Logga ut
               </Button>
