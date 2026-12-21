@@ -396,7 +396,7 @@ export default function ProjectsPage() {
                     <div className="grid md:grid-cols-2 gap-[var(--sk-spacing-16)]">
                       <div className="flex flex-col gap-[var(--sk-spacing-6)]">
                         <label className="sk-form-label" htmlFor="p-opex">OPEX-projektnummer</label>
-                        <input className="sk-form-input sk-form-input-md disabled:bg-muted" id="p-opex" inputMode="numeric" maxLength={5} value={opexNumber}
+                        <input className="sk-form-input sk-form-input-md disabled:bg-[var(--sk-colors-background-200)]" id="p-opex" inputMode="numeric" maxLength={5} value={opexNumber}
                           disabled={numberFields.opexDisabled}
                           onChange={(event) => {
                             setOpexNumber(event.target.value.replace(/\D/g, '').slice(0, 5));
@@ -407,7 +407,7 @@ export default function ProjectsPage() {
                       </div>
                       <div className="flex flex-col gap-[var(--sk-spacing-6)]">
                         <label className="sk-form-label" htmlFor="p-econ">CAPEX-projektnummer</label>
-                        <input className="sk-form-input sk-form-input-md disabled:bg-muted" id="p-econ" inputMode="numeric" maxLength={5} value={economicNumber}
+                        <input className="sk-form-input sk-form-input-md disabled:bg-[var(--sk-colors-background-200)]" id="p-econ" inputMode="numeric" maxLength={5} value={economicNumber}
                           disabled={numberFields.capexDisabled}
                           onChange={(event) => {
                             const number = event.target.value.replace(/\D/g, '').slice(0, 5);
