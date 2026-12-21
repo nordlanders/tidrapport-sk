@@ -82,7 +82,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const pendingBadge = pendingCount > 0 ? (
     <Badge
       variant="default"
-      className="h-5 min-w-5 justify-center rounded-full bg-warning px-1.5 text-warning-foreground"
+      className="h-[var(--sk-spacing-20)] min-w-[var(--sk-spacing-20)] justify-center rounded-full bg-warning px-[var(--sk-spacing-6)] text-warning-foreground"
       aria-label={`${pendingCount} väntande godkännanden`}
     >
       {pendingCount}
@@ -92,24 +92,24 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
-        <div className="container flex h-16 items-center justify-between px-4">
-          <div className="flex items-center gap-3">
+        <div className="container flex h-[var(--sk-spacing-64)] items-center justify-between px-[var(--sk-spacing-16)]">
+          <div className="flex items-center gap-[var(--sk-spacing-12)]">
             <button
-              className="lg:hidden p-2 rounded-md hover:bg-muted"
+              className="lg:hidden p-[var(--sk-spacing-8)] rounded-md hover:bg-muted"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle menu"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileMenuOpen ? <X className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)]" /> : <Menu className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)]" />}
             </button>
-            <Link to="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <div className="p-2 rounded-lg bg-primary">
-                <Clock className="h-5 w-5 text-primary-foreground" />
+            <Link to="/" className="flex items-center gap-[var(--sk-spacing-8)] hover:opacity-80 transition-opacity">
+              <div className="p-[var(--sk-spacing-8)] rounded-lg bg-primary">
+                <Clock className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)] text-primary-foreground" />
               </div>
-              <span className="font-semibold text-lg hidden sm:block lg:hidden 2xl:block">Tidrapportering</span>
+              <span className="font-semibold text-large hidden sm:block lg:hidden 2xl:block">Tidrapportering</span>
             </Link>
           </div>
 
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-[var(--sk-spacing-4)]">
             {mainNavItems.map((item) => {
               const isActive = location.pathname === item.href;
               return (
@@ -118,7 +118,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     variant={isActive ? 'secondary' : 'ghost'}
                     className={cn('gap-[var(--sk-spacing-8)] font-normal', isActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
                   >
-                    <item.icon className="h-4 w-4" />
+                    <item.icon className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
                     {item.label}
                   </Button>
                 </Link>
@@ -132,16 +132,16 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     variant={reportsActive ? 'secondary' : 'ghost'}
                     className={cn('gap-[var(--sk-spacing-8)] font-normal', reportsActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
                   >
-                    <BarChart3 className="h-4 w-4" />
+                    <BarChart3 className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
                     Rapporter
-                    <ChevronDown className="h-3 w-3" />
+                    <ChevronDown className="h-[var(--sk-spacing-12)] w-[var(--sk-spacing-12)]" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-popover z-50">
                   {reportItems.map((item) => (
                     <DropdownMenuItem key={item.href} asChild>
-                      <Link to={item.href} className="flex items-center gap-2 cursor-pointer">
-                        <item.icon className="h-4 w-4" />
+                      <Link to={item.href} className="flex items-center gap-[var(--sk-spacing-8)] cursor-pointer">
+                        <item.icon className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
                         {item.label}
                       </Link>
                     </DropdownMenuItem>
@@ -154,7 +154,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   variant={reportsActive ? 'secondary' : 'ghost'}
                   className={cn('gap-[var(--sk-spacing-8)] font-normal', reportsActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
                 >
-                  <BarChart3 className="h-4 w-4" />
+                  <BarChart3 className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
                   Rapporter
                 </Button>
               </Link>
@@ -167,17 +167,17 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     variant={managerMenuActive ? 'secondary' : 'ghost'}
                     className={cn('gap-[var(--sk-spacing-8)] font-normal', managerMenuActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
                   >
-                    <UserCog className="h-4 w-4" />
+                    <UserCog className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
                     Chef
                     {pendingBadge}
-                    <ChevronDown className="h-3 w-3" />
+                    <ChevronDown className="h-[var(--sk-spacing-12)] w-[var(--sk-spacing-12)]" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-popover z-50">
                   {managerNavItems.map((item) => (
                     <DropdownMenuItem key={item.href} asChild>
-                      <Link to={item.href} className="flex items-center gap-2 cursor-pointer">
-                        <item.icon className="h-4 w-4" />
+                      <Link to={item.href} className="flex items-center gap-[var(--sk-spacing-8)] cursor-pointer">
+                        <item.icon className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
                         <span className="flex-1">{item.label}</span>
                         {item.href === '/admin/approvals' && pendingBadge}
                       </Link>
@@ -191,7 +191,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   variant={location.pathname === '/admin/approvals' ? 'secondary' : 'ghost'}
                   className={cn('gap-[var(--sk-spacing-8)] font-normal', location.pathname === '/admin/approvals' && 'bg-primary/10 text-primary hover:bg-primary/15')}
                 >
-                  <FileCheck className="h-4 w-4" />
+                  <FileCheck className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
                   Godkännanden
                   {pendingBadge}
                 </Button>
@@ -205,16 +205,16 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     variant={adminNavItems.some(item => location.pathname === item.href) ? 'secondary' : 'ghost'}
                     className={cn('gap-[var(--sk-spacing-8)] font-normal', adminNavItems.some(item => location.pathname === item.href) && 'bg-primary/10 text-primary hover:bg-primary/15')}
                   >
-                    <Shield className="h-4 w-4" />
+                    <Shield className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
                     Administration
-                    <ChevronDown className="h-3 w-3" />
+                    <ChevronDown className="h-[var(--sk-spacing-12)] w-[var(--sk-spacing-12)]" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-popover z-50">
                   {adminNavItems.map((item) => (
                     <DropdownMenuItem key={item.href} asChild>
-                      <Link to={item.href} className="flex items-center gap-2 cursor-pointer">
-                        <item.icon className="h-4 w-4" />
+                      <Link to={item.href} className="flex items-center gap-[var(--sk-spacing-8)] cursor-pointer">
+                        <item.icon className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
                         <span className="flex-1">{item.label}</span>
                       </Link>
                     </DropdownMenuItem>
@@ -224,12 +224,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             )}
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-[var(--sk-spacing-8)] sm:gap-[var(--sk-spacing-16)]">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="gap-[var(--sk-spacing-8)] px-[var(--sk-spacing-8)] sm:px-[var(--sk-spacing-12)] font-normal" aria-label={`Användarmeny för ${user?.email ?? 'inloggad användare'}`}>
-                  <UserIcon className="h-4 w-4" />
-                  <div className="hidden sm:flex lg:hidden flex-col items-start leading-tight">
+                  <UserIcon className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
+                  <div className="hidden sm:flex lg:hidden flex-col items-start leading-[var(--sk-lineHeight-small)]">
                     <span className="text-small font-normal">{user?.email}</span>
                     {roleLabel && (
                       <span className="text-small px-[var(--sk-spacing-6)] py-[var(--sk-spacing-2)] rounded-full bg-accent text-accent-foreground">
@@ -237,43 +237,43 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                       </span>
                     )}
                   </div>
-                  <ChevronDown className="h-3 w-3" />
+                  <ChevronDown className="h-[var(--sk-spacing-12)] w-[var(--sk-spacing-12)]" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="bg-popover z-50">
-                <DropdownMenuLabel className="flex flex-col gap-1 font-normal">
+                <DropdownMenuLabel className="flex flex-col gap-[var(--sk-spacing-4)] font-normal">
                   <span className="font-normal">{user?.email}</span>
                   {roleLabel && <span className="text-small text-dark-secondary">{roleLabel}</span>}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link to="/change-password" className="flex items-center gap-2 cursor-pointer">
-                    <KeyRound className="h-4 w-4" /> Byt lösenord
+                  <Link to="/change-password" className="flex items-center gap-[var(--sk-spacing-8)] cursor-pointer">
+                    <KeyRound className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" /> Byt lösenord
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="cursor-pointer gap-2">
-                    {theme === 'dark' ? <Moon className="h-4 w-4" /> : theme === 'light' ? <Sun className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
+                  <DropdownMenuSubTrigger className="cursor-pointer gap-[var(--sk-spacing-8)]">
+                    {theme === 'dark' ? <Moon className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" /> : theme === 'light' ? <Sun className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" /> : <Monitor className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />}
                     Tema
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent className="bg-popover z-50">
                     <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setTheme(value as 'light' | 'dark' | 'system')}>
-                      <DropdownMenuRadioItem value="light" className="gap-2 cursor-pointer">
-                        <Sun className="h-4 w-4" /> Ljust
+                      <DropdownMenuRadioItem value="light" className="gap-[var(--sk-spacing-8)] cursor-pointer">
+                        <Sun className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" /> Ljust
                       </DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="dark" className="gap-2 cursor-pointer">
-                        <Moon className="h-4 w-4" /> Mörkt
+                      <DropdownMenuRadioItem value="dark" className="gap-[var(--sk-spacing-8)] cursor-pointer">
+                        <Moon className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" /> Mörkt
                       </DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="system" className="gap-2 cursor-pointer">
-                        <Monitor className="h-4 w-4" /> System
+                      <DropdownMenuRadioItem value="system" className="gap-[var(--sk-spacing-8)] cursor-pointer">
+                        <Monitor className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" /> System
                       </DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={signOut} className="cursor-pointer">
-                  <LogOut className="h-4 w-4 mr-2" /> Logga ut
+                  <LogOut className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)] mr-[var(--sk-spacing-8)]" /> Logga ut
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -283,7 +283,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               className="gap-[var(--sk-spacing-8)] font-normal"
               aria-label="Logga ut"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
               <span className="hidden sm:inline lg:hidden 2xl:inline">Logga ut</span>
             </Button>
           </div>
@@ -291,8 +291,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       </header>
 
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 top-16 z-40 bg-background/95 backdrop-blur overflow-y-auto">
-          <nav className="flex flex-col p-4 gap-2">
+        <div className="lg:hidden fixed inset-0 top-[var(--sk-spacing-64)] z-40 bg-background/95 backdrop-blur overflow-y-auto">
+          <nav className="flex flex-col p-[var(--sk-spacing-16)] gap-[var(--sk-spacing-8)]">
             {mainNavItems.map((item) => {
               const isActive = location.pathname === item.href;
               return (
@@ -301,21 +301,21 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     variant={isActive ? 'secondary' : 'ghost'}
                     className={cn('w-full justify-start gap-[var(--sk-spacing-12)] font-normal', isActive && 'bg-primary/10 text-primary')}
                   >
-                    <item.icon className="h-5 w-5" />
+                    <item.icon className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)]" />
                     {item.label}
                   </Button>
                 </Link>
               );
             })}
             {hasReportMenu ? (
-              <div className="pt-2 mt-2 border-t">
+              <div className="pt-[var(--sk-spacing-8)] mt-[var(--sk-spacing-8)] border-t">
                 <span className="px-[var(--sk-spacing-16)] py-[var(--sk-spacing-8)] text-small font-normal text-dark-secondary flex items-center gap-[var(--sk-spacing-8)]">
-                  <BarChart3 className="h-3 w-3" /> Rapporter
+                  <BarChart3 className="h-[var(--sk-spacing-12)] w-[var(--sk-spacing-12)]" /> Rapporter
                 </span>
                 {reportItems.map((item) => (
                   <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
                     <Button variant="ghost" className="w-full justify-start gap-[var(--sk-spacing-12)] font-normal">
-                      <item.icon className="h-5 w-5" /> {item.label}
+                      <item.icon className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)]" /> {item.label}
                     </Button>
                   </Link>
                 ))}
@@ -323,14 +323,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             ) : (
               <Link to="/reports?view=week-grid" onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="ghost" className="w-full justify-start gap-[var(--sk-spacing-12)] font-normal">
-                  <BarChart3 className="h-5 w-5" /> Rapporter
+                  <BarChart3 className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)]" /> Rapporter
                 </Button>
               </Link>
             )}
             {isAdmin && (
-              <div className="pt-2 mt-2 border-t">
+              <div className="pt-[var(--sk-spacing-8)] mt-[var(--sk-spacing-8)] border-t">
                 <span className="px-[var(--sk-spacing-16)] py-[var(--sk-spacing-8)] text-small font-normal text-dark-secondary flex items-center gap-[var(--sk-spacing-8)]">
-                  <Shield className="h-3 w-3" /> Administration
+                  <Shield className="h-[var(--sk-spacing-12)] w-[var(--sk-spacing-12)]" /> Administration
                 </span>
                 {adminNavItems.map((item) => {
                   const isActive = location.pathname === item.href;
@@ -340,7 +340,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                         variant={isActive ? 'secondary' : 'ghost'}
                         className={cn('w-full justify-start gap-[var(--sk-spacing-12)] font-normal', isActive && 'bg-primary/10 text-primary')}
                       >
-                        <item.icon className="h-5 w-5" />
+                        <item.icon className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)]" />
                         <span className="flex-1 text-left">{item.label}</span>
                       </Button>
                     </Link>
@@ -349,9 +349,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </div>
             )}
             {canAdjustTimeReports ? (
-              <div className="pt-2 mt-2 border-t">
+              <div className="pt-[var(--sk-spacing-8)] mt-[var(--sk-spacing-8)] border-t">
                 <span className="px-[var(--sk-spacing-16)] py-[var(--sk-spacing-8)] text-small font-normal text-dark-secondary flex items-center gap-[var(--sk-spacing-8)]">
-                  <UserCog className="h-3 w-3" /> Chef
+                  <UserCog className="h-[var(--sk-spacing-12)] w-[var(--sk-spacing-12)]" /> Chef
                 </span>
                 {managerNavItems.map((item) => {
                   const isActive = location.pathname === item.href;
@@ -361,7 +361,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                         variant={isActive ? 'secondary' : 'ghost'}
                         className={cn('w-full justify-start gap-[var(--sk-spacing-12)] font-normal', isActive && 'bg-primary/10 text-primary')}
                       >
-                        <item.icon className="h-5 w-5" />
+                        <item.icon className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)]" />
                         <span className="flex-1 text-left">{item.label}</span>
                         {item.href === '/admin/approvals' && pendingBadge}
                       </Button>
@@ -372,13 +372,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             ) : isApprover ? (
               <Link to="/admin/approvals" onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="ghost" className="w-full justify-start gap-[var(--sk-spacing-12)] font-normal">
-                  <FileCheck className="h-5 w-5" />
+                  <FileCheck className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)]" />
                   <span className="flex-1 text-left">Godkännanden</span>
                   {pendingBadge}
                 </Button>
               </Link>
             ) : null}
-            <div className="pt-2 mt-2 border-t">
+            <div className="pt-[var(--sk-spacing-8)] mt-[var(--sk-spacing-8)] border-t">
               <Button
                 variant="outline"
                 onClick={() => {
@@ -387,14 +387,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 }}
                 className="w-full justify-start gap-[var(--sk-spacing-12)] font-normal"
               >
-                <LogOut className="h-5 w-5" /> Logga ut
+                <LogOut className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)]" /> Logga ut
               </Button>
             </div>
           </nav>
         </div>
       )}
 
-      <main className="container px-4 py-8 flex-1">{children}</main>
+      <main className="container px-[var(--sk-spacing-16)] py-[var(--sk-spacing-32)] flex-1">{children}</main>
       <Footer />
     </div>
   );
