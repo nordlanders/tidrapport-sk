@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { matchesProjectPickerSearch, type SearchablePickerProject } from './project-picker-search';
+
+const project: SearchablePickerProject = {
+  name: 'Digital arbetsplats', is_capex: false, economic_project_number: null,
+  opex_project_number: '12345', pob_number: '7654321', customer: { name: 'Kommunen' },
+};
+
+describe('project picker search', () => {
+  it('matches full and partial OPEX numbers', () => {
+    expect(matchesProjectPickerSearch(project, '12345')).toBe(true);
+    expect(matchesProjectPickerSearch(project, '234')).toBe(true);
+    expect(matchesProjectPickerSearch(project, ' OPEX 12345 ')).toBe(true);
+    expect(matchesProjectPickerSearch(project, '99999')).toBe(false);
+  });
+  it('matches CAPEX numbers', () => {
+    const capex = { ...project, opex_project_number: null, is_capex: true, economic_project_number: '92345' };
+    expect(matchesProjectPickerSearch(capex, 'CAPEX 92345')).toBe(true);
+    expect(matchesProjectPickerSearch(capex, '923')).toBe(true);
+    expect(matchesProjectPickerSearch(capex, '12345')).toBe(false);
+  });
+  it('matches full and partial POB numbers with optional label', () => {
+    expect(matchesProjectPickerSearch(project, '7654321')).toBe(true);
+    expect(matchesProjectPickerSearch(project, '5432')).toBe(true);
+    expect(matchesProjectPickerSearch(project, 'POB# 7654321')).toBe(true);
+    expect(matchesProjectPickerSearch({ ...project, pob_number: null }, '7654321')).toBe(false);
+  });
+  it('retains name and customer search and accepts an empty search', () => {
+    expect(matchesProjectPickerSearch(project, 'DIGITAL')).toBe(true);
+    expect(matchesProjectPickerSearch(project, 'kommunen')).toBe(true);
+    expect(matchesProjectPickerSearch(project, '  ')).toBe(true);
+    expect(matchesProjectPickerSearch(project, 'okänt')).toBe(false);
+  });
+});

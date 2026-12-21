@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { formatNumber } from '@/lib/format-number';
 import { projectCostLabel } from '@/lib/project-cost-type';
+import { matchesProjectPickerSearch } from '@/lib/project-picker-search';
 import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 import { fetchTimeProjects } from '@/lib/time-projects-service';
 import { allowedTimeTypeId, timeTypesForProject } from '@/lib/project-billing';
@@ -141,6 +142,7 @@ export default function TimePage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [projects, setProjects] = useState<Project[]>([]);
+  const [projectSearches, setProjectSearches] = useState<Record<string, string>>({});
   const [projectMetadata, setProjectMetadata] = useState<Project[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   // activityId -> set of projectIds it's locked to (empty/missing = all projects)
@@ -1681,22 +1683,32 @@ export default function TimePage() {
                                 <div className="flex items-center gap-2">
                                   {dragHandle}
                                   <div className="flex-1">
+                                    <Input
+                                      type="search"
+                                      aria-label="Sök projekt på namn, OPEX, CAPEX eller POB-nummer"
+                                      placeholder="Sök namn, OPEX, CAPEX eller POB#"
+                                      value={projectSearches[row.key] ?? ''}
+                                      onChange={(event) => setProjectSearches((previous) => ({ ...previous, [row.key]: event.target.value }))}
+                                    />
                                     <Select
                                       value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
                                       onValueChange={(v) => changeRowProject(row, v)}
                                     >
-                                      <SelectTrigger className="h-9">
+                                      <SelectTrigger className="h-9" aria-label="Välj projekt">
                                         <SelectValue placeholder={canCollapse ? "Samma projekt" : "Välj projekt"} />
                                       </SelectTrigger>
                                       <SelectContent>
                                         <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
-                                        {projects.map(p => (
+                                        {projects.filter(p => p.id === row.project_id || matchesProjectPickerSearch(p, projectSearches[row.key] ?? '')).map(p => (
                                           <SelectItem key={p.id} value={p.id}>
-                                            {p.name}{projectCostLabel(p) ? ` — ${projectCostLabel(p)}` : ''}{p.customer ? ` — ${p.customer.name}` : ''}{!p.is_capex && p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
+                                            {p.name}{projectCostLabel(p) ? ` — ${projectCostLabel(p)}` : ''}{p.pob_number ? ` — POB# ${p.pob_number}` : ''}{p.customer ? ` — ${p.customer.name}` : ''}{!p.is_capex && p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
                                           </SelectItem>
                                         ))}
                                       </SelectContent>
                                     </Select>
+                                    {projectSearches[row.key]?.trim() && !projects.some(p => matchesProjectPickerSearch(p, projectSearches[row.key])) && (
+                                      <p role="status">Inga projekt matchar sökningen.</p>
+                                    )}
                                   </div>
                                   {capexBadge}
                                   {numBadge}
