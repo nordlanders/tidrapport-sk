@@ -390,7 +390,9 @@ export type Database = {
           is_capex: boolean
           is_default: boolean
           is_public: boolean
+          linked_entity_type: string | null
           name: string
+          object_number: string | null
           opex_project_number: string | null
           pob_number: string | null
           project_type: string | null
@@ -412,7 +414,9 @@ export type Database = {
           is_capex?: boolean
           is_default?: boolean
           is_public?: boolean
+          linked_entity_type?: string | null
           name: string
+          object_number?: string | null
           opex_project_number?: string | null
           pob_number?: string | null
           project_type?: string | null
@@ -433,7 +437,9 @@ export type Database = {
           is_capex?: boolean
           is_default?: boolean
           is_public?: boolean
+          linked_entity_type?: string | null
           name?: string
+          object_number?: string | null
           opex_project_number?: string | null
           pob_number?: string | null
           project_type?: string | null
@@ -834,7 +840,9 @@ export type Database = {
           is_capex: boolean | null
           is_default: boolean | null
           is_public: boolean | null
+          linked_entity_type: string | null
           name: string | null
+          object_number: string | null
           opex_project_number: string | null
           pob_number: string | null
           project_type: string | null
@@ -856,7 +864,9 @@ export type Database = {
           is_capex?: boolean | null
           is_default?: boolean | null
           is_public?: boolean | null
+          linked_entity_type?: string | null
           name?: string | null
+          object_number?: string | null
           opex_project_number?: string | null
           pob_number?: string | null
           project_type?: string | null
@@ -877,7 +887,9 @@ export type Database = {
           is_capex?: boolean | null
           is_default?: boolean | null
           is_public?: boolean | null
+          linked_entity_type?: string | null
           name?: string | null
+          object_number?: string | null
           opex_project_number?: string | null
           pob_number?: string | null
           project_type?: string | null

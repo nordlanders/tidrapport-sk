@@ -26,7 +26,7 @@ export async function fetchTimeProjects(userId: string) {
     ? `is_public.eq.true,id.in.(${[...projectIds].join(',')})`
     : 'is_public.eq.true';
   const readPage = (offset: number) => supabase.from('active_projects')
-    .select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, opex_project_number, pob_number, customer:customers(name)')
+    .select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, opex_project_number, linked_entity_type, object_number, pob_number, customer:customers(name)')
     .or(eligibility).order('name').order('id').range(offset, offset + 499);
   const projects: NonNullable<Awaited<ReturnType<typeof readPage>>['data']> = [];
   while (true) {

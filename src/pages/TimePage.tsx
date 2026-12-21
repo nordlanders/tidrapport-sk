@@ -51,7 +51,7 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; opex_project_number: string | null; pob_number: string | null; customer: { name: string } | null; }
+interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; opex_project_number: string | null; linked_entity_type: string | null; object_number: string | null; pob_number: string | null; customer: { name: string } | null; }
 interface Activity { id: string; name: string; description: string | null; }
 interface AbsenceReason { id: string; name: string; is_default: boolean; }
 interface TimeTypeOption { id: string; code: TimeType; name: string; billable: boolean; sort_order: number; }
@@ -305,7 +305,7 @@ export default function TimePage() {
         toast({ title: 'Kunde inte hämta projekt', description: 'Försök igen genom att ladda om sidan.', variant: 'destructive' });
         return { data: [] };
       }),
-      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, opex_project_number, pob_number, customer:customers(name)').order('name'),
+      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, opex_project_number, linked_entity_type, object_number, pob_number, customer:customers(name)').order('name'),
       supabase.from('activities').select('id, name, description').eq('active', true).order('name'),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name, is_default').eq('active', true).order('name'),
@@ -1686,8 +1686,8 @@ export default function TimePage() {
                                     <input
                                       className="sk-form-input sk-form-input-sm"
                                       type="search"
-                                      aria-label="Sök projekt på namn, OPEX, CAPEX eller POB-nummer"
-                                      placeholder="Sök namn, OPEX, CAPEX eller POB#"
+                                      aria-label="Sök projekt på namn, OPEX, CAPEX, POB- eller objektnummer"
+                                      placeholder="Sök namn eller projektnummer, POB# eller objektnummer"
                                       value={projectSearches[row.key] ?? ''}
                                       onChange={(event) => setProjectSearches((previous) => ({ ...previous, [row.key]: event.target.value }))}
                                     />

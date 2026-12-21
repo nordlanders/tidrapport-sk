@@ -9,3 +9,4 @@
 - Decide who may pick a project and report time on it in the database function `project_open_to_user` (shared projects, current members, organizations selected on the project) and reuse it in project visibility and time-entry write policies, so the UI cannot widen access.
 - Capture project creator identity and name in an immutable database trigger, not client payloads; preserve the name snapshot and leave legacy creators unknown to avoid forged or guessed attribution.
 - Enforce OPEX/CAPEX number exclusivity and format in the database and mirror validation in `project-cost-type`; reuse its labels for current and historical time reporting to keep classification consistent.
+- Enforce system/service/object link types, required seven-digit object numbers and exclusion of OPEX/CAPEX with database constraints and mirror them in `project-cost-type`, so client writes cannot bypass the numbering rules.

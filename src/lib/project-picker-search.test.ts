@@ -7,6 +7,12 @@ const project: SearchablePickerProject = {
 };
 
 describe('project picker search', () => {
+  it('finds object-linked projects by type and object number', () => {
+    const linked = { ...project, opex_project_number: null, linked_entity_type: 'service', object_number: '0123456' };
+    expect(matchesProjectPickerSearch(linked, 'Tjänst 0123456')).toBe(true);
+    expect(matchesProjectPickerSearch(linked, '23456')).toBe(true);
+    expect(matchesProjectPickerSearch(linked, '9999999')).toBe(false);
+  });
   it('matches full and partial OPEX numbers', () => {
     expect(matchesProjectPickerSearch(project, '12345')).toBe(true);
     expect(matchesProjectPickerSearch(project, '234')).toBe(true);

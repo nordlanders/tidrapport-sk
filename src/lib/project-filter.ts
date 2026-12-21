@@ -1,4 +1,5 @@
 // Project type and the search/filter rules for the project administration list.
+import { LINKED_ENTITY_LABELS } from './project-cost-type';
 
 export const PROJECT_TYPES = ['line', 'development'] as const;
 export type ProjectType = (typeof PROJECT_TYPES)[number];
@@ -24,6 +25,8 @@ export interface FilterableProject {
   description: string | null;
   economic_project_number: string | null;
   opex_project_number?: string | null;
+  linked_entity_type?: string | null;
+  object_number?: string | null;
   is_capex?: boolean;
   pob_number: string | null;
   project_type: string | null;
@@ -56,6 +59,8 @@ const matchesSearch = (project: FilterableProject, search: string): boolean => {
     project.created_by_name,
     project.economic_project_number,
     project.opex_project_number,
+    project.object_number,
+    project.linked_entity_type ? LINKED_ENTITY_LABELS[project.linked_entity_type] : null,
     project.opex_project_number ? 'OPEX' : project.is_capex ? 'CAPEX' : null,
     project.pob_number,
     projectTypeLabel(project.project_type),

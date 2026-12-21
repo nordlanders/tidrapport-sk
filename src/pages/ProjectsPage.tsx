@@ -25,7 +25,7 @@ import {
 import type { ProjectFilters } from '@/lib/project-filter';
 import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectEndDate } from '@/lib/project-dates';
 import { fetchProjects } from '@/lib/projects-service';
-import { projectCostLabel, projectNumberFieldState, validateProjectCost } from '@/lib/project-cost-type';
+import { LINKED_ENTITY_LABELS, projectCostLabel, projectNumberFieldState, validateProjectCost } from '@/lib/project-cost-type';
 import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 
 interface Customer { id: string; name: string; }
@@ -40,6 +40,8 @@ interface Project {
   is_capex: boolean;
   economic_project_number: string | null;
   opex_project_number: string | null;
+  linked_entity_type: string | null;
+  object_number: string | null;
   pob_number: string | null;
   project_type: string | null;
   created_at: string;
@@ -77,11 +79,13 @@ export default function ProjectsPage() {
   const [isCapex, setIsCapex] = useState(false);
   const [economicNumber, setEconomicNumber] = useState('');
   const [opexNumber, setOpexNumber] = useState('');
+  const [linkedEntityType, setLinkedEntityType] = useState('');
+  const [objectNumber, setObjectNumber] = useState('');
   const [pobNumber, setPobNumber] = useState('');
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [projectType, setProjectType] = useState<string>(NO_TYPE);
   const [organizationIds, setOrganizationIds] = useState<string[]>([]);
-  const numberFields = projectNumberFieldState(opexNumber, economicNumber);
+  const numberFields = projectNumberFieldState(opexNumber, economicNumber, linkedEntityType);
 
   const filters: ProjectFilters = useMemo(() => ({
     search: searchParams.get('q') ?? '',
@@ -144,6 +148,7 @@ export default function ProjectsPage() {
   }
 
   function openCreate() {
+    setLinkedEntityType(''); setObjectNumber('');
     setOpexNumber('');
     setEditing(null);
     setEndDate('');
@@ -152,6 +157,8 @@ export default function ProjectsPage() {
   }
 
   function openEdit(p: Project) {
+    setLinkedEntityType(p.linked_entity_type ?? '');
+    setObjectNumber(p.object_number ?? '');
     setEditing(p);
     setName(p.name);
     setDescription(p.description ?? '');
@@ -175,7 +182,7 @@ export default function ProjectsPage() {
   async function save() {
     if (!name.trim()) { toast({ title: 'Namn krävs', variant: 'destructive' }); return; }
     const econ = economicNumber.trim();
-    const costError = validateProjectCost({ is_capex: isCapex, economic_project_number: econ || null, opex_project_number: opexNumber.trim() || null });
+    const costError = validateProjectCost({ is_capex: isCapex, economic_project_number: econ || null, opex_project_number: opexNumber.trim() || null, linked_entity_type: linkedEntityType || null, object_number: objectNumber || null });
     if (costError) { toast({ title: 'Kontrollera projektnumren', description: costError, variant: 'destructive' }); return; }
     if (econ && !/^[0-9]{5}$/.test(econ)) {
       toast({ title: 'Ogiltigt projektnummer', description: 'Projektnumret måste bestå av exakt 5 siffror.', variant: 'destructive' });
@@ -205,6 +212,8 @@ export default function ProjectsPage() {
         is_capex: isCapex,
         economic_project_number: econ || null,
         opex_project_number: opexNumber.trim() || null,
+        linked_entity_type: linkedEntityType || null,
+        object_number: linkedEntityType ? objectNumber : null,
         pob_number: pob || null,
         project_type: projectType === NO_TYPE ? null : projectType,
       };
@@ -392,7 +401,27 @@ export default function ProjectsPage() {
                   </div>
                   <fieldset className="flex flex-col gap-[var(--sk-spacing-12)]" aria-describedby="p-number-help">
                     <legend className="sk-form-label">Projektnummer</legend>
-                    <p id="p-number-help">Ange OPEX eller CAPEX. När du skriver i ett fält låses det andra. Töm numret för att byta typ. Behövs båda typerna ska du skapa två olika projekt.</p>
+                    <div className="flex flex-col gap-[var(--sk-spacing-6)]">
+                      <label className="sk-form-label" htmlFor="p-link">Koppling till system, tjänst eller objekt</label>
+                      <select id="p-link" className="sk-form-select sk-form-select-md" value={linkedEntityType}
+                        disabled={Boolean(opexNumber || economicNumber || isCapex)} aria-describedby="p-link-help"
+                        onChange={(event) => {
+                          setLinkedEntityType(event.target.value);
+                          if (!event.target.value) setObjectNumber('');
+                        }}>
+                        <option value="">Ingen koppling</option>
+                        {Object.entries(LINKED_ENTITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </select>
+                      <p id="p-link-help">Vid koppling krävs ett sjusiffrigt objektnummer och OPEX/CAPEX kan inte anges. Töm befintligt projektnummer för att lägga till en koppling.</p>
+                    </div>
+                    {linkedEntityType && <div className="flex flex-col gap-[var(--sk-spacing-6)]">
+                      <label className="sk-form-label" htmlFor="p-object">Objektnummer</label>
+                      <input id="p-object" className="sk-form-input sk-form-input-md" inputMode="numeric" maxLength={7}
+                        required value={objectNumber} aria-describedby="p-object-help"
+                        onChange={(event) => setObjectNumber(event.target.value.replace(/\D/g, '').slice(0, 7))} />
+                      <p id="p-object-help">Obligatoriskt. Exakt sju siffror, även inledande nollor behålls.</p>
+                    </div>}
+                    <p id="p-number-help">{linkedEntityType ? 'OPEX och CAPEX är låsta. Välj Ingen koppling om projektet i stället ska ha ett OPEX- eller CAPEX-projektnummer.' : 'Ange OPEX eller CAPEX. När du skriver i ett fält låses det andra. Töm numret för att byta typ. Behövs båda typerna ska du skapa två olika projekt.'}</p>
                     <div className="grid md:grid-cols-2 gap-[var(--sk-spacing-16)]">
                       <div className="flex flex-col gap-[var(--sk-spacing-6)]">
                         <label className="sk-form-label" htmlFor="p-opex">OPEX-projektnummer</label>
@@ -403,7 +432,7 @@ export default function ProjectsPage() {
                             setIsCapex(false);
                           }}
                           aria-describedby="p-opex-help" />
-                        <p id="p-opex-help">Valfritt. Fem siffror, börjar på 1.{numberFields.opexDisabled ? ' Låst eftersom CAPEX-numret är ifyllt.' : ''}</p>
+                        <p id="p-opex-help">Valfritt. Fem siffror, börjar på 1.{linkedEntityType ? ' Låst eftersom projektet har en objektskoppling.' : numberFields.opexDisabled ? ' Låst eftersom CAPEX-numret är ifyllt.' : ''}</p>
                       </div>
                       <div className="flex flex-col gap-[var(--sk-spacing-6)]">
                         <label className="sk-form-label" htmlFor="p-econ">CAPEX-projektnummer</label>
@@ -415,7 +444,7 @@ export default function ProjectsPage() {
                             setIsCapex(Boolean(number));
                           }}
                           aria-describedby="p-capex-help" />
-                        <p id="p-capex-help">Valfritt. Fem siffror, börjar på 9.{numberFields.capexDisabled ? ' Låst eftersom OPEX-numret är ifyllt.' : ''}</p>
+                        <p id="p-capex-help">Valfritt. Fem siffror, börjar på 9.{linkedEntityType ? ' Låst eftersom projektet har en objektskoppling.' : numberFields.capexDisabled ? ' Låst eftersom OPEX-numret är ifyllt.' : ''}</p>
                       </div>
                     </div>
                   </fieldset>

@@ -26,6 +26,12 @@ const names = (filters: Partial<ProjectFilters>): string[] =>
   filterProjects(projects, { ...all, ...filters }).map((p) => p.name);
 
 describe("filterProjects", () => {
+  it('finds object-linked projects by type and number', () => {
+    const items = [{ ...base, name: 'Digital arbetsplats', linked_entity_type: 'system', object_number: '0123456' }];
+    expect(filterProjects(items, { ...all, search: '0123456' })).toEqual(items);
+    expect(filterProjects(items, { ...all, search: 'SYSTEM' })).toEqual(items);
+    expect(filterProjects(items, { ...all, search: '9999999' })).toEqual([]);
+  });
   it("returns every project without filters", () => {
     expect(names({})).toHaveLength(4);
   });

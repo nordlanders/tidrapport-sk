@@ -1,0 +1,6 @@
+ALTER TABLE public.projects ADD COLUMN linked_entity_type text, ADD COLUMN object_number text;
+ALTER TABLE public.projects ADD CONSTRAINT projects_linked_entity_type_check CHECK (linked_entity_type IS NULL OR linked_entity_type IN ('system', 'service', 'object'));
+ALTER TABLE public.projects ADD CONSTRAINT projects_object_number_check CHECK ((linked_entity_type IS NULL AND object_number IS NULL) OR (linked_entity_type IS NOT NULL AND object_number IS NOT NULL AND object_number ~ '^[0-9]{7}$'));
+ALTER TABLE public.projects ADD CONSTRAINT projects_object_cost_exclusive CHECK (linked_entity_type IS NULL OR (NOT is_capex AND opex_project_number IS NULL AND NULLIF(btrim(economic_project_number), '') IS NULL));
+CREATE INDEX projects_object_number_idx ON public.projects (object_number) WHERE object_number IS NOT NULL;
+CREATE OR REPLACE VIEW public.active_projects WITH (security_invoker = true) AS SELECT id, name, description, customer_id, active, created_at, updated_at, is_public, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, ended_on, project_type, created_by, created_by_name, opex_project_number, linked_entity_type, object_number FROM public.projects WHERE active AND (ended_on IS NULL OR ended_on > (now() AT TIME ZONE 'Europe/Stockholm')::date);
