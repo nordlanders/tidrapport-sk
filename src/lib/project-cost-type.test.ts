@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { projectCostLabel, validateProjectCost } from './project-cost-type';
+import { projectCostLabel, projectNumberFieldState, validateProjectCost } from './project-cost-type';
 const base = { is_capex: false, economic_project_number: null, opex_project_number: null };
 describe('project cost type', () => {
+  it('locks CAPEX as soon as OPEX contains a digit', () => {
+    expect(projectNumberFieldState('1', '')).toEqual({ opexDisabled: false, capexDisabled: true });
+  });
+  it('locks OPEX as soon as CAPEX contains a digit', () => {
+    expect(projectNumberFieldState('', '9')).toEqual({ opexDisabled: true, capexDisabled: false });
+  });
+  it('unlocks both fields when the number is removed', () => {
+    expect(projectNumberFieldState('', '')).toEqual({ opexDisabled: false, capexDisabled: false });
+  });
   it('accepts five digit OPEX numbers starting with 1 only', () => {
     expect(validateProjectCost({ ...base, opex_project_number: '12345' })).toBeNull();
     for (const number of ['1234', '123456', '92345', '1a345']) expect(validateProjectCost({ ...base, opex_project_number: number })).toBe('OPEX-projektnumret måste vara fem siffror och börja på 1.');

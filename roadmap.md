@@ -1,4 +1,4 @@
 # Aktuellt arbete
-- [x] Lägg till sökning på projektnummer och POB i användarens projektval.
-- [x] Bevara projektåtkomst och redan valda projekt vid sökning.
-- [x] Kontrollera nummersökning med tester och i appen.
+- [x] Ersätt CAPEX-växeln med två tydliga, ömsesidigt låsta nummerfält.
+- [x] Bevara nummerformat och tidigare projektnummer.
+- [x] Kontrollera skapa, redigera och upplåsning i tester och appen.

@@ -4,6 +4,11 @@ export interface ProjectCostDetails {
   opex_project_number?: string | null;
 }
 
+export const projectNumberFieldState = (opexNumber: string, capexNumber: string) => ({
+  opexDisabled: Boolean(capexNumber.trim()),
+  capexDisabled: Boolean(opexNumber.trim()),
+});
+
 export const projectCostLabel = (project: ProjectCostDetails | null | undefined): string | null => {
   if (project?.is_capex) return `CAPEX${project.economic_project_number ? ` ${project.economic_project_number}` : ''}`;
   if (project?.opex_project_number) return `OPEX ${project.opex_project_number}`;
