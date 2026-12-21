@@ -14,13 +14,16 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus, UserCog } from 'lucide-react';
+import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus, UserCog, Clock } from 'lucide-react';
 import { approvalOrganizationIds, hasScopedApprovalRole } from '@/lib/approval-scope';
+import { formatLastLogin } from '@/lib/format-last-login';
+import { fetchUserLastSignIns } from '@/lib/user-activity-service';
 import { useToast } from '@/hooks/use-toast';
 
 interface UserRow {
   id: string; email: string; full_name: string | null;
   organization_id: string | null;
+  last_sign_in_at: string | null;
   roles: string[];
 }
 
@@ -34,6 +37,7 @@ export default function UsersPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [approverOrgs, setApproverOrgs] = useState<Record<string, string[]>>({});
+  const [activityUnavailable, setActivityUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pwTarget, setPwTarget] = useState<UserRow | null>(null);
   const [pwValue, setPwValue] = useState('');
@@ -112,20 +116,26 @@ export default function UsersPage() {
 
   async function load() {
     setLoading(true);
-    const [{ data: profiles }, { data: roles }, { data: orgRows }, { data: ao }] = await Promise.all([
+    const [{ data: profiles }, { data: roles }, { data: orgRows }, { data: ao }, lastSignIns] = await Promise.all([
       supabase.from('profiles').select('id, email, full_name, organization_id').order('full_name'),
       supabase.from('user_roles').select('user_id, role'),
       supabase.from('organizations').select('id, name').order('name'),
       supabase.from('approver_organizations').select('approver_id, organization_id'),
+      fetchUserLastSignIns().catch(() => null),
     ]);
-    const rolesByUser = (roles ?? []).reduce((acc, r: any) => {
+    const rolesByUser = (roles ?? []).reduce<Record<string, string[]>>((acc, r) => {
       (acc[r.user_id] ||= []).push(r.role);
       return acc;
-    }, {} as Record<string, string[]>);
-    setUsers((profiles ?? []).map((p: any) => ({ ...p, roles: rolesByUser[p.id] ?? [] })));
+    }, {});
+    setActivityUnavailable(lastSignIns === null);
+    setUsers((profiles ?? []).map((p) => ({
+      ...p,
+      last_sign_in_at: lastSignIns?.[p.id] ?? null,
+      roles: rolesByUser[p.id] ?? [],
+    })));
     setOrgs((orgRows ?? []) as Organization[]);
     const aoMap: Record<string, string[]> = {};
-    (ao ?? []).forEach((row: any) => {
+    (ao ?? []).forEach((row) => {
       (aoMap[row.approver_id] ||= []).push(row.organization_id);
     });
     setApproverOrgs(aoMap);
@@ -283,6 +293,10 @@ export default function UsersPage() {
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">{u.email}</p>
+                          <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                            <Clock className="h-3 w-3" aria-hidden="true" />
+                            Senast inloggad: {activityUnavailable ? 'Ej tillgänglig' : formatLastLogin(u.last_sign_in_at)}
+                          </p>
                         </div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <Button variant="outline" size="sm" onClick={() => { setPwTarget(u); setPwValue(''); }} className="gap-2">
