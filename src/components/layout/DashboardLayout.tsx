@@ -40,6 +40,8 @@ const reportNavItems = [
   { href: '/reports?view=overview', label: 'Översikt', icon: BarChart3 },
 ];
 
+const portfolioReportNavItem = { href: '/portfolio', label: 'Projektportfölj', icon: Briefcase };
+
 const adminNavItems = [
   { href: '/admin/activities', icon: ListChecks, label: 'Aktiviteter' },
   { href: '/admin/users', icon: Users, label: 'Användare' },
@@ -68,6 +70,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
   const canApprove = isAdmin || isApprover || isLineManager;
   const pendingCount = usePendingApprovalCount(user?.id, canApprove);
+  const reportItems = [
+    ...(isAdmin ? reportNavItems : [{ href: '/reports?view=week-grid', label: 'Min rapport', icon: BarChart3 }]),
+    ...(canViewPortfolio ? [portfolioReportNavItem] : []),
+  ];
+  const hasReportMenu = isAdmin || canViewPortfolio;
+  const reportsActive = location.pathname === '/reports' || location.pathname === '/portfolio';
 
   const roleLabel = isAdmin ? 'Admin' : isLineManager ? 'Linjechef' : isApprover ? 'Godkännare' : isPortfolioManager ? 'Projektportföljansvarig' : null;
   const managerMenuActive = managerNavItems.some((item) => location.pathname === item.href);
@@ -117,12 +125,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               );
             })}
 
-            {isAdmin ? (
+            {hasReportMenu ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
-                    variant={location.pathname === '/reports' ? 'secondary' : 'ghost'}
-                    className={cn('gap-2', location.pathname === '/reports' && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                    variant={reportsActive ? 'secondary' : 'ghost'}
+                    className={cn('gap-2', reportsActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
                   >
                     <BarChart3 className="h-4 w-4" />
                     Rapporter
@@ -130,7 +138,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-popover z-50">
-                  {reportNavItems.map((item) => (
+                  {reportItems.map((item) => (
                     <DropdownMenuItem key={item.href} asChild>
                       <Link to={item.href} className="flex items-center gap-2 cursor-pointer">
                         <item.icon className="h-4 w-4" />
@@ -143,23 +151,11 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             ) : (
               <Link to="/reports?view=week-grid">
                 <Button
-                  variant={location.pathname === '/reports' ? 'secondary' : 'ghost'}
-                  className={cn('gap-2', location.pathname === '/reports' && 'bg-primary/10 text-primary hover:bg-primary/15')}
+                  variant={reportsActive ? 'secondary' : 'ghost'}
+                  className={cn('gap-2', reportsActive && 'bg-primary/10 text-primary hover:bg-primary/15')}
                 >
                   <BarChart3 className="h-4 w-4" />
                   Rapporter
-                </Button>
-              </Link>
-            )}
-
-            {canViewPortfolio && (
-              <Link to="/portfolio">
-                <Button
-                  variant={location.pathname === '/portfolio' ? 'secondary' : 'ghost'}
-                  className={cn('gap-2', location.pathname === '/portfolio' && 'bg-primary/10 text-primary hover:bg-primary/15')}
-                >
-                  <Briefcase className="h-4 w-4" />
-                  Projektportfölj
                 </Button>
               </Link>
             )}
@@ -311,57 +307,46 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 </Link>
               );
             })}
-            {isAdmin && (
-              <>
-                <div className="pt-2 mt-2 border-t">
-                  <span className="px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                    <BarChart3 className="h-3 w-3" /> Rapporter
-                  </span>
-                  {reportNavItems.map((item) => (
-                    <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
-                      <Button variant="ghost" className="w-full justify-start gap-3">
-                        <item.icon className="h-5 w-5" /> {item.label}
-                      </Button>
-                    </Link>
-                  ))}
-                </div>
-                <div className="pt-2 mt-2 border-t">
-                  <span className="px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                    <Shield className="h-3 w-3" /> Administration
-                  </span>
-                  {adminNavItems.map((item) => {
-                    const isActive = location.pathname === item.href;
-                    return (
-                      <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
-                        <Button
-                          variant={isActive ? 'secondary' : 'ghost'}
-                          className={cn('w-full justify-start gap-3', isActive && 'bg-primary/10 text-primary')}
-                        >
-                          <item.icon className="h-5 w-5" />
-                          <span className="flex-1 text-left">{item.label}</span>
-                        </Button>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-            {!isAdmin && (
+            {hasReportMenu ? (
+              <div className="pt-2 mt-2 border-t">
+                <span className="px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                  <BarChart3 className="h-3 w-3" /> Rapporter
+                </span>
+                {reportItems.map((item) => (
+                  <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="ghost" className="w-full justify-start gap-3">
+                      <item.icon className="h-5 w-5" /> {item.label}
+                    </Button>
+                  </Link>
+                ))}
+              </div>
+            ) : (
               <Link to="/reports?view=week-grid" onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="ghost" className="w-full justify-start gap-3">
                   <BarChart3 className="h-5 w-5" /> Rapporter
                 </Button>
               </Link>
             )}
-            {canViewPortfolio && (
-              <Link to="/portfolio" onClick={() => setMobileMenuOpen(false)}>
-                <Button
-                  variant={location.pathname === '/portfolio' ? 'secondary' : 'ghost'}
-                  className={cn('w-full justify-start gap-3', location.pathname === '/portfolio' && 'bg-primary/10 text-primary')}
-                >
-                  <Briefcase className="h-5 w-5" /> Projektportfölj
-                </Button>
-              </Link>
+            {isAdmin && (
+              <div className="pt-2 mt-2 border-t">
+                <span className="px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                  <Shield className="h-3 w-3" /> Administration
+                </span>
+                {adminNavItems.map((item) => {
+                  const isActive = location.pathname === item.href;
+                  return (
+                    <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
+                      <Button
+                        variant={isActive ? 'secondary' : 'ghost'}
+                        className={cn('w-full justify-start gap-3', isActive && 'bg-primary/10 text-primary')}
+                      >
+                        <item.icon className="h-5 w-5" />
+                        <span className="flex-1 text-left">{item.label}</span>
+                      </Button>
+                    </Link>
+                  );
+                })}
+              </div>
             )}
             {canAdjustTimeReports ? (
               <div className="pt-2 mt-2 border-t">
