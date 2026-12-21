@@ -380,6 +380,8 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
+          created_by: string | null
+          created_by_name: string | null
           customer_id: string | null
           description: string | null
           economic_project_number: string | null
@@ -399,6 +401,8 @@ export type Database = {
         Insert: {
           active?: boolean
           created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
           customer_id?: string | null
           description?: string | null
           economic_project_number?: string | null
@@ -417,6 +421,8 @@ export type Database = {
         Update: {
           active?: boolean
           created_at?: string
+          created_by?: string | null
+          created_by_name?: string | null
           customer_id?: string | null
           description?: string | null
           economic_project_number?: string | null

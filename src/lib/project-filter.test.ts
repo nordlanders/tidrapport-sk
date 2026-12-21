@@ -46,6 +46,15 @@ describe("filterProjects", () => {
   it("searches on the type label", () => {
     expect(names({ search: "linje" })).toEqual(["Drift e-tjänster"]);
   });
+  it("finds the creator by name without matching unknown historical creators", () => {
+    const items = [
+      { ...base, name: "Projekt A", created_by_name: "Mikael Nordlander" },
+      { ...base, name: "Projekt B", created_by_name: "Anna Andersson" },
+      { ...base, name: "Äldre projekt", created_by_name: null },
+    ];
+    expect(filterProjects(items, { ...all, search: " NORDLANDER " }).map(p => p.name)).toEqual(["Projekt A"]);
+    expect(filterProjects(items, { ...all, search: "anna" }).map(p => p.name)).toEqual(["Projekt B"]);
+  });
   it("separates active and ended projects", () => {
     expect(names({ status: "ended" })).toEqual(["Avslutad förstudie"]);
     expect(names({ status: "active" })).toHaveLength(3);

@@ -24,6 +24,7 @@ import {
 } from '@/lib/project-filter';
 import type { ProjectFilters } from '@/lib/project-filter';
 import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectEndDate } from '@/lib/project-dates';
+import { fetchProjects } from '@/lib/projects-service';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
@@ -39,6 +40,8 @@ interface Project {
   pob_number: string | null;
   project_type: string | null;
   created_at: string;
+  created_by: string | null;
+  created_by_name: string | null;
   ended_on: string | null;
   customer: { name: string } | null;
   members: { user_id: string }[];
@@ -117,10 +120,9 @@ export default function ProjectsPage() {
 
   async function load() {
     setLoading(true);
-    const [{ data: pData }, { data: cData }, { data: uData }, { data: oData }] = await Promise.all([
-      supabase.from('projects')
-        .select('id, name, description, customer_id, active, is_public, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, pob_number, project_type, created_at, ended_on, customer:customers(name), members:project_members(user_id), organizations:project_organizations(organization_id)')
-        .order('name'),
+    try {
+    const [pData, { data: cData }, { data: uData }, { data: oData }] = await Promise.all([
+      fetchProjects(),
       supabase.from('customers').select('id, name').order('name'),
       supabase.from('profiles').select('id, full_name, email').order('full_name'),
       supabase.from('organizations').select('id, name').order('name'),
@@ -129,7 +131,11 @@ export default function ProjectsPage() {
     setCustomers(cData ?? []);
     setUsers(uData ?? []);
     setOrganizations(oData ?? []);
-    setLoading(false);
+    } catch {
+      toast({ title: 'Projektlistan kunde inte hämtas', description: 'Ladda om sidan och försök igen.', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
   }
 
   function openCreate() {
@@ -328,6 +334,9 @@ export default function ProjectsPage() {
                     <Input id="p-created" value={editing ? getProjectToday(new Date(editing.created_at)) : 'Sätts automatiskt när projektet sparas'} readOnly />
                   </div>
                   <div>
+                    <p>Skapad av: {editing ? editing.created_by_name ?? 'Okänd (äldre projekt)' : 'Registreras automatiskt när projektet sparas'}</p>
+                  </div>
+                  <div>
                     <Label htmlFor="p-ended">Avslutsdatum</Label>
                     <Input id="p-ended" type="date" value={endDate} onChange={(e) => {
                       setEndDate(e.target.value);
@@ -472,7 +481,7 @@ export default function ProjectsPage() {
                     id="pf-search"
                     type="search"
                     className="pl-9"
-                    placeholder="Namn, kund eller nummer"
+                    placeholder="Namn, kund, nummer eller skapare"
                     value={filters.search}
                     onChange={(e) => setFilter('q', e.target.value)}
                   />
@@ -542,6 +551,7 @@ export default function ProjectsPage() {
                       </div>
                       {p.description && <p className="text-sm text-muted-foreground mt-1">{p.description}</p>}
                       <p>Skapat: {getProjectToday(new Date(p.created_at))}{p.ended_on ? ` · Avslutsdatum: ${p.ended_on}` : ''}</p>
+                      <p>Skapad av: {p.created_by_name ?? 'Okänd (äldre projekt)'}</p>
                       <p className="text-xs text-muted-foreground mt-1">
                         {p.is_public
                           ? 'Tillgängligt för alla användare'

@@ -1,4 +1,4 @@
 # Aktuellt arbete
-- [x] Visa alla projekt i rapporter för linjechefer och administratörer.
-- [x] Separera projektval för egen tidregistrering från rapportåtkomst; behåll gemensamma projekt och direkt medlemskap som undantag.
-- [x] Kontrollera rapporternas projektlista, tester och visning för linjechef och administratör.
+- [x] Registrera och lås projektskaparen automatiskt utan att gissa äldre uppgifter.
+- [x] Visa skaparen och möjliggöra sökning i projektvyn.
+- [x] Kontrollera spårbarhet, sökning, tester och kodkontroll med tillfällig testanvändare; projekt och testroll städas bort.

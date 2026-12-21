@@ -27,6 +27,7 @@ export interface FilterableProject {
   project_type: string | null;
   is_public: boolean;
   customerName: string | null;
+  created_by_name?: string | null;
   organizationIds: string[];
   isActive: boolean;
 }
@@ -50,6 +51,7 @@ const matchesSearch = (project: FilterableProject, search: string): boolean => {
     project.name,
     project.description,
     project.customerName,
+    project.created_by_name,
     project.economic_project_number,
     project.pob_number,
     projectTypeLabel(project.project_type),
