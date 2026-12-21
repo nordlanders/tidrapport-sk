@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
+import { changeOwnPassword } from '@/lib/password-service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -53,24 +53,18 @@ export default function ChangePasswordPage() {
     }
 
     setSubmitting(true);
-    const { error: updateErr } = await supabase.auth.updateUser({ password });
-    if (updateErr) {
+    try {
+      await changeOwnPassword(password);
+    } catch (changeError) {
       setSubmitting(false);
       toast({
         title: 'Kunde inte uppdatera lösenord',
-        description: updateErr.message,
+        description: changeError instanceof Error ? changeError.message : undefined,
         variant: 'destructive',
       });
       return;
     }
-
-    if (user) {
-      await supabase
-        .from('profiles')
-        .update({ must_change_password: false })
-        .eq('id', user.id);
-      await refreshUserMeta();
-    }
+    await refreshUserMeta();
 
     setSubmitting(false);
     toast({ title: 'Lösenord uppdaterat' });
