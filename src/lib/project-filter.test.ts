@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterProjects, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel } from "./project-filter";
+import { PROJECT_TYPES, filterProjects, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel } from "./project-filter";
 import type { FilterableProject, ProjectFilters } from "./project-filter";
 
 const base: FilterableProject = {
@@ -26,9 +26,10 @@ const names = (filters: Partial<ProjectFilters>): string[] =>
   filterProjects(projects, { ...all, ...filters }).map((p) => p.name);
 
 describe("filterProjects", () => {
-  it.each([
-    ['system', 'System'], ['service', 'Tjänst'], ['object', 'Objekt'],
-  ] as const)('treats %s as its own searchable project type', (type, label) => {
+  it('uses one shared type for system, service and object', () => {
+    const type = 'object';
+    const label = 'System, tjänst eller objekt';
+    expect(PROJECT_TYPES).toEqual(['line', 'development', 'object']);
     const items = [
       { ...base, name: 'Digital arbetsplats', project_type: type },
       { ...base, name: 'Övrig utveckling', project_type: 'development' },
@@ -39,6 +40,13 @@ describe("filterProjects", () => {
     expect(parseProjectTypeFilter(type)).toBe(type);
     expect(projectTypeLabel(type)).toBe(label);
     expect(isObjectProjectType(type)).toBe(true);
+    for (const search of ['system', 'tjänst', 'objekt']) {
+      expect(filterProjects(items, { ...all, search })).toEqual([items[0]]);
+    }
+    for (const retiredType of ['system', 'service']) {
+      expect(parseProjectTypeFilter(retiredType)).toBe('all');
+      expect(isObjectProjectType(retiredType)).toBe(false);
+    }
   });
   it('finds object-linked projects by type and number', () => {
     const items = [{ ...base, name: 'Digital arbetsplats', linked_entity_type: 'system', object_number: '0123456' }];

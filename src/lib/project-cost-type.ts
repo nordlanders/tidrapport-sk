@@ -7,7 +7,7 @@ export interface ProjectCostDetails {
 }
 
 export const LINKED_ENTITY_LABELS: Record<string, string> = {
-  system: 'System', service: 'Tjänst', object: 'Objekt',
+  system: 'System', service: 'Tjänst', object: 'System, tjänst eller objekt',
 };
 
 export const projectNumberFieldState = (opexNumber: string, capexNumber: string, linkedEntityType?: string | null) => ({

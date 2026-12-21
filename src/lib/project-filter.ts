@@ -1,19 +1,17 @@
 // Project type and the search/filter rules for the project administration list.
 import { LINKED_ENTITY_LABELS } from './project-cost-type';
 
-export const PROJECT_TYPES = ['line', 'development', 'system', 'service', 'object'] as const;
+export const PROJECT_TYPES = ['line', 'development', 'object'] as const;
 export type ProjectType = (typeof PROJECT_TYPES)[number];
 
 export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
   line: 'Linje',
   development: 'Utvecklingsprojekt',
-  system: 'System',
-  service: 'Tjänst',
-  object: 'Objekt',
+  object: 'System, tjänst eller objekt',
 };
 
-export const isObjectProjectType = (value: string | null | undefined): value is 'system' | 'service' | 'object' =>
-  value === 'system' || value === 'service' || value === 'object';
+export const isObjectProjectType = (value: string | null | undefined): value is 'object' =>
+  value === 'object';
 
 export type ProjectTypeFilter = 'all' | 'unset' | ProjectType;
 export type ProjectStatusFilter = 'all' | 'active' | 'ended';

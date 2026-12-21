@@ -22,7 +22,7 @@ describe('project cost type', () => {
     expect(validateProjectCost({ ...base, linked_entity_type: 'invalid', object_number: '1234567' })).not.toBeNull();
   });
   it('labels system, service and object with the object number', () => {
-    for (const [linked_entity_type, label] of [['system', 'System'], ['service', 'Tjänst'], ['object', 'Objekt']]) {
+    for (const [linked_entity_type, label] of [['system', 'System'], ['service', 'Tjänst'], ['object', 'System, tjänst eller objekt']]) {
       expect(projectCostLabel({ ...base, linked_entity_type, object_number: '0123456' })).toBe(`${label} 0123456`);
     }
   });

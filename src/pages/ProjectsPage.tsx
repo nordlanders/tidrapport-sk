@@ -330,19 +330,16 @@ export default function ProjectsPage() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="p-type">Projekttyp</Label>
-                    <Select value={projectType} onValueChange={(value) => {
-                      setProjectType(value);
-                      if (!isObjectProjectType(value)) setObjectNumber('');
+                  <div className="flex flex-col gap-[var(--sk-spacing-8)]">
+                    <label className="sk-form-label" htmlFor="p-type">Projekttyp</label>
+                    <select id="p-type" className="sk-form-select sk-form-select-md w-full" value={projectType} aria-describedby="p-type-help" onChange={(event) => {
+                      setProjectType(event.target.value);
+                      if (!isObjectProjectType(event.target.value)) setObjectNumber('');
                     }}>
-                      <SelectTrigger id="p-type" aria-describedby="p-type-help"><SelectValue placeholder="Välj projekttyp" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NO_TYPE}>Ej angiven</SelectItem>
-                        {PROJECT_TYPES.map((t) => <SelectItem key={t} value={t} disabled={isObjectProjectType(t) && Boolean(opexNumber || economicNumber || isCapex)}>{PROJECT_TYPE_LABELS[t]}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                    <p id="p-type-help">System, Tjänst och Objekt kräver ett sjusiffrigt objektnummer och kan inte ha OPEX/CAPEX. Töm befintligt OPEX/CAPEX-nummer för att välja någon av dessa typer.</p>
+                      <option value={NO_TYPE}>Ej angiven</option>
+                      {PROJECT_TYPES.map((t) => <option key={t} value={t} disabled={isObjectProjectType(t) && Boolean(opexNumber || economicNumber || isCapex)}>{PROJECT_TYPE_LABELS[t]}</option>)}
+                    </select>
+                    <p id="p-type-help">Projekttypen ”System, tjänst eller objekt” kräver ett sjusiffrigt objektnummer och kan inte ha OPEX/CAPEX. Töm befintligt OPEX/CAPEX-nummer för att välja denna typ.</p>
                   </div>
                   <div className="flex items-center justify-between">
                     <Label htmlFor="p-active">Aktivt</Label>
@@ -521,16 +518,13 @@ export default function ProjectsPage() {
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="pf-type">Projekttyp</Label>
-                <Select value={filters.type} onValueChange={(v) => setFilter('type', v)}>
-                  <SelectTrigger id="pf-type"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Alla typer</SelectItem>
-                    {PROJECT_TYPES.map((t) => <SelectItem key={t} value={t}>{PROJECT_TYPE_LABELS[t]}</SelectItem>)}
-                    <SelectItem value="unset">Ej angiven</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="flex flex-col gap-[var(--sk-spacing-8)]">
+                <label className="sk-form-label" htmlFor="pf-type">Projekttyp</label>
+                <select id="pf-type" className="sk-form-select sk-form-select-md w-full" value={filters.type} onChange={(event) => setFilter('type', event.target.value)}>
+                  <option value="all">Alla typer</option>
+                  {PROJECT_TYPES.map((t) => <option key={t} value={t}>{PROJECT_TYPE_LABELS[t]}</option>)}
+                  <option value="unset">Ej angiven</option>
+                </select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="pf-status">Status</Label>
