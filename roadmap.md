@@ -5,3 +5,9 @@
 - [x] Timbudget per projekt med förbrukningsmätare (alla registrerade timmar räknas).
 - [x] Projektledare per projekt med uppföljning i Projektrapport.
 - [x] Kontroll i appen och kodgranskning av de fem funktionerna.
+
+# Projektvyn
+- [x] Kontrollera och ta bort testkontots administratörsroll.
+- [x] Aktiva som standard, med fortsatt val av Alla och Avslutade.
+- [x] Enhetliga typsnitt och fältstilar på projektvyn och i dialogen.
+- [x] Tester och kontroll i webbläsaren.

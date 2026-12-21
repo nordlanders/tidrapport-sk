@@ -51,7 +51,7 @@ export const parseProjectTypeFilter = (value: string | null): ProjectTypeFilter 
   value === 'unset' || isProjectType(value) ? value : 'all';
 
 export const parseProjectStatusFilter = (value: string | null): ProjectStatusFilter =>
-  value === 'active' || value === 'ended' ? value : 'all';
+  value === 'all' || value === 'active' || value === 'ended' ? value : 'active';
 
 const matchesSearch = (project: FilterableProject, search: string): boolean => {
   const needle = search.trim().toLocaleLowerCase('sv');

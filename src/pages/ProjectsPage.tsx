@@ -4,19 +4,13 @@ import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger
 } from '@/components/ui/dialog';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Loader2, Plus, Pencil, Trash2, FolderKanban, Search } from 'lucide-react';
+import { Loader2, Plus, Pencil, Trash2, FolderKanban } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { isValidPobNumber } from '@/lib/project-billing';
 import {
@@ -123,12 +117,10 @@ export default function ProjectsPage() {
     [projects, filters],
   );
 
-  const hasFilters = filters.search !== '' || filters.type !== 'all' || filters.status !== 'all' || filters.organizationId !== 'all';
-
   function setFilter(key: 'q' | 'type' | 'status' | 'org', value: string) {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      if (value === '' || value === 'all') next.delete(key); else next.set(key, value);
+      if (value === '' || (key === 'status' ? value === 'active' : value === 'all')) next.delete(key); else next.set(key, value);
       return next;
     }, { replace: true });
   }
@@ -318,7 +310,7 @@ export default function ProjectsPage() {
     <ProtectedPage requireAdmin>
       <div className="space-y-6 fade-in">
         <div>
-          <h1 className="text-3xl font-bold">Projekt</h1>
+          <h1 className="text-h1-sm">Projekt</h1>
           <p className="text-muted-foreground mt-1">Hantera projekt och medlemmar</p>
         </div>
 
@@ -327,10 +319,10 @@ export default function ProjectsPage() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <FolderKanban className="h-5 w-5 text-primary" />
-                Alla projekt
+                {filters.status === 'active' ? 'Aktiva projekt' : filters.status === 'ended' ? 'Avslutade projekt' : 'Alla projekt'}
               </CardTitle>
               <CardDescription>
-                {hasFilters ? `${filteredProjects.length} av ${projects.length} projekt` : `${projects.length} projekt`}
+                {`${filteredProjects.length} av ${projects.length} projekt`}
               </CardDescription>
             </div>
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -339,29 +331,26 @@ export default function ProjectsPage() {
                   <Plus className="h-4 w-4" /> Nytt projekt
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[525px] max-h-[85vh] overflow-y-auto">
+              <DialogContent className="max-w-[var(--sk-screens-sm)] max-h-screen overflow-y-auto font-sans">
                 <DialogHeader>
-                  <DialogTitle>{editing ? 'Redigera projekt' : 'Nytt projekt'}</DialogTitle>
+                  <DialogTitle className="font-header text-h2-sm">{editing ? 'Redigera projekt' : 'Nytt projekt'}</DialogTitle>
                   <DialogDescription>Fyll i projektets uppgifter.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
-                    <Label htmlFor="p-name">Namn</Label>
-                    <Input id="p-name" value={name} onChange={(e) => setName(e.target.value)} />
+                    <label className="sk-form-label" htmlFor="p-name">Namn</label>
+                    <input className="sk-form-input sk-form-input-md w-full" id="p-name" value={name} onChange={(e) => setName(e.target.value)} />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="p-desc">Beskrivning</Label>
-                    <Textarea id="p-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+                    <label className="sk-form-label" htmlFor="p-desc">Beskrivning</label>
+                    <textarea className="sk-form-input sk-form-input-md sk-form-input-textarea w-full" id="p-desc" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="p-cust">Kund</Label>
-                    <Select value={customerId} onValueChange={setCustomerId}>
-                      <SelectTrigger id="p-cust"><SelectValue placeholder="Välj kund" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Ingen kund</SelectItem>
-                        {customers.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
+                    <label className="sk-form-label" htmlFor="p-cust">Kund</label>
+                    <select id="p-cust" className="sk-form-select sk-form-select-md w-full" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
+                      <option value="none">Ingen kund</option>
+                      {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
                   </div>
                   <div className="flex flex-col gap-[var(--sk-spacing-8)]">
                     <label className="sk-form-label" htmlFor="p-type">Projekttyp</label>
@@ -372,34 +361,34 @@ export default function ProjectsPage() {
                       <option value={NO_TYPE}>Ej angiven</option>
                       {PROJECT_TYPES.map((t) => <option key={t} value={t} disabled={isObjectProjectType(t) && Boolean(opexNumber || economicNumber || isCapex)}>{PROJECT_TYPE_LABELS[t]}</option>)}
                     </select>
-                    <p id="p-type-help">Projekttypen ”System, tjänst eller objekt” kräver ett sjusiffrigt objektnummer och kan inte ha OPEX/CAPEX. Töm befintligt OPEX/CAPEX-nummer för att välja denna typ.</p>
+                    <p id="p-type-help" className="text-small text-dark-secondary">Projekttypen ”System, tjänst eller objekt” kräver ett sjusiffrigt objektnummer och kan inte ha OPEX/CAPEX. Töm befintligt OPEX/CAPEX-nummer för att välja denna typ.</p>
                   </div>
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="p-active">Aktivt</Label>
+                    <label className="sk-form-label" htmlFor="p-active">Aktivt</label>
                     <Switch id="p-active" checked={active} onCheckedChange={(value) => {
                       setActive(value);
                       setEndDate(value ? '' : getProjectToday());
                     }} />
                   </div>
                   <div>
-                    <Label htmlFor="p-created">Skapandedatum</Label>
-                    <Input id="p-created" value={editing ? getProjectToday(new Date(editing.created_at)) : 'Sätts automatiskt när projektet sparas'} readOnly />
+                    <label className="sk-form-label" htmlFor="p-created">Skapandedatum</label>
+                    <input className="sk-form-input sk-form-input-md w-full" id="p-created" value={editing ? getProjectToday(new Date(editing.created_at)) : 'Sätts automatiskt när projektet sparas'} readOnly />
                   </div>
                   <div>
-                    <p>Skapad av: {editing ? editing.created_by_name ?? 'Okänd (äldre projekt)' : 'Registreras automatiskt när projektet sparas'}</p>
+                    <p className="text-small text-dark-secondary">Skapad av: {editing ? editing.created_by_name ?? 'Okänd (äldre projekt)' : 'Registreras automatiskt när projektet sparas'}</p>
                   </div>
                   <div>
-                    <Label htmlFor="p-ended">Avslutsdatum</Label>
-                    <Input id="p-ended" type="date" value={endDate} onChange={(e) => {
+                    <label className="sk-form-label" htmlFor="p-ended">Avslutsdatum</label>
+                    <input className="sk-form-input sk-form-input-md w-full" id="p-ended" type="date" value={endDate} onChange={(e) => {
                       setEndDate(e.target.value);
                       setActive(resolveProjectActive(active, e.target.value));
                     }} aria-describedby="p-ended-help" />
-                    <p id="p-ended-help">Ett framtida datum planerar avslutet. Projektet är aktivt fram till avslutsdatumet och avslutas då automatiskt. När projektet inaktiveras utan datum sätts dagens datum.</p>
+                    <p id="p-ended-help" className="text-small text-dark-secondary">Ett framtida datum planerar avslutet. Projektet är aktivt fram till avslutsdatumet och avslutas då automatiskt. När projektet inaktiveras utan datum sätts dagens datum.</p>
                   </div>
                   <div className="flex items-center justify-between gap-4 rounded-md border p-3">
                     <div className="space-y-0.5">
-                      <Label htmlFor="p-public">Öppet för alla användare</Label>
-                      <p className="text-xs text-muted-foreground">
+                      <label className="sk-form-label" htmlFor="p-public">Öppet för alla användare</label>
+                      <p className="text-small text-dark-secondary">
                         Alla nuvarande och framtida användare kan rapportera tid på projektet.
                       </p>
                     </div>
@@ -407,8 +396,8 @@ export default function ProjectsPage() {
                   </div>
                   <div className="flex items-center justify-between gap-4 rounded-md border p-3">
                     <div className="space-y-0.5">
-                      <Label htmlFor="p-restrict">Endast egna aktiviteter</Label>
-                      <p className="text-xs text-muted-foreground">
+                      <label className="sk-form-label" htmlFor="p-restrict">Endast egna aktiviteter</label>
+                      <p className="text-small text-dark-secondary">
                         När detta är på visas bara aktiviteter som specifikt kopplats till projektet i tidsregistreringen – generiska aktiviteter exkluderas.
                       </p>
                     </div>
@@ -416,8 +405,8 @@ export default function ProjectsPage() {
                   </div>
                   <div className="flex items-center justify-between gap-4 rounded-md border p-3">
                     <div className="space-y-0.5">
-                      <Label htmlFor="p-require-tt">Kräv val av tidstyp</Label>
-                      <p className="text-xs text-muted-foreground">
+                      <label className="sk-form-label" htmlFor="p-require-tt">Kräv val av tidstyp</label>
+                      <p className="text-small text-dark-secondary">
                         När detta är av visas ingen tidstyp-väljare i tidsregistreringen för projektet – all tid sparas som normaltid.
                       </p>
                     </div>
@@ -425,8 +414,8 @@ export default function ProjectsPage() {
                   </div>
                   <div className="flex items-center justify-between gap-4 rounded-md border p-3">
                     <div className="space-y-0.5">
-                      <Label htmlFor="p-default">Visa som standardrad för alla</Label>
-                      <p className="text-xs text-muted-foreground">
+                      <label className="sk-form-label" htmlFor="p-default">Visa som standardrad för alla</label>
+                      <p className="text-small text-dark-secondary">
                         Projektet läggs automatiskt till som en rad i tidsregistreringen för alla användare varje vecka.
                       </p>
                     </div>
@@ -436,27 +425,27 @@ export default function ProjectsPage() {
                     <legend className="sk-form-label">Projektnummer</legend>
                     {linkedEntityType && <div className="flex flex-col gap-[var(--sk-spacing-6)]">
                       <label className="sk-form-label" htmlFor="p-object">Objektnummer</label>
-                      <input id="p-object" className="sk-form-input sk-form-input-md" inputMode="numeric" maxLength={7}
+                      <input id="p-object" className="sk-form-input sk-form-input-md w-full" inputMode="numeric" maxLength={7}
                         required value={objectNumber} aria-describedby="p-object-help"
                         onChange={(event) => setObjectNumber(event.target.value.replace(/\D/g, '').slice(0, 7))} />
-                      <p id="p-object-help">Obligatoriskt. Exakt sju siffror, även inledande nollor behålls.</p>
+                      <p id="p-object-help" className="text-small text-dark-secondary">Obligatoriskt. Exakt sju siffror, även inledande nollor behålls.</p>
                     </div>}
-                    <p id="p-number-help">{linkedEntityType ? 'OPEX och CAPEX är låsta för denna projekttyp. Välj Linje, Utvecklingsprojekt eller Ej angiven om projektet i stället ska ha ett OPEX- eller CAPEX-projektnummer.' : 'Ange OPEX eller CAPEX. När du skriver i ett fält låses det andra. Töm numret för att byta typ. Behövs båda typerna ska du skapa två olika projekt.'}</p>
+                    <p id="p-number-help" className="text-small text-dark-secondary">{linkedEntityType ? 'OPEX och CAPEX är låsta för denna projekttyp. Välj Linje, Utvecklingsprojekt eller Ej angiven om projektet i stället ska ha ett OPEX- eller CAPEX-projektnummer.' : 'Ange OPEX eller CAPEX. När du skriver i ett fält låses det andra. Töm numret för att byta typ. Behövs båda typerna ska du skapa två olika projekt.'}</p>
                     <div className="grid md:grid-cols-2 gap-[var(--sk-spacing-16)]">
                       <div className="flex flex-col gap-[var(--sk-spacing-6)]">
                         <label className="sk-form-label" htmlFor="p-opex">OPEX-projektnummer</label>
-                        <input className="sk-form-input sk-form-input-md disabled:bg-[var(--sk-colors-background-200)]" id="p-opex" inputMode="numeric" maxLength={5} value={opexNumber}
+                        <input className="sk-form-input sk-form-input-md w-full" id="p-opex" inputMode="numeric" maxLength={5} value={opexNumber}
                           disabled={numberFields.opexDisabled}
                           onChange={(event) => {
                             setOpexNumber(event.target.value.replace(/\D/g, '').slice(0, 5));
                             setIsCapex(false);
                           }}
                           aria-describedby="p-opex-help" />
-                        <p id="p-opex-help">Valfritt. Fem siffror, börjar på 1.{linkedEntityType ? ' Låst för denna projekttyp.' : numberFields.opexDisabled ? ' Låst eftersom CAPEX-numret är ifyllt.' : ''}</p>
+                        <p id="p-opex-help" className="text-small text-dark-secondary">Valfritt. Fem siffror, börjar på 1.{linkedEntityType ? ' Låst för denna projekttyp.' : numberFields.opexDisabled ? ' Låst eftersom CAPEX-numret är ifyllt.' : ''}</p>
                       </div>
                       <div className="flex flex-col gap-[var(--sk-spacing-6)]">
                         <label className="sk-form-label" htmlFor="p-econ">CAPEX-projektnummer</label>
-                        <input className="sk-form-input sk-form-input-md disabled:bg-[var(--sk-colors-background-200)]" id="p-econ" inputMode="numeric" maxLength={5} value={economicNumber}
+                        <input className="sk-form-input sk-form-input-md w-full" id="p-econ" inputMode="numeric" maxLength={5} value={economicNumber}
                           disabled={numberFields.capexDisabled}
                           onChange={(event) => {
                             const number = event.target.value.replace(/\D/g, '').slice(0, 5);
@@ -464,38 +453,38 @@ export default function ProjectsPage() {
                             setIsCapex(Boolean(number));
                           }}
                           aria-describedby="p-capex-help" />
-                        <p id="p-capex-help">Valfritt. Fem siffror, börjar på 9.{linkedEntityType ? ' Låst för denna projekttyp.' : numberFields.capexDisabled ? ' Låst eftersom OPEX-numret är ifyllt.' : ''}</p>
+                        <p id="p-capex-help" className="text-small text-dark-secondary">Valfritt. Fem siffror, börjar på 9.{linkedEntityType ? ' Låst för denna projekttyp.' : numberFields.capexDisabled ? ' Låst eftersom OPEX-numret är ifyllt.' : ''}</p>
                       </div>
                     </div>
                   </fieldset>
                   <div className="space-y-2">
-                    <Label htmlFor="p-pob">POB-nummer</Label>
-                    <Input
+                    <label className="sk-form-label" htmlFor="p-pob">POB-nummer</label>
+                    <input className="sk-form-input sk-form-input-md w-full"
                       id="p-pob"
                       inputMode="numeric"
                       placeholder="Minst 7 siffror"
                       value={pobNumber}
                       onChange={(e) => setPobNumber(e.target.value.replace(/\D/g, ''))}
                     />
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-small text-dark-secondary">
                       Valfritt. Ange för projekt som ska debiteras – endast siffror, minst 7 stycken.
                       På ett projekt med POB-nummer går det bara att rapportera tid med debiterbara tidstyper.
                     </p>
                   </div>
                   <div className="flex flex-col gap-[var(--sk-spacing-6)]">
                     <label className="sk-form-label" htmlFor="p-budget">Timbudget</label>
-                    <input id="p-budget" className="sk-form-input sk-form-input-md" inputMode="decimal" value={budgetInput}
+                    <input id="p-budget" className="sk-form-input sk-form-input-md w-full" inputMode="decimal" value={budgetInput}
                       aria-describedby="p-budget-help" onChange={(event) => setBudgetInput(event.target.value)} />
-                    <p id="p-budget-help">Valfritt. Antal timmar projektet får förbruka. Alla registrerade timmar räknas, och projektet varnar vid 80 % och när budgeten är överskriden.</p>
+                    <p id="p-budget-help" className="text-small text-dark-secondary">Valfritt. Antal timmar projektet får förbruka. Alla registrerade timmar räknas, och projektet varnar vid 80 % och när budgeten är överskriden.</p>
                   </div>
                   <div className="space-y-2">
-                    <Label>Projektledare</Label>
-                    <p className="text-xs text-muted-foreground">
+                    <label className="sk-form-label">Projektledare</label>
+                    <p className="text-small text-dark-secondary">
                       Projektledare ser all tid som rapporterats på projektet och kan följa upp budgeten under Rapporter. De kan inte ändra eller godkänna andras tid.
                     </p>
                     <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
                       {users.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Inga användare</p>
+                        <p className="text-small text-dark-secondary">Inga användare</p>
                       ) : users.map((u) => (
                         <label key={u.id} className="flex items-center gap-2 text-sm cursor-pointer">
                           <Checkbox
@@ -511,13 +500,13 @@ export default function ProjectsPage() {
                   </div>
                   {!isPublic && (
                     <div className="space-y-2">
-                      <Label>Organisationer som ser projektet</Label>
-                      <p className="text-xs text-muted-foreground">
+                      <label className="sk-form-label">Organisationer som ser projektet</label>
+                      <p className="text-small text-dark-secondary">
                         Alla i de valda organisationerna ser projektet och kan rapportera tid på det, utöver medlemmarna nedan.
                       </p>
                       <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
                         {organizations.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">Inga organisationer finns upplagda</p>
+                          <p className="text-small text-dark-secondary">Inga organisationer finns upplagda</p>
                         ) : organizations.map((o) => (
                           <label key={o.id} className="flex items-center gap-2 text-sm cursor-pointer">
                             <Checkbox
@@ -534,10 +523,10 @@ export default function ProjectsPage() {
                   )}
                   {!isPublic && (
                     <div className="space-y-2">
-                      <Label>Medlemmar</Label>
+                      <label className="sk-form-label">Medlemmar</label>
                       <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
                         {users.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">Inga användare</p>
+                          <p className="text-small text-dark-secondary">Inga användare</p>
                         ) : users.map((u) => (
                           <label key={u.id} className="flex items-center gap-2 text-sm cursor-pointer">
                             <Checkbox
@@ -565,13 +554,11 @@ export default function ProjectsPage() {
           <CardContent>
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4 mb-4">
               <div className="space-y-2">
-                <Label htmlFor="pf-search">Sök projekt</Label>
+                <label className="sk-form-label" htmlFor="pf-search">Sök projekt</label>
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                  <Input
+                  <input className="sk-form-input sk-form-input-md w-full"
                     id="pf-search"
                     type="search"
-                    className="pl-9"
                     placeholder="Namn, kund, nummer eller skapare"
                     value={filters.search}
                     onChange={(e) => setFilter('q', e.target.value)}
@@ -587,25 +574,19 @@ export default function ProjectsPage() {
                 </select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="pf-status">Status</Label>
-                <Select value={filters.status} onValueChange={(v) => setFilter('status', v)}>
-                  <SelectTrigger id="pf-status"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Alla</SelectItem>
-                    <SelectItem value="active">Aktiva</SelectItem>
-                    <SelectItem value="ended">Avslutade</SelectItem>
-                  </SelectContent>
-                </Select>
+                <label className="sk-form-label" htmlFor="pf-status">Status</label>
+                <select id="pf-status" className="sk-form-select sk-form-select-md w-full" value={filters.status} onChange={(event) => setFilter('status', event.target.value)}>
+                  <option value="active">Aktiva</option>
+                  <option value="all">Alla</option>
+                  <option value="ended">Avslutade</option>
+                </select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="pf-org">Synligt för organisation</Label>
-                <Select value={filters.organizationId} onValueChange={(v) => setFilter('org', v)}>
-                  <SelectTrigger id="pf-org"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Alla organisationer</SelectItem>
-                    {organizations.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <label className="sk-form-label" htmlFor="pf-org">Synligt för organisation</label>
+                <select id="pf-org" className="sk-form-select sk-form-select-md w-full" value={filters.organizationId} onChange={(event) => setFilter('org', event.target.value)}>
+                  <option value="all">Alla organisationer</option>
+                  {organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                </select>
               </div>
             </div>
             {loading ? (
@@ -637,18 +618,18 @@ export default function ProjectsPage() {
                         {p.is_default && <Badge>Standardrad</Badge>}
                         {p.customer && <Badge variant="outline">{p.customer.name}</Badge>}
                       </div>
-                      {p.description && <p className="text-sm text-muted-foreground mt-1">{p.description}</p>}
-                      <p>Skapat: {getProjectToday(new Date(p.created_at))}{p.ended_on ? ` · Avslutsdatum: ${p.ended_on}` : ''}</p>
-                      <p>Skapad av: {p.created_by_name ?? 'Okänd (äldre projekt)'}</p>
+                      {p.description && <p className="text-small text-dark-secondary mt-1">{p.description}</p>}
+                      <p className="text-small text-dark-secondary">Skapat: {getProjectToday(new Date(p.created_at))}{p.ended_on ? ` · Avslutsdatum: ${p.ended_on}` : ''}</p>
+                      <p className="text-small text-dark-secondary">Skapad av: {p.created_by_name ?? 'Okänd (äldre projekt)'}</p>
                       {p.managers.length > 0 && (
-                        <p>Projektledare: {p.managers.map((m) => userNames.get(m.user_id) ?? 'Okänd användare').join(', ')}</p>
+                        <p className="text-small text-dark-secondary">Projektledare: {p.managers.map((m) => userNames.get(m.user_id) ?? 'Okänd användare').join(', ')}</p>
                       )}
                       {p.budget_hours != null && (
                         <div className="mt-2 max-w-md">
                           <ProjectBudgetMeter usedHours={projectHours[p.id]?.total ?? 0} budgetHours={p.budget_hours} />
                         </div>
                       )}
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <p className="text-small text-dark-secondary mt-1">
                         {p.is_public
                           ? 'Tillgängligt för alla användare'
                           : `${p.members.length} medlem${p.members.length === 1 ? '' : 'mar'} · ${p.organizations.length} organisation${p.organizations.length === 1 ? '' : 'er'}`}

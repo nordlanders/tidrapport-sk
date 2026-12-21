@@ -105,10 +105,15 @@ describe("filterProjects", () => {
 });
 
 describe("filter parsing", () => {
-  it("falls back to all for unknown values", () => {
+  it("uses the default for unknown values", () => {
     expect(parseProjectTypeFilter("something")).toBe("all");
     expect(parseProjectTypeFilter(null)).toBe("all");
-    expect(parseProjectStatusFilter("x")).toBe("all");
+    expect(parseProjectStatusFilter("x")).toBe("active");
+  });
+  it("defaults to active projects without hiding the explicit all option", () => {
+    expect(parseProjectStatusFilter(null)).toBe("active");
+    expect(names({ status: parseProjectStatusFilter(null) })).toEqual(["Drift e-tjänster", "Nytt ärendesystem", "Intern administration"]);
+    expect(names({ status: parseProjectStatusFilter("all") })).toHaveLength(4);
   });
   it("keeps known values", () => {
     expect(parseProjectTypeFilter("line")).toBe("line");
