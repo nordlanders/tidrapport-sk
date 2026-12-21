@@ -1683,7 +1683,8 @@ export default function TimePage() {
                                 <div className="flex items-center gap-2">
                                   {dragHandle}
                                   <div className="flex-1">
-                                    <Input
+                                    <input
+                                      className="sk-form-input sk-form-input-sm"
                                       type="search"
                                       aria-label="Sök projekt på namn, OPEX, CAPEX eller POB-nummer"
                                       placeholder="Sök namn, OPEX, CAPEX eller POB#"
@@ -1694,7 +1695,7 @@ export default function TimePage() {
                                       value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
                                       onValueChange={(v) => changeRowProject(row, v)}
                                     >
-                                      <SelectTrigger className="h-9" aria-label="Välj projekt">
+                                      <SelectTrigger aria-label="Välj projekt">
                                         <SelectValue placeholder={canCollapse ? "Samma projekt" : "Välj projekt"} />
                                       </SelectTrigger>
                                       <SelectContent>
