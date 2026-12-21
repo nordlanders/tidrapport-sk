@@ -169,6 +169,20 @@
       "when": 1797886397343,
       "tag": "0023_allow_admins_to_update_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797886775796,
+      "tag": "0024_project_budget_managers_and_summaries",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797887149812,
+      "tag": "0025_limit_approval_lists_to_review_scope",
+      "breakpoints": true
     }
   ]
 }

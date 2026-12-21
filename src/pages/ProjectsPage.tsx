@@ -27,6 +27,10 @@ import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectE
 import { fetchProjects } from '@/lib/projects-service';
 import { projectCostLabel, projectNumberFieldState, validateProjectCost } from '@/lib/project-cost-type';
 import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchProjectHours } from '@/lib/project-followup-service';
+import { parseBudgetInput } from '@/lib/project-budget';
+import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
@@ -51,6 +55,8 @@ interface Project {
   customer: { name: string } | null;
   members: { user_id: string }[];
   organizations: { organization_id: string }[];
+  budget_hours: number | null;
+  managers: { user_id: string }[];
 }
 
 const NO_TYPE = 'none';
@@ -85,6 +91,16 @@ export default function ProjectsPage() {
   const [projectType, setProjectType] = useState<string>(NO_TYPE);
   const linkedEntityType = isObjectProjectType(projectType) ? projectType : '';
   const [organizationIds, setOrganizationIds] = useState<string[]>([]);
+  const [managerIds, setManagerIds] = useState<string[]>([]);
+  const [budgetInput, setBudgetInput] = useState('');
+  const queryClient = useQueryClient();
+  const budgetProjectIds = useMemo(() => projects.filter((p) => p.budget_hours != null).map((p) => p.id), [projects]);
+  const { data: projectHours = {} } = useQuery({
+    queryKey: ['project-hours', budgetProjectIds],
+    queryFn: () => fetchProjectHours(budgetProjectIds),
+    enabled: budgetProjectIds.length > 0,
+  });
+  const userNames = useMemo(() => new Map(users.map((u) => [u.id, u.full_name || u.email])), [users]);
   const numberFields = projectNumberFieldState(opexNumber, economicNumber, linkedEntityType);
 
   const filters: ProjectFilters = useMemo(() => ({
@@ -152,7 +168,7 @@ export default function ProjectsPage() {
     setOpexNumber('');
     setEditing(null);
     setEndDate('');
-    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setIsCapex(false); setEconomicNumber(''); setPobNumber(''); setMemberIds([]); setProjectType(NO_TYPE); setOrganizationIds([]);
+    setName(''); setDescription(''); setCustomerId('none'); setActive(true); setIsPublic(false); setRestrictActivities(false); setRequireTimeType(true); setIsDefault(false); setIsCapex(false); setEconomicNumber(''); setPobNumber(''); setMemberIds([]); setProjectType(NO_TYPE); setOrganizationIds([]); setManagerIds([]); setBudgetInput('');
     setDialogOpen(true);
   }
 
@@ -175,6 +191,8 @@ export default function ProjectsPage() {
     setMemberIds(p.members.map(m => m.user_id));
     setProjectType(p.project_type ?? NO_TYPE);
     setOrganizationIds(p.organizations.map(o => o.organization_id));
+    setManagerIds(p.managers.map(m => m.user_id));
+    setBudgetInput(p.budget_hours == null ? '' : String(p.budget_hours).replace('.', ','));
     setDialogOpen(true);
   }
 
@@ -196,9 +214,15 @@ export default function ProjectsPage() {
       toast({ title: 'Ogiltigt POB-nummer', description: 'POB-numret får bara innehålla siffror och måste vara minst 7 siffror långt.', variant: 'destructive' });
       return;
     }
+    const budget = parseBudgetInput(budgetInput);
+    if (budget === undefined) {
+      toast({ title: 'Ogiltig timbudget', description: 'Ange timbudgeten som ett tal större än noll, till exempel 250 eller 37,5. Lämna fältet tomt om projektet saknar budget.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
+        budget_hours: budget,
         name: name.trim(),
         description: description.trim() || null,
         customer_id: customerId === 'none' ? null : customerId,
@@ -224,6 +248,8 @@ export default function ProjectsPage() {
         await supabase.from('project_members').delete().eq('project_id', projectId);
         const { error: orgDeleteError } = await supabase.from('project_organizations').delete().eq('project_id', projectId);
         if (orgDeleteError) throw orgDeleteError;
+        const { error: managerDeleteError } = await supabase.from('project_managers').delete().eq('project_id', projectId);
+        if (managerDeleteError) throw managerDeleteError;
       } else {
         const { data, error } = await supabase.from('projects').insert(payload).select('id').single();
         if (error) throw error;
@@ -238,6 +264,13 @@ export default function ProjectsPage() {
           .insert(organizationIds.map(organization_id => ({ project_id: projectId, organization_id })));
         if (orgInsertError) throw orgInsertError;
       }
+      if (managerIds.length) {
+        const { error: managerInsertError } = await supabase
+          .from('project_managers')
+          .insert(managerIds.map(user_id => ({ project_id: projectId, user_id })));
+        if (managerInsertError) throw managerInsertError;
+      }
+      void queryClient.invalidateQueries({ queryKey: ['project-hours'] });
       toast({ title: editing ? 'Projekt uppdaterat' : 'Projekt skapat' });
       setDialogOpen(false);
       load();
@@ -449,6 +482,33 @@ export default function ProjectsPage() {
                       På ett projekt med POB-nummer går det bara att rapportera tid med debiterbara tidstyper.
                     </p>
                   </div>
+                  <div className="flex flex-col gap-[var(--sk-spacing-6)]">
+                    <label className="sk-form-label" htmlFor="p-budget">Timbudget</label>
+                    <input id="p-budget" className="sk-form-input sk-form-input-md" inputMode="decimal" value={budgetInput}
+                      aria-describedby="p-budget-help" onChange={(event) => setBudgetInput(event.target.value)} />
+                    <p id="p-budget-help">Valfritt. Antal timmar projektet får förbruka. Alla registrerade timmar räknas, och projektet varnar vid 80 % och när budgeten är överskriden.</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Projektledare</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Projektledare ser all tid som rapporterats på projektet och kan följa upp budgeten under Rapporter. De kan inte ändra eller godkänna andras tid.
+                    </p>
+                    <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                      {users.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">Inga användare</p>
+                      ) : users.map((u) => (
+                        <label key={u.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                          <Checkbox
+                            checked={managerIds.includes(u.id)}
+                            onCheckedChange={(v) => {
+                              setManagerIds(v ? [...managerIds, u.id] : managerIds.filter(id => id !== u.id));
+                            }}
+                          />
+                          <span>{u.full_name || u.email}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
                   {!isPublic && (
                     <div className="space-y-2">
                       <Label>Organisationer som ser projektet</Label>
@@ -580,6 +640,14 @@ export default function ProjectsPage() {
                       {p.description && <p className="text-sm text-muted-foreground mt-1">{p.description}</p>}
                       <p>Skapat: {getProjectToday(new Date(p.created_at))}{p.ended_on ? ` · Avslutsdatum: ${p.ended_on}` : ''}</p>
                       <p>Skapad av: {p.created_by_name ?? 'Okänd (äldre projekt)'}</p>
+                      {p.managers.length > 0 && (
+                        <p>Projektledare: {p.managers.map((m) => userNames.get(m.user_id) ?? 'Okänd användare').join(', ')}</p>
+                      )}
+                      {p.budget_hours != null && (
+                        <div className="mt-2 max-w-md">
+                          <ProjectBudgetMeter usedHours={projectHours[p.id]?.total ?? 0} budgetHours={p.budget_hours} />
+                        </div>
+                      )}
                       <p className="text-xs text-muted-foreground mt-1">
                         {p.is_public
                           ? 'Tillgängligt för alla användare'

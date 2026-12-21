@@ -10,3 +10,4 @@
 - Capture project creator identity and name in an immutable database trigger, not client payloads; preserve the name snapshot and leave legacy creators unknown to avoid forged or guessed attribution.
 - Enforce OPEX/CAPEX number exclusivity and format in the database and mirror validation in `project-cost-type`; reuse its labels for current and historical time reporting to keep classification consistent.
 - Treat system/service/object as one shared project type; derive the compatibility link field in a database trigger, and enforce seven-digit object numbers and exclusion of OPEX/CAPEX with constraints mirrored in `project-cost-type`, so labels and numbering rules cannot drift.
+- Appoint project managers per project in `project_managers` and grant them read-only access to that project's time through `is_project_manager`/`can_view_project` and a dedicated SELECT policy; never widen write, approval or absence access, so follow-up cannot bypass review.

@@ -298,6 +298,47 @@ export type Database = {
           },
         ]
       }
+      project_managers: {
+        Row: {
+          created_at: string
+          project_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_managers_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "active_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_managers_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_managers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_members: {
         Row: {
           created_at: string
@@ -379,6 +420,7 @@ export type Database = {
       projects: {
         Row: {
           active: boolean
+          budget_hours: number | null
           created_at: string
           created_by: string | null
           created_by_name: string | null
@@ -403,6 +445,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          budget_hours?: number | null
           created_at?: string
           created_by?: string | null
           created_by_name?: string | null
@@ -426,6 +469,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          budget_hours?: number | null
           created_at?: string
           created_by?: string | null
           created_by_name?: string | null
@@ -909,6 +953,15 @@ export type Database = {
       }
     }
     Functions: {
+      absence_summary: {
+        Args: { _from: string; _to: string; _user_id: string }
+        Returns: {
+          absence_reason_id: string
+          approved_hours: number
+          reason_name: string
+          total_hours: number
+        }[]
+      }
       admin_get_customers: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -961,13 +1014,64 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_project_manager: {
+        Args: { _project_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_project_member: {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
       }
+      my_unsubmitted_weeks: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          total_hours: number
+          week_start: string
+        }[]
+      }
+      project_hours_summary: {
+        Args: { _project_ids: string[] }
+        Returns: {
+          approved_hours: number
+          draft_hours: number
+          project_id: string
+          returned_hours: number
+          submitted_hours: number
+          total_hours: number
+        }[]
+      }
       project_open_to_user: {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
+      }
+      reviewable_time_entries: {
+        Args: { _status: Database["public"]["Enums"]["entry_status"] }
+        Returns: {
+          absence_reason_id: string | null
+          activity_id: string | null
+          created_at: string
+          description: string | null
+          end_time: string | null
+          entry_date: string
+          hours: number
+          id: string
+          is_absence: boolean
+          project_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          start_time: string | null
+          status: Database["public"]["Enums"]["entry_status"]
+          time_type: Database["public"]["Enums"]["time_type"]
+          time_type_id: string | null
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "time_entries"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
     }
     Enums: {

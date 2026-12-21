@@ -19,6 +19,9 @@ import { sv } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { isNonWorkingDay } from '@/lib/swedishHolidays';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ConfirmDialog } from '@/design-system/sundsvall-design-system-e0288b';
+import { chunk, entryIdsForSelectedWeeks, pruneSelection, weekGroupKey } from '@/lib/bulk-approval';
 
 interface Entry {
   id: string;
@@ -63,7 +66,10 @@ export default function ApprovalsPage() {
   const [returnComment, setReturnComment] = useState('');
   const [editing, setEditing] = useState<Record<string, string>>({});
   const requestGeneration = useRef(0);
-  const refreshPaused = !!busy || !!returnDialog || Object.keys(editing).length > 0;
+  const [selectedWeeks, setSelectedWeeks] = useState<Set<string>>(new Set());
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const refreshPaused = !!busy || !!returnDialog || bulkConfirmOpen || bulkBusy || Object.keys(editing).length > 0;
 
   useLayoutEffect(() => {
     requestGeneration.current += 1;
@@ -71,15 +77,16 @@ export default function ApprovalsPage() {
     return () => { requestGeneration.current += 1; };
   }, [statusFilter, busy, returnDialog, editing, refreshPaused]);
 
-  useEffect(() => { load(); }, [statusFilter]);
+  useEffect(() => { setSelectedWeeks(new Set()); load(); }, [statusFilter]);
   useTimeEntryRefresh(user?.id, !refreshPaused, () => { void load(true); });
 
   async function load(background = false) {
     if (background && refreshPaused) return;
     const generation = ++requestGeneration.current;
     if (!background) setLoading(true);
+    // Only weeks the user may review: read access as project manager must not offer approval.
     const { data, error } = await supabase
-      .from('time_entries')
+      .rpc('reviewable_time_entries', { _status: statusFilter })
       .select(`
         id, entry_date, hours, description, status, user_id,
         project_id, activity_id, absence_reason_id, is_absence,
@@ -87,7 +94,6 @@ export default function ApprovalsPage() {
         activity:activities(name),
         absence_reason:absence_reasons(name)
       `)
-      .eq('status', statusFilter)
       .order('entry_date', { ascending: true });
 
     if (generation !== requestGeneration.current) return;
@@ -133,6 +139,47 @@ export default function ApprovalsPage() {
     });
   }, [entries, profilesById]);
 
+  // Only weeks still waiting can stay selected, so a week handled elsewhere is never approved by mistake.
+  const selection = useMemo(() => pruneSelection(groups, selectedWeeks), [groups, selectedWeeks]);
+  const allSelected = groups.length > 0 && selection.size === groups.length;
+
+  function toggleWeek(key: string, checked: boolean) {
+    const next = new Set(selection);
+    if (checked) next.add(key); else next.delete(key);
+    setSelectedWeeks(next);
+  }
+
+  async function approveSelected() {
+    const approvedGroups = groups.filter(g => selection.has(weekGroupKey(g)));
+    const ids = entryIdsForSelectedWeeks(groups, selection);
+    if (ids.length === 0) { setBulkConfirmOpen(false); return; }
+    requestGeneration.current += 1;
+    setBulkBusy(true);
+    const done: string[] = [];
+    let failure: string | null = null;
+    for (const batch of chunk(ids, 100)) {
+      const { data, error } = await supabase
+        .from('time_entries')
+        .update({ status: 'approved', reviewed_by: user!.id, reviewed_at: new Date().toISOString() })
+        .in('id', batch)
+        .eq('status', 'submitted')
+        .select('id');
+      if (error) { failure = error.message; break; }
+      done.push(...(data ?? []).map(row => row.id));
+    }
+    if (!failure && done.length < ids.length) failure = 'Några poster hade redan hanterats eller ligger utanför din behörighet.';
+    setBulkBusy(false);
+    setBulkConfirmOpen(false);
+    setEntries(prev => prev.filter(e => !done.includes(e.id)));
+    setSelectedWeeks(new Set());
+    if (failure) {
+      toast({ title: 'Alla veckor kunde inte godkännas', description: `${done.length} av ${ids.length} poster godkändes. ${failure}`, variant: 'destructive' });
+      void load();
+      return;
+    }
+    toast({ title: 'Valda veckor godkända', description: `${approvedGroups.length} ${approvedGroups.length === 1 ? 'vecka' : 'veckor'} med ${done.length} poster godkända.` });
+  }
+
   async function saveHours(entry: Entry, raw: string) {
     const val = raw.trim().replace(',', '.');
     const num = val === '' ? 0 : Number(val);
@@ -166,17 +213,24 @@ export default function ApprovalsPage() {
     if (ids.length === 0) return;
     requestGeneration.current += 1;
     setBusy(`${userId}::${weekStart}`);
-    const { error } = await supabase
+    const { data: approved, error } = await supabase
       .from('time_entries')
       .update({ status: 'approved', reviewed_by: user!.id, reviewed_at: new Date().toISOString() })
-      .in('id', ids);
+      .in('id', ids)
+      .select('id');
     setBusy(null);
     if (error) {
       toast({ title: 'Fel', description: error.message, variant: 'destructive' });
       return;
     }
+    const approvedIds = (approved ?? []).map(row => row.id);
+    setEntries(prev => prev.filter(e => !approvedIds.includes(e.id)));
+    if (approvedIds.length < ids.length) {
+      toast({ title: 'Veckan kunde inte godkännas helt', description: `${approvedIds.length} av ${ids.length} poster godkändes. Övriga ligger utanför din behörighet.`, variant: 'destructive' });
+      void load();
+      return;
+    }
     toast({ title: 'Vecka godkänd', description: `${ids.length} poster godkända.` });
-    setEntries(prev => prev.filter(e => !ids.includes(e.id)));
   }
 
   async function recallApproval(userId: string, weekStart: string) {
@@ -256,7 +310,22 @@ export default function ApprovalsPage() {
             </CardContent>
           </Card>
         ) : (
-          groups.map(group => {
+          <>
+          {statusFilter === 'submitted' && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <Checkbox
+                  checked={allSelected}
+                  onCheckedChange={(v) => setSelectedWeeks(v ? new Set(groups.map(weekGroupKey)) : new Set())}
+                />
+                <span>Markera alla ({groups.length})</span>
+              </label>
+              <Button onClick={() => setBulkConfirmOpen(true)} disabled={selection.size === 0 || bulkBusy || !!busy} className="gap-1">
+                <Check className="h-4 w-4" /> Godkänn valda ({selection.size})
+              </Button>
+            </div>
+          )}
+          {groups.map(group => {
             const ws = parseISO(group.weekStart);
             const days = Array.from({ length: 7 }).map((_, i) => addDays(ws, i));
             const isoWeek = getISOWeek(ws);
@@ -310,6 +379,13 @@ export default function ApprovalsPage() {
                 <CardHeader className="flex flex-row items-start justify-between gap-4">
                   <div>
                     <CardTitle className="flex items-center gap-2">
+                      {statusFilter === 'submitted' && (
+                        <Checkbox
+                          checked={selection.has(groupKey)}
+                          onCheckedChange={(v) => toggleWeek(groupKey, v === true)}
+                          aria-label={`Välj vecka ${isoWeek} för ${profile?.full_name || profile?.email || 'användare'}`}
+                        />
+                      )}
                       <FileCheck className="h-5 w-5 text-primary" />
                       {profile?.full_name || profile?.email || 'Användare'}
                     </CardTitle>
@@ -433,8 +509,19 @@ export default function ApprovalsPage() {
                 </CardContent>
               </Card>
             );
-          })
+          })}
+          </>
         )}
+
+        <ConfirmDialog
+          show={bulkConfirmOpen}
+          title="Godkänn valda veckor"
+          message={`Du godkänner ${selection.size} ${selection.size === 1 ? 'vecka' : 'veckor'} på en gång. Kontrollera att du har granskat timmarna i varje vecka.`}
+          confirmLabel="Godkänn valda"
+          loading={bulkBusy}
+          onConfirm={() => { void approveSelected(); }}
+          onCancel={() => setBulkConfirmOpen(false)}
+        />
 
         <Dialog open={!!returnDialog} onOpenChange={(o) => !o && setReturnDialog(null)}>
           <DialogContent>

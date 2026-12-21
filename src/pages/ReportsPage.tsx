@@ -24,6 +24,9 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import { OverviewCharts } from '@/components/reports/OverviewCharts';
+import { AbsenceSummaryCard } from '@/components/reports/absence-summary-card';
+import { ManagedProjectsCard, ProjectFollowupCard } from '@/components/reports/project-followup';
+import { fetchManagedProjects, fetchUserNames } from '@/lib/project-followup-service';
 
 // Förväntad normaltid per dag: 0 h på arbetsfri dag (helg/röd dag/afton),
 // 5 h dag före röd dag, annars 8 h.
@@ -77,6 +80,16 @@ export default function ReportsPage() {
     enabled: !!user?.id,
   });
   const [availableUsers, setAvailableUsers] = useState<{ id: string; name: string }[]>([]);
+  const { data: managedProjects = [] } = useQuery({
+    queryKey: ['managed-projects', user?.id],
+    queryFn: () => fetchManagedProjects(user!.id),
+    enabled: !!user?.id,
+  });
+  const selectedProject = availableProjects.find((p) => p.id === projectFilter);
+  // Whole-project totals are only complete for those who may see everyone's time on the project.
+  const canFollowUpSelected = !!selectedProject && (isAdmin || managedProjects.some((p) => p.id === selectedProject.id));
+  const summaryUserId = isAdmin && userFilter ? userFilter : user?.id;
+  const summaryYear = Number(to.slice(0, 4)) || new Date().getFullYear();
 
   // Initiera userFilter till inloggad användare så fort vi har user.id
   useEffect(() => {
@@ -136,12 +149,11 @@ export default function ReportsPage() {
     }
     const userIds = Array.from(new Set((rows ?? []).map((r: { user_id: string }) => r.user_id).filter(Boolean)));
     let profilesById: Record<string, { full_name: string | null; email: string | null }> = {};
-    if (userIds.length > 0) {
-      const { data: profs } = await supabase
-        .from('profiles')
-        .select('id, full_name, email')
-        .in('id', userIds);
-      profilesById = Object.fromEntries((profs ?? []).map((p: { id: string; full_name: string | null; email: string | null }) => [p.id, { full_name: p.full_name, email: p.email }]));
+    try {
+      // Names come from the display lookup so project managers also see who reported the time.
+      profilesById = await fetchUserNames(userIds);
+    } catch {
+      profilesById = {};
     }
     const enriched = (rows ?? []).map((r: Record<string, unknown>) => ({ ...r, user: profilesById[r.user_id as string] ?? null }));
     setEntries(enriched as unknown as Entry[]);
@@ -434,12 +446,19 @@ export default function ReportsPage() {
                   : projectsError
                   ? 'Projektlistan kunde inte hämtas. Försök igen genom att ladda om sidan.'
                   : availableProjects.length === 0
-                  ? 'Du har inte rättighet att se något projekt. Kontakta administratör för att läggas till som medlem.'
+                  ? 'Du har inte rättighet att se något projekt. Kontakta administratör för att läggas till som medlem eller projektledare.'
                   : 'Välj ett projekt för att visa rapporten.'}
               </p>
             )}
           </CardContent>
         </Card>
+
+        {dimension === 'project' && (
+          <ManagedProjectsCard projects={managedProjects} selectedId={projectFilter} onSelect={setProjectFilter} />
+        )}
+        {dimension === 'project' && canFollowUpSelected && selectedProject && (
+          <ProjectFollowupCard projectId={selectedProject.id} projectName={selectedProject.name} budgetHours={selectedProject.budget_hours} />
+        )}
 
         {loading ? (
           <div className="flex items-center justify-center py-16">
@@ -494,6 +513,9 @@ export default function ReportsPage() {
                 from={from}
                 to={to}
               />
+            )}
+            {view === 'overview' && dimension === 'mine' && summaryUserId && (
+              <AbsenceSummaryCard userId={summaryUserId} year={summaryYear} />
             )}
             {view === 'week-grid' && (
               <>

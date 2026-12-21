@@ -1,3 +1,7 @@
 # Aktuellt arbete
-- [x] Dagsvy för tidregistrering på mobil: dagväljare, kort per projekt och aktivitet, frånvaro, spara.
-- [x] Växling mellan dag och vecka på mobil samt kontroll i appen.
+- [x] Påminnelse om tidigare veckor som inte skickats in.
+- [x] Godkänn flera inskickade veckor på en gång.
+- [x] Frånvarosammanställning per år och orsak i Min rapport.
+- [x] Timbudget per projekt med förbrukningsmätare (alla registrerade timmar räknas).
+- [x] Projektledare per projekt med uppföljning i Projektrapport.
+- [x] Kontroll i appen och kodgranskning av de fem funktionerna.

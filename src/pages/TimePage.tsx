@@ -38,6 +38,8 @@ import {
 } from 'lucide-react';
 import { KrBanknote } from '@/components/icons/kr-banknote';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useQuery } from '@tanstack/react-query';
+import { fetchUnsubmittedWeeks } from '@/lib/project-followup-service';
 import {
   format, addDays, startOfWeek, endOfWeek, addWeeks, isSameDay
 } from 'date-fns';
@@ -257,6 +259,14 @@ export default function TimePage() {
   const offDayLabel = (d: Date) => getSwedishHolidayName(d) ?? getBridgeDayName(d);
 
   useEffect(() => { if (user) load(); }, [user, weekStart]);
+
+  // Earlier weeks with registered hours that were never submitted, so the user is reminded.
+  const { data: unsubmittedWeeks = [], refetch: refetchUnsubmittedWeeks } = useQuery({
+    queryKey: ['unsubmitted-weeks', user?.id],
+    queryFn: fetchUnsubmittedWeeks,
+    enabled: !!user?.id,
+  });
+  useEffect(() => { if (user?.id) void refetchUnsubmittedWeeks(); }, [user?.id, entries, refetchUnsubmittedWeeks]);
 
   // Hämta alla återsända veckor (oberoende av aktuell vecka) så vi kan notifiera användaren
   useEffect(() => {
@@ -1824,6 +1834,45 @@ export default function TimePage() {
                         Vecka {format(d, 'w', { locale: sv })}, {format(d, 'yyyy', { locale: sv })}
                         <span className="text-xs text-muted-foreground">
                           ({format(d, 'd MMM', { locale: sv })}–{format(endOfWeek(d, { weekStartsOn: 1 }), 'd MMM', { locale: sv })})
+                        </span>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </AlertDescription>
+            </Alert>
+          );
+        })()}
+
+        {(() => {
+          const currentWs = fmt(weekStart);
+          const others = unsubmittedWeeks.filter(w => w.weekStart !== currentWs);
+          if (others.length === 0) return null;
+          return (
+            <Alert className="border-warning/40 bg-warning/10">
+              <CalendarDays className="h-4 w-4" />
+              <AlertTitle>
+                {others.length === 1
+                  ? 'Du har en tidigare vecka som inte är inskickad'
+                  : `Du har ${others.length} tidigare veckor som inte är inskickade`}
+              </AlertTitle>
+              <AlertDescription>
+                <p>Öppna veckan, kontrollera timmarna och skicka in den för godkännande.</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {others.map(w => {
+                    const d = new Date(w.weekStart + 'T00:00:00');
+                    return (
+                      <Button
+                        key={w.weekStart}
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setWeekStart(d)}
+                        className="gap-2"
+                      >
+                        <CalendarDays className="h-4 w-4" />
+                        Vecka {format(d, 'I', { locale: sv })}, {format(d, 'RRRR', { locale: sv })}
+                        <span className="text-xs text-muted-foreground">
+                          ({formatNumber(w.hours, 2)} h ej inskickade)
                         </span>
                       </Button>
                     );
