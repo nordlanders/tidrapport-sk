@@ -792,7 +792,7 @@ export default function TimePage() {
                                       </span>
                                     )}
                                   <span className={cn('min-w-0 break-words', !opt.billable && 'text-muted-foreground')}>
-                                    {opt.name}{!opt.billable ? ' (ej debiterbar)' : ''}
+                                    {opt.name}{!opt.billable && <span className="sr-only"> (ej debiterbar)</span>}
                                   </span>
                                 </span>
                               );
