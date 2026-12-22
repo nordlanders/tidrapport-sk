@@ -1,120 +1,79 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
+import { z } from 'npm:zod@3';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { callerIsAdmin, json, requireCaller } from '../_shared/caller.ts';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+const bodySchema = z.object({
+  email: z.string().trim().email('Giltig e-post krävs').max(255, 'E-postadressen är för lång'),
+  full_name: z.string().trim().min(1, 'Namn krävs').max(200, 'Namnet är för långt'),
+  password: z.string()
+    .min(12, 'Lösenord måste vara minst 12 tecken')
+    .max(72, 'Lösenordet får inte vara längre än 72 tecken'),
+  organization_id: z.string().uuid('Ogiltig organisation').nullish(),
+});
 
-interface RequestBody {
-  email?: unknown;
-  full_name?: unknown;
-  password?: unknown;
-  organization_id?: unknown;
-}
-
+// Creates a user on behalf of an administrator. Responses carry only fixed,
+// user-facing messages; database and auth error details stay in the server log.
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
-  }
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-    const anonKey = Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+    const caller = await requireCaller(req);
+    if (caller instanceof Response) return caller;
+    if (!(await callerIsAdmin(caller))) return json({ error: 'Behörighet saknas' }, 403);
 
-    const authHeader = req.headers.get('Authorization') ?? '';
-    if (!authHeader.startsWith('Bearer ')) {
-      return new Response(JSON.stringify({ error: 'Missing authorization' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) {
+      return json({ error: parsed.error.issues[0]?.message ?? 'Ogiltiga uppgifter' }, 400);
+    }
+    const { email, full_name: fullName, password } = parsed.data;
+    const organizationId = parsed.data.organization_id ?? null;
+
+    // Verify the organization before the account exists, so a bad value
+    // neither reaches the database constraint nor leaves a half-created user.
+    if (organizationId) {
+      const { data: organization, error: organizationError } = await caller.admin
+        .from('organizations').select('id').eq('id', organizationId).maybeSingle();
+      if (organizationError) {
+        console.error('admin-create-user: organization lookup failed', organizationError);
+        return json({ error: 'Kunde inte skapa användaren. Försök igen.' }, 500);
+      }
+      if (!organization) return json({ error: 'Den valda organisationen finns inte' }, 400);
     }
 
-    const callerClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: userData, error: userErr } = await callerClient.auth.getUser();
-    if (userErr || !userData?.user) {
-      return new Response(JSON.stringify({ error: 'Invalid session' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-    const callerId = userData.user.id;
-
-    const admin = createClient(supabaseUrl, serviceRoleKey);
-
-    const { data: roleRow, error: roleErr } = await admin
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', callerId)
-      .eq('role', 'admin')
-      .maybeSingle();
-    if (roleErr || !roleRow) {
-      return new Response(JSON.stringify({ error: 'Forbidden' }), {
-        status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const body = (await req.json().catch(() => ({}))) as RequestBody;
-    const email = typeof body.email === 'string' ? body.email.trim() : '';
-    const fullName = typeof body.full_name === 'string' ? body.full_name.trim() : '';
-    const password = typeof body.password === 'string' ? body.password : '';
-    const organizationId = typeof body.organization_id === 'string' && body.organization_id
-      ? body.organization_id
-      : null;
-
-    if (!email || !email.includes('@')) {
-      return new Response(JSON.stringify({ error: 'Giltig e-post krävs' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-    if (!fullName) {
-      return new Response(JSON.stringify({ error: 'Namn krävs' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-    if (password.length < 12) {
-      return new Response(JSON.stringify({ error: 'Lösenord måste vara minst 12 tecken' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const { data: created, error: createErr } = await admin.auth.admin.createUser({
+    const { data: created, error: createError } = await caller.admin.auth.admin.createUser({
       email,
       password,
       email_confirm: true,
       user_metadata: { full_name: fullName },
     });
-    if (createErr || !created?.user) {
-      return new Response(JSON.stringify({ error: createErr?.message ?? 'Kunde inte skapa användare' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    if (createError || !created?.user) {
+      console.error('admin-create-user: account creation failed', createError);
+      const alreadyRegistered = createError?.status === 422 || createError?.code === 'email_exists';
+      return json({
+        error: alreadyRegistered
+          ? 'Det finns redan en användare med den e-postadressen'
+          : 'Kunde inte skapa användaren. Kontrollera uppgifterna och försök igen.',
+      }, 400);
     }
 
     const newId = created.user.id;
 
-    // Profile is auto-created by handle_new_user trigger. Update org + force password change.
-    const { error: profErr } = await admin
+    // The profile is created by the handle_new_user trigger; set organization and force a password change.
+    const { error: profileError } = await caller.admin
       .from('profiles')
       .update({ organization_id: organizationId, must_change_password: true, full_name: fullName })
       .eq('id', newId);
-    if (profErr) {
-      return new Response(JSON.stringify({ error: profErr.message }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    if (profileError) {
+      console.error('admin-create-user: profile update failed', profileError);
+      return json({
+        error: 'Användaren skapades, men organisation och krav på lösenordsbyte kunde inte sparas. Kontrollera användaren i listan.',
+      }, 500);
     }
 
-    return new Response(JSON.stringify({ ok: true, user_id: newId }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return json({ ok: true, user_id: newId });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    console.error('admin-create-user: unexpected error', err);
+    return json({ error: 'Ett oväntat fel inträffade. Försök igen.' }, 500);
   }
 });

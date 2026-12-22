@@ -92,7 +92,8 @@ Deno.serve(async (req) => {
       .update({ must_change_password: true })
       .eq('id', targetId);
     if (profileErr) {
-      return new Response(JSON.stringify({ error: profileErr.message }), {
+      console.error('admin-set-password: profile update failed', profileErr);
+      return new Response(JSON.stringify({ error: 'Lösenordet ändrades, men kravet på lösenordsbyte kunde inte sparas.' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

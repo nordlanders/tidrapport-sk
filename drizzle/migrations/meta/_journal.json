@@ -218,6 +218,13 @@
       "when": 1797891782733,
       "tag": "0030_block_time_writes_until_password_changed",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797964588568,
+      "tag": "0031_restrict_customer_list_to_admins",
+      "breakpoints": true
     }
   ]
 }
