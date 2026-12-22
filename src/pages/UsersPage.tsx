@@ -19,6 +19,7 @@ import { approvalOrganizationIds, hasScopedApprovalRole } from '@/lib/approval-s
 import { formatLastLogin } from '@/lib/format-last-login';
 import { fetchUserLastSignIns } from '@/lib/user-activity-service';
 import { useToast } from '@/hooks/use-toast';
+import { UserImportPanel } from '@/components/users/user-import-panel';
 
 interface UserRow {
   id: string; email: string; full_name: string | null;
@@ -46,6 +47,7 @@ export default function UsersPage() {
   const [orgSelection, setOrgSelection] = useState<Set<string>>(new Set());
   const [orgSaving, setOrgSaving] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [createSaving, setCreateSaving] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
@@ -257,10 +259,15 @@ export default function UsersPage() {
             <h1 className="text-3xl font-bold">Användare</h1>
             <p className="text-muted-foreground mt-1">Hantera teammedlemmar, roller och organisationer</p>
           </div>
-          <Button onClick={() => { setCreateOpen(true); setNewEmail(''); setNewName(''); setNewPassword(''); setNewOrgId(NO_ORG); }} className="gap-2">
-            <UserPlus className="h-4 w-4" /> Skapa användare
-          </Button>
+          <div className="flex flex-wrap gap-[var(--sk-spacing-12)]">
+            <button type="button" className="sk-btn sk-btn-md sk-btn-secondary" disabled={importOpen} onClick={() => setImportOpen(true)}>Importera användare</button>
+            <Button onClick={() => { setCreateOpen(true); setNewEmail(''); setNewName(''); setNewPassword(''); setNewOrgId(NO_ORG); }} className="gap-2">
+              <UserPlus className="h-4 w-4" /> Skapa användare
+            </Button>
+          </div>
         </div>
+
+        {importOpen && <UserImportPanel onClose={() => setImportOpen(false)} onImported={() => void load()} />}
 
         <Card>
           <CardHeader>

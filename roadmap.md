@@ -18,3 +18,9 @@
 - [x] Chefsmeny med Godkännanden och Justera tidrapport; Administration renodlas för administratörer.
 - [x] Linjechefer justerar tidrapporter för de organisationer de godkänner för.
 - [x] Tester, kodgranskning och kontroll i appen.
+
+# Användarimport
+- [x] Excel/CSV-mall, förhandsgranskning och radvis validering.
+- [x] Administratörsskyddad import med unika startlösenord och krav på byte.
+- [x] Resultatfil, säkra dubbletter och felhantering.
+- [x] Tester, granskning och kontroll i appen (kontoskapande simulerat; inga riktiga konton importerade).
