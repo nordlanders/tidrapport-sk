@@ -225,6 +225,20 @@
       "when": 1797964588568,
       "tag": "0031_restrict_customer_list_to_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797967425157,
+      "tag": "0032_audit_log_and_approver_deputies",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797967903912,
+      "tag": "0033_audit_actor_for_admin_created_users_and_direct_adjust_scope",
+      "breakpoints": true
     }
   ]
 }

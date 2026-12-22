@@ -44,7 +44,8 @@ Deno.serve(async (req) => {
     const callerId = userData.user.id;
 
     // Admin-klient med service role för rollkontroll + uppdatering
-    const admin = createClient(supabaseUrl, serviceRoleKey);
+    // The audit log attributes this function's writes to the verified caller.
+    const admin = createClient(supabaseUrl, serviceRoleKey, { global: { headers: { 'x-audit-actor': callerId } } });
 
     const { data: roleRow, error: roleErr } = await admin
       .from('user_roles')

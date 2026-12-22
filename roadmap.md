@@ -24,3 +24,9 @@
 - [x] Administratörsskyddad import med unika startlösenord och krav på byte.
 - [x] Resultatfil, säkra dubbletter och felhantering.
 - [x] Tester, granskning och kontroll i appen (kontoskapande simulerat; inga riktiga konton importerade).
+
+# Revisionslogg och vikarier
+- [x] Databas: vikarieuppdrag, utökad godkännanderätt och oföränderlig revisionslogg.
+- [ ] Sidan Vikarier under Chef, och vikarieinformation i Godkännanden.
+- [ ] Sidan Revisionslogg under Administration med filter.
+- [ ] Tester, kodgranskning och kontroll i appen.

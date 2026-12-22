@@ -21,7 +21,7 @@ export async function requireCaller(req: Request): Promise<Caller | Response> {
   const callerClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
   const { data, error } = await callerClient.auth.getUser();
   if (error || !data.user) return json({ error: 'Ogiltig session' }, 401);
-  return { userId: data.user.id, admin: createClient(supabaseUrl, serviceRoleKey) };
+  return { userId: data.user.id, admin: createClient(supabaseUrl, serviceRoleKey, { global: { headers: { 'x-audit-actor': data.user.id } } }) };
 }
 
 export async function callerIsAdmin(caller: Caller): Promise<boolean> {

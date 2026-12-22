@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Clock, Settings, Users, LogOut, Menu, X, BarChart3,
-  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon, Sun, Moon, Monitor, Briefcase, UserCog
+  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon, Sun, Moon, Monitor, Briefcase, UserCog, UserCheck, ScrollText
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -53,6 +53,7 @@ const adminNavItems = [
   { href: '/admin/help', icon: HelpCircle, label: 'Manual (admin)' },
   { href: '/admin/organizations', icon: Building2, label: 'Organisationer' },
   { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' },
+  { href: '/admin/audit-log', icon: ScrollText, label: 'Revisionslogg' },
   { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
 ];
 
@@ -60,15 +61,16 @@ const adminNavItems = [
 const managerNavItems = [
   { href: '/admin/approvals', icon: FileCheck, label: 'Godkännanden' },
   { href: '/admin/adjust', icon: Wrench, label: 'Justera tidrapport' },
+  { href: '/admin/deputies', icon: UserCheck, label: 'Vikarier' },
 ];
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
-  const { user, signOut, isAdmin, isApprover, isLineManager, isPortfolioManager, canViewPortfolio, canAdjustTimeReports } = useAuth();
+  const { user, signOut, isAdmin, isApprover, isLineManager, isPortfolioManager, canViewPortfolio, canAdjustTimeReports, isDeputy } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { theme, setTheme } = useTheme();
 
-  const canApprove = isAdmin || isApprover || isLineManager;
+  const canApprove = isAdmin || isApprover || isLineManager || isDeputy;
   const pendingCount = usePendingApprovalCount(user?.id, canApprove);
   const reportItems = [
     ...(isAdmin ? reportNavItems : [{ href: '/reports?view=week-grid', label: 'Min rapport', icon: BarChart3 }]),
@@ -77,7 +79,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const hasReportMenu = isAdmin || canViewPortfolio;
   const reportsActive = location.pathname === '/reports' || location.pathname === '/portfolio';
 
-  const roleLabel = isAdmin ? 'Admin' : isLineManager ? 'Linjechef' : isApprover ? 'Godkännare' : isPortfolioManager ? 'Projektportföljansvarig' : null;
+  const roleLabel = isAdmin ? 'Admin' : isLineManager ? 'Linjechef' : isApprover ? 'Godkännare' : isPortfolioManager ? 'Projektportföljansvarig' : isDeputy ? 'Vikarie' : null;
   const managerMenuActive = managerNavItems.some((item) => location.pathname === item.href);
   const pendingBadge = pendingCount > 0 ? (
     <Badge
@@ -185,7 +187,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
-            ) : isApprover ? (
+            ) : isApprover || isDeputy ? (
               <Link to="/admin/approvals">
                 <Button
                   variant={location.pathname === '/admin/approvals' ? 'secondary' : 'ghost'}
@@ -369,7 +371,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   );
                 })}
               </div>
-            ) : isApprover ? (
+            ) : isApprover || isDeputy ? (
               <Link to="/admin/approvals" onClick={() => setMobileMenuOpen(false)}>
                 <Button variant="ghost" className="w-full justify-start gap-[var(--sk-spacing-12)] font-normal">
                   <FileCheck className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)]" />

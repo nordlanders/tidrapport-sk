@@ -22,7 +22,7 @@ Deno.serve(async req => {
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ error: 'Ogiltig import. Kontrollera namn, e-post, organisation och roll (högst 100 rader).' }, 400);
     const { rows, dryRun } = parsed.data;
-    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { global: { headers: { 'x-audit-actor': identity.user.id } } });
     const { data: organizations, error: orgError } = await admin.from('organizations').select('id').in('id', [...new Set(rows.map(row => row.organizationId))]);
     if (orgError) return json({ error: 'Kunde inte kontrollera organisationerna' }, 500);
     const organizationIds = new Set((organizations ?? []).map(org => org.id));
@@ -38,7 +38,7 @@ Deno.serve(async req => {
       if (existing?.length) { results.push(result('skipped', 'Användaren finns redan. Inga uppgifter ändrades.')); continue; }
       if (dryRun) { results.push(result('ready', 'Redo att importera')); continue; }
       const password = generateImportPassword();
-      const { data: created, error: createError } = await admin.auth.admin.createUser({ email: row.email, password, email_confirm: true, user_metadata: { full_name: row.fullName } });
+      const { data: created, error: createError } = await admin.auth.admin.createUser({ email: row.email, password, email_confirm: true, user_metadata: { full_name: row.fullName }, app_metadata: { audit_actor: identity.user.id } });
       if (createError || !created.user) {
         results.push(result(createError?.code === 'email_exists' ? 'skipped' : 'error', createError?.code === 'email_exists' ? 'Användaren finns redan. Inga uppgifter ändrades.' : 'Kunde inte skapa kontot. Kontrollera användarlistan.')); continue;
       }

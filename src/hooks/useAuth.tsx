@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { canAdjustTimeReports, canViewPortfolio } from '@/lib/portfolio';
+import { fetchActiveDeputyAssignments, type DeputyAssignment } from '@/lib/deputy-service';
+import { getProjectToday } from '@/lib/project-dates';
 
 const INACTIVITY_TIMEOUT_MS = 4 * 60 * 60 * 1000;
 const MAX_SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
@@ -53,6 +55,9 @@ interface AuthContextType {
   canViewPortfolio: boolean;
   /** Administrators and line managers may adjust other people's time reports. */
   canAdjustTimeReports: boolean;
+  /** Managers the user reviews time for today as their deputy. Access itself is decided in the database. */
+  deputyFor: DeputyAssignment[];
+  isDeputy: boolean;
   fullName: string | null;
   mustChangePassword: boolean;
   refreshUserMeta: () => Promise<void>;
@@ -71,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isApprover, setIsApprover] = useState(false);
   const [isLineManager, setIsLineManager] = useState(false);
   const [isPortfolioManager, setIsPortfolioManager] = useState(false);
+  const [deputyFor, setDeputyFor] = useState<DeputyAssignment[]>([]);
   const [fullName, setFullName] = useState<string | null>(null);
   const [mustChangePassword, setMustChangePassword] = useState(false);
 
@@ -85,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsApprover(false);
         setIsLineManager(false);
         setIsPortfolioManager(false);
+        setDeputyFor([]);
         setFullName(null);
         setMustChangePassword(false);
         return;
@@ -98,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsApprover(false);
         setIsLineManager(false);
         setIsPortfolioManager(false);
+        setDeputyFor([]);
         setFullName(null);
         setMustChangePassword(false);
       }
@@ -146,6 +154,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsPortfolioManager(!!roles?.some((r) => r.role === 'portfolio_manager'));
     setFullName(profile?.full_name ?? null);
     setMustChangePassword(!!profile?.must_change_password);
+    // A failed lookup only hides the deputy menu entry; it never grants or removes access.
+    setDeputyFor(await fetchActiveDeputyAssignments(userId, getProjectToday()).catch(() => []));
   }
 
   const roleNames = [isAdmin && 'admin', isLineManager && 'line_manager', isPortfolioManager && 'portfolio_manager']
@@ -189,6 +199,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isPortfolioManager,
         canViewPortfolio: canViewPortfolio(roleNames),
         canAdjustTimeReports: canAdjustTimeReports(roleNames),
+        deputyFor,
+        isDeputy: deputyFor.length > 0,
         fullName,
         mustChangePassword,
         refreshUserMeta,

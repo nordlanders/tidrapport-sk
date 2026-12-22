@@ -25,6 +25,8 @@ import AdminHelpPage from "./pages/AdminHelpPage";
 import AdminAdjustPage from "./pages/AdminAdjustPage";
 import AdminHistoryPage from "./pages/AdminHistoryPage";
 import AdminBillingExportPage from "./pages/AdminBillingExportPage";
+import { AuditLogPage } from "./pages/AuditLogPage";
+import { DeputiesPage } from "./pages/DeputiesPage";
 import NotFound from "./pages/NotFound";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 
@@ -65,6 +67,8 @@ const App = () => (
             <Route path="/admin/adjust" element={<AdminAdjustPage />} />
             <Route path="/admin/history" element={<AdminHistoryPage />} />
             <Route path="/admin/billing-export" element={<AdminBillingExportPage />} />
+            <Route path="/admin/audit-log" element={<AuditLogPage />} />
+            <Route path="/admin/deputies" element={<DeputiesPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>

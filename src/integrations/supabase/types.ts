@@ -117,6 +117,95 @@ export type Database = {
           },
         ]
       }
+      admin_audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string
+          changes: NonNullable<Json>
+          created_at: string
+          entity_id: string | null
+          entity_label: string
+          entity_type: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name: string
+          changes?: NonNullable<Json>
+          created_at?: string
+          entity_id?: string | null
+          entity_label: string
+          entity_type: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string
+          changes?: NonNullable<Json>
+          created_at?: string
+          entity_id?: string | null
+          entity_label?: string
+          entity_type?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      approver_delegations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          delegate_id: string
+          delegator_id: string
+          ends_on: string
+          id: string
+          is_active: boolean
+          starts_on: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          delegate_id: string
+          delegator_id: string
+          ends_on: string
+          id?: string
+          is_active?: boolean
+          starts_on: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          delegate_id?: string
+          delegator_id?: string
+          ends_on?: string
+          id?: string
+          is_active?: boolean
+          starts_on?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approver_delegations_delegate_id_fkey"
+            columns: ["delegate_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approver_delegations_delegator_id_fkey"
+            columns: ["delegator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       approver_organizations: {
         Row: {
           approver_id: string
@@ -984,6 +1073,8 @@ export type Database = {
         Args: { _approver: string; _user: string }
         Returns: boolean
       }
+      audit_actor_id: { Args: Record<PropertyKey, never>; Returns: string }
+      audit_display: { Args: { _field: string; _value: Json }; Returns: Json }
       can_view_portfolio: { Args: { _user_id: string }; Returns: boolean }
       can_view_project: {
         Args: { _project_id: string; _user_id: string }
@@ -992,6 +1083,18 @@ export type Database = {
       count_pending_approval_weeks: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      deputy_candidates: {
+        Args: { _managers_only?: boolean; _search: string }
+        Returns: {
+          email: string
+          full_name: string
+          id: string
+        }[]
+      }
+      direct_approval_scope: {
+        Args: { _approver: string; _user: string }
+        Returns: boolean
       }
       get_customers_basic: {
         Args: Record<PropertyKey, never>
@@ -1015,12 +1118,17 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_active_deputy: { Args: { _user_id: string }; Returns: boolean }
       is_project_manager: {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
       }
       is_project_member: {
         Args: { _project_id: string; _user_id: string }
+        Returns: boolean
+      }
+      manager_can_adjust_user: {
+        Args: { _manager: string; _user: string }
         Returns: boolean
       }
       my_unsubmitted_weeks: {

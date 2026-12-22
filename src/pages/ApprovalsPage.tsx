@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useTimeEntryRefresh } from '@/hooks/use-pending-approvals';
@@ -55,7 +56,7 @@ function weekKeyFromDate(dateStr: string) {
 }
 
 export default function ApprovalsPage() {
-  const { user } = useAuth();
+  const { user, isApprover, isLineManager, isAdmin, deputyFor } = useAuth();
   const { toast } = useToast();
   const [statusFilter, setStatusFilter] = useState<'submitted' | 'approved'>('submitted');
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -290,10 +291,29 @@ export default function ApprovalsPage() {
   return (
     <ProtectedPage requireApproverOrAdmin>
       <div className="space-y-6 fade-in">
-        <div>
-          <h1 className="text-3xl font-bold">Godkännanden</h1>
-          <p className="text-muted-foreground mt-1">Granska inskickade veckor eller hantera redan godkända – återkalla, redigera timmar och skicka tillbaka.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-bold">Godkännanden</h1>
+            <p className="text-muted-foreground mt-1">Granska inskickade veckor eller hantera redan godkända – återkalla, redigera timmar och skicka tillbaka.</p>
+          </div>
+          {(isAdmin || isApprover || isLineManager) && (
+            <Button asChild variant="outline"><Link to="/admin/deputies">Hantera vikarier</Link></Button>
+          )}
         </div>
+
+        {deputyFor.length > 0 && (
+          <div role="note" className="flex flex-col gap-1 rounded-lg border bg-card p-4">
+            <p className="font-semibold">Du granskar tidrapporter som vikarie</p>
+            <ul className="flex flex-col gap-1">
+              {deputyFor.map((assignment) => (
+                <li key={`${assignment.delegatorId}-${assignment.endsOn}`}>
+                  För {assignment.delegatorName}, till och med {assignment.endsOn}.
+                </li>
+              ))}
+            </ul>
+            <p className="text-small text-dark-secondary">Dina egna veckor godkänns av någon annan.</p>
+          </div>
+        )}
 
         <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'submitted' | 'approved')}>
           <TabsList>

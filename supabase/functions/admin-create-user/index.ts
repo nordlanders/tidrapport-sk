@@ -46,6 +46,8 @@ Deno.serve(async (req) => {
       password,
       email_confirm: true,
       user_metadata: { full_name: fullName },
+      // Lets the audit log name the administrator instead of "System"; clients cannot set app metadata.
+      app_metadata: { audit_actor: caller.userId },
     });
     if (createError || !created?.user) {
       console.error('admin-create-user: account creation failed', createError);
