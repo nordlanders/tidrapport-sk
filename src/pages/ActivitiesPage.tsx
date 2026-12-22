@@ -191,8 +191,8 @@ export default function ActivitiesPage() {
                   <Switch id="act-active" checked={active} onCheckedChange={setActive} />
                 </div>
                 <div className="sk-form-control">
-                  <label className="sk-form-label" htmlFor="act-audience">Användargrupp</label>
-                  <select id="act-audience" className="sk-form-select sk-form-select-md" value={audience}
+                  <label className="sk-form-label !font-normal" htmlFor="act-audience">Användargrupp</label>
+                  <select id="act-audience" className="sk-form-select sk-form-select-md !font-normal" value={audience}
                     onChange={e => setAudience(e.target.value as ActivityAudience)} aria-describedby="act-audience-help">
                     {ACTIVITY_AUDIENCES.map(value => <option key={value} value={value}>{activityAudienceLabel(value)}</option>)}
                   </select>
