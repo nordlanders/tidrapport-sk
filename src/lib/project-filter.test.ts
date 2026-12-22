@@ -29,7 +29,7 @@ describe("filterProjects", () => {
   it('uses one shared type for system, service and object', () => {
     const type = 'object';
     const label = 'System, tjänst eller objekt';
-    expect(PROJECT_TYPES).toEqual(['line', 'development', 'object']);
+    expect(PROJECT_TYPES).toEqual(['line', 'development', 'object', 'shared']);
     const items = [
       { ...base, name: 'Digital arbetsplats', project_type: type },
       { ...base, name: 'Övrig utveckling', project_type: 'development' },
@@ -53,6 +53,18 @@ describe("filterProjects", () => {
     expect(filterProjects(items, { ...all, search: '0123456' })).toEqual(items);
     expect(filterProjects(items, { ...all, search: 'SYSTEM' })).toEqual(items);
     expect(filterProjects(items, { ...all, search: '9999999' })).toEqual([]);
+  });
+  it('filters and searches shared projects as a distinct type without changing access', () => {
+    const items = [
+      { ...base, name: 'Intern samordning', project_type: 'shared', organizationIds: ['org-a'] },
+      { ...base, name: 'Öppen drift', project_type: 'line', is_public: true },
+    ];
+    expect(parseProjectTypeFilter('shared')).toBe('shared');
+    expect(filterProjects(items, { ...all, type: 'shared' })).toEqual([items[0]]);
+    expect(filterProjects(items, { ...all, search: 'GEMENSAMT' })).toEqual([items[0]]);
+    expect(filterProjects(items, { ...all, type: 'unset' })).toEqual([]);
+    expect(filterProjects(items, { ...all, type: 'shared', organizationId: 'org-b' })).toEqual([]);
+    expect(isObjectProjectType('shared')).toBe(false);
   });
   it("returns every project without filters", () => {
     expect(names({})).toHaveLength(4);
@@ -124,7 +136,7 @@ describe("filter parsing", () => {
 
 describe("projectTypeLabel", () => {
   it('does not require object numbering for line, development or unspecified types', () => {
-    for (const type of ['line', 'development', 'none', null, 'unknown']) {
+    for (const type of ['line', 'development', 'shared', 'none', null, 'unknown']) {
       expect(isObjectProjectType(type)).toBe(false);
     }
   });

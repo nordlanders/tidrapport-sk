@@ -1,0 +1,2 @@
+ALTER TABLE public.projects DROP CONSTRAINT projects_project_type_check;
+ALTER TABLE public.projects ADD CONSTRAINT projects_project_type_check CHECK (project_type IS NULL OR project_type IN ('line', 'development', 'object', 'shared'));
