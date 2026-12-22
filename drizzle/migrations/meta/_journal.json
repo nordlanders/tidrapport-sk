@@ -253,6 +253,13 @@
       "when": 1797973172464,
       "tag": "0035_add_shared_project_type",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797974006663,
+      "tag": "0036_line_managers_maintain_non_shared_projects",
+      "breakpoints": true
     }
   ]
 }

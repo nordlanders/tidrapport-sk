@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROJECT_TYPES, filterProjects, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel } from "./project-filter";
+import { PROJECT_TYPES, canManageProjectType, filterProjects, selectableProjectTypes, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel } from "./project-filter";
 import type { FilterableProject, ProjectFilters } from "./project-filter";
 
 const base: FilterableProject = {
@@ -144,5 +144,22 @@ describe("projectTypeLabel", () => {
     expect(projectTypeLabel("line")).toBe("Linje");
     expect(projectTypeLabel("development")).toBe("Utvecklingsprojekt");
     expect(projectTypeLabel(null)).toBeNull();
+  });
+});
+
+describe("project maintenance rights", () => {
+  it("lets line managers maintain every project except shared ones", () => {
+    expect(canManageProjectType("line", false)).toBe(true);
+    expect(canManageProjectType("development", false)).toBe(true);
+    expect(canManageProjectType("object", false)).toBe(true);
+    expect(canManageProjectType(null, false)).toBe(true);
+    expect(canManageProjectType("shared", false)).toBe(false);
+  });
+  it("lets administrators maintain shared projects", () => {
+    expect(canManageProjectType("shared", true)).toBe(true);
+  });
+  it("offers the shared type to administrators only", () => {
+    expect(selectableProjectTypes(false)).toEqual(["line", "development", "object"]);
+    expect(selectableProjectTypes(true)).toEqual([...PROJECT_TYPES]);
   });
 });

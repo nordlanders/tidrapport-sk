@@ -11,6 +11,14 @@ export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
   shared: 'Gemensamt',
 };
 
+/** Shared projects are maintained by administrators only; mirrors `can_manage_project_type` in the database. */
+export const canManageProjectType = (projectType: string | null | undefined, isAdmin: boolean): boolean =>
+  isAdmin || projectType !== 'shared';
+
+/** The project types the user may choose when creating or editing a project. */
+export const selectableProjectTypes = (isAdmin: boolean): ProjectType[] =>
+  PROJECT_TYPES.filter((type) => canManageProjectType(type, isAdmin));
+
 export const isObjectProjectType = (value: string | null | undefined): value is 'object' =>
   value === 'object';
 

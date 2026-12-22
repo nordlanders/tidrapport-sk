@@ -14,15 +14,15 @@ import { Loader2, Plus, Pencil, Trash2, FolderKanban } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { isValidPobNumber } from '@/lib/project-billing';
 import {
-  PROJECT_TYPES, PROJECT_TYPE_LABELS, filterProjects, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel,
+  PROJECT_TYPES, PROJECT_TYPE_LABELS, canManageProjectType, filterProjects, selectableProjectTypes, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel,
 } from '@/lib/project-filter';
 import type { ProjectFilters } from '@/lib/project-filter';
 import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectEndDate } from '@/lib/project-dates';
-import { fetchProjects } from '@/lib/projects-service';
+import { fetchAssignableUsers, fetchProjectBudgetUsage, fetchProjectCustomers, fetchProjects } from '@/lib/projects-service';
+import { useAuth } from '@/hooks/useAuth';
 import { projectCostLabel, projectNumberFieldState, validateProjectCost } from '@/lib/project-cost-type';
 import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchProjectHours } from '@/lib/project-followup-service';
 import { parseBudgetInput } from '@/lib/project-budget';
 import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
 
@@ -57,6 +57,7 @@ const NO_TYPE = 'none';
 
 export default function ProjectsPage() {
   const { toast } = useToast();
+  const { isAdmin } = useAuth();
   const [projects, setProjects] = useState<Project[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -90,8 +91,8 @@ export default function ProjectsPage() {
   const queryClient = useQueryClient();
   const budgetProjectIds = useMemo(() => projects.filter((p) => p.budget_hours != null).map((p) => p.id), [projects]);
   const { data: projectHours = {} } = useQuery({
-    queryKey: ['project-hours', budgetProjectIds],
-    queryFn: () => fetchProjectHours(budgetProjectIds),
+    queryKey: ['project-hours', 'budget-usage', budgetProjectIds],
+    queryFn: () => fetchProjectBudgetUsage(budgetProjectIds),
     enabled: budgetProjectIds.length > 0,
   });
   const userNames = useMemo(() => new Map(users.map((u) => [u.id, u.full_name || u.email])), [users]);
@@ -138,15 +139,20 @@ export default function ProjectsPage() {
   async function load() {
     setLoading(true);
     try {
-    const [pData, { data: cData }, { data: uData }, { data: oData }] = await Promise.all([
+    const [pData, cData, uData, { data: oData }] = await Promise.all([
       fetchProjects(),
-      supabase.from('customers').select('id, name').order('name'),
-      supabase.from('profiles').select('id, full_name, email').order('full_name'),
+      fetchProjectCustomers(),
+      fetchAssignableUsers(),
       supabase.from('organizations').select('id, name').order('name'),
     ]);
-    setProjects(pData ?? []);
-    setCustomers(cData ?? []);
-    setUsers(uData ?? []);
+    // Line managers cannot read the customer register itself, only the names.
+    const customerNames = new Map(cData.map((c) => [c.id, c.name]));
+    setProjects((pData ?? []).map((p) => {
+      const customerName = p.customer?.name ?? (p.customer_id ? customerNames.get(p.customer_id) : undefined);
+      return { ...p, customer: customerName ? { name: customerName } : null };
+    }));
+    setCustomers(cData);
+    setUsers(uData);
     setOrganizations(oData ?? []);
     } catch {
       toast({ title: 'Projektlistan kunde inte hämtas', description: 'Ladda om sidan och försök igen.', variant: 'destructive' });
@@ -237,7 +243,8 @@ export default function ProjectsPage() {
         const { error } = await supabase.from('projects').update(payload).eq('id', editing.id);
         if (error) throw error;
         projectId = editing.id;
-        await supabase.from('project_members').delete().eq('project_id', projectId);
+        const { error: memberDeleteError } = await supabase.from('project_members').delete().eq('project_id', projectId);
+        if (memberDeleteError) throw memberDeleteError;
         const { error: orgDeleteError } = await supabase.from('project_organizations').delete().eq('project_id', projectId);
         if (orgDeleteError) throw orgDeleteError;
         const { error: managerDeleteError } = await supabase.from('project_managers').delete().eq('project_id', projectId);
@@ -248,7 +255,8 @@ export default function ProjectsPage() {
         projectId = data!.id;
       }
       if (!isPublic && memberIds.length) {
-        await supabase.from('project_members').insert(memberIds.map(uid => ({ project_id: projectId, user_id: uid })));
+        const { error: memberInsertError } = await supabase.from('project_members').insert(memberIds.map(uid => ({ project_id: projectId, user_id: uid })));
+        if (memberInsertError) throw memberInsertError;
       }
       if (!isPublic && organizationIds.length) {
         const { error: orgInsertError } = await supabase
@@ -307,11 +315,12 @@ export default function ProjectsPage() {
   }
 
   return (
-    <ProtectedPage requireAdmin>
+    <ProtectedPage requireManagerOrAdmin>
       <div className="space-y-6 fade-in">
         <div>
           <h1 className="text-h1-sm">Projekt</h1>
           <p className="text-muted-foreground mt-1">Hantera projekt och medlemmar</p>
+          {!isAdmin && <p className="text-small text-dark-secondary mt-1">Gemensamma projekt underhålls av administratörer och kan inte ändras här.</p>}
         </div>
 
         <Card>
@@ -359,7 +368,7 @@ export default function ProjectsPage() {
                       if (!isObjectProjectType(event.target.value)) setObjectNumber('');
                     }}>
                       <option value={NO_TYPE}>Ej angiven</option>
-                      {PROJECT_TYPES.map((t) => <option key={t} value={t} disabled={isObjectProjectType(t) && Boolean(opexNumber || economicNumber || isCapex)}>{PROJECT_TYPE_LABELS[t]}</option>)}
+                      {selectableProjectTypes(isAdmin).map((t) => <option key={t} value={t} disabled={isObjectProjectType(t) && Boolean(opexNumber || economicNumber || isCapex)}>{PROJECT_TYPE_LABELS[t]}</option>)}
                     </select>
                     <p id="p-type-help" className="text-small text-dark-secondary">Projekttypen ”System, tjänst eller objekt” kräver ett sjusiffrigt objektnummer och kan inte ha OPEX/CAPEX. Töm befintligt OPEX/CAPEX-nummer för att välja denna typ.</p>
                   </div>
@@ -626,7 +635,7 @@ export default function ProjectsPage() {
                       )}
                       {p.budget_hours != null && (
                         <div className="mt-2 max-w-md">
-                          <ProjectBudgetMeter usedHours={projectHours[p.id]?.total ?? 0} budgetHours={p.budget_hours} />
+                          <ProjectBudgetMeter usedHours={projectHours[p.id] ?? 0} budgetHours={p.budget_hours} />
                         </div>
                       )}
                       <p className="text-small text-dark-secondary mt-1">
@@ -635,14 +644,18 @@ export default function ProjectsPage() {
                           : `${p.members.length} medlem${p.members.length === 1 ? '' : 'mar'} · ${p.organizations.length} organisation${p.organizations.length === 1 ? '' : 'er'}`}
                       </p>
                     </div>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" aria-label={`Redigera ${p.name}`} onClick={() => openEdit(p)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={() => remove(p)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
+                    {canManageProjectType(p.project_type, isAdmin) ? (
+                      <div className="flex gap-1">
+                        <Button variant="ghost" size="icon" aria-label={`Redigera ${p.name}`} onClick={() => openEdit(p)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label={`Ta bort ${p.name}`} onClick={() => remove(p)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-small text-dark-secondary">Underhålls av administratörer</p>
+                    )}
                   </div>
                 ))}
               </div>

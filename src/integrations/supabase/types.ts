@@ -1139,6 +1139,11 @@ export type Database = {
       }
       audit_actor_id: { Args: Record<PropertyKey, never>; Returns: string }
       audit_display: { Args: { _field: string; _value: Json }; Returns: Json }
+      can_manage_project: { Args: { _project_id: string }; Returns: boolean }
+      can_manage_project_type: {
+        Args: { _project_type: string }
+        Returns: boolean
+      }
       can_view_portfolio: { Args: { _user_id: string }; Returns: boolean }
       can_view_project: {
         Args: { _project_id: string; _user_id: string }
@@ -1205,6 +1210,21 @@ export type Database = {
       password_change_pending: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      project_assignable_users: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          full_name: string
+          id: string
+        }[]
+      }
+      project_budget_usage: {
+        Args: { _project_ids: string[] }
+        Returns: {
+          project_id: string
+          total_hours: number
+        }[]
       }
       project_hours_summary: {
         Args: { _project_ids: string[] }

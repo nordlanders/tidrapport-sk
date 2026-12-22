@@ -36,3 +36,8 @@
 - [x] Sidan Objekt och CI: sökning, sortering, skapa, redigera, aktivera/inaktivera.
 - [x] Import från Excel/CSV med mall och förhandsgranskning.
 - [x] Tester, kodgranskning och kontroll i appen.
+
+# Chefer underhåller projekt
+- [x] Linjechefer får skapa, ändra och ta bort projekt som inte är gemensamma; gemensamma är låsta till administratörer.
+- [x] Projekt i chefsmenyn, gemensamma projekt synliga men låsta i listan.
+- [x] Tester, kodgranskning och kontroll i appen.

@@ -64,6 +64,8 @@ const managerNavItems = [
   { href: '/admin/adjust', icon: Wrench, label: 'Justera tidrapport' },
   { href: '/admin/deputies', icon: UserCheck, label: 'Vikarier' },
 ];
+// Administrators already have Projekt in the administration menu.
+const managerProjectNavItem = { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' };
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const { user, signOut, isAdmin, isApprover, isLineManager, isPortfolioManager, canViewPortfolio, canAdjustTimeReports, isDeputy } = useAuth();
@@ -81,7 +83,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const reportsActive = location.pathname === '/reports' || location.pathname === '/portfolio';
 
   const roleLabel = isAdmin ? 'Admin' : isLineManager ? 'Linjechef' : isApprover ? 'Godkännare' : isPortfolioManager ? 'Projektportföljansvarig' : isDeputy ? 'Vikarie' : null;
-  const managerMenuActive = managerNavItems.some((item) => location.pathname === item.href);
+  const managerItems = isAdmin
+    ? managerNavItems
+    : [...managerNavItems.slice(0, 2), managerProjectNavItem, ...managerNavItems.slice(2)];
+  const managerMenuActive = managerItems.some((item) => location.pathname === item.href);
   const pendingBadge = pendingCount > 0 ? (
     <Badge
       variant="default"
@@ -177,7 +182,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-popover z-50">
-                  {managerNavItems.map((item) => (
+                  {managerItems.map((item) => (
                     <DropdownMenuItem key={item.href} asChild>
                       <Link to={item.href} className="flex items-center gap-[var(--sk-spacing-8)] cursor-pointer">
                         <item.icon className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
@@ -356,7 +361,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 <span className="px-[var(--sk-spacing-16)] py-[var(--sk-spacing-8)] text-small font-normal text-dark-secondary flex items-center gap-[var(--sk-spacing-8)]">
                   <UserCog className="h-[var(--sk-spacing-12)] w-[var(--sk-spacing-12)]" /> Chef
                 </span>
-                {managerNavItems.map((item) => {
+                {managerItems.map((item) => {
                   const isActive = location.pathname === item.href;
                   return (
                     <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>

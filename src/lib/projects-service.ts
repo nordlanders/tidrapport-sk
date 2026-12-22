@@ -14,3 +14,32 @@ export async function fetchProjects() {
     projects.push(...data);
   }
 }
+
+export interface ProjectCustomer { id: string; name: string }
+export interface AssignableUser { id: string; full_name: string | null; email: string }
+
+/** Customer names for the project form; contact details stay with administrators. */
+export async function fetchProjectCustomers(): Promise<ProjectCustomer[]> {
+  const { data, error } = await supabase.rpc('get_customers_basic');
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Everyone who can be chosen as project member or project manager. */
+export async function fetchAssignableUsers(): Promise<AssignableUser[]> {
+  const users: AssignableUser[] = [];
+  while (true) {
+    const { data, error } = await supabase.rpc('project_assignable_users').range(users.length, users.length + 499);
+    if (error) throw error;
+    if (!data?.length) return users;
+    users.push(...data);
+  }
+}
+
+/** Total registered hours per project, for those who maintain projects. */
+export async function fetchProjectBudgetUsage(projectIds: string[]): Promise<Record<string, number>> {
+  if (projectIds.length === 0) return {};
+  const { data, error } = await supabase.rpc('project_budget_usage', { _project_ids: projectIds });
+  if (error) throw error;
+  return Object.fromEntries((data ?? []).map((row) => [row.project_id, Number(row.total_hours)]));
+}
