@@ -239,6 +239,13 @@
       "when": 1797967903912,
       "tag": "0033_audit_actor_for_admin_created_users_and_direct_adjust_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797972736282,
+      "tag": "0034_object_register",
+      "breakpoints": true
     }
   ]
 }

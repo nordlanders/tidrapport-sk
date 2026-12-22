@@ -20,6 +20,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   absence_reason: 'Frånvaroorsak',
   time_type: 'Tidstyp',
   bridge_day: 'Klämdag',
+  object: 'Objekt',
 };
 
 /** Entities that only link two things together are added and removed rather than created. */
@@ -43,6 +44,7 @@ const FIELD_LABELS: Record<string, string> = {
   pob_number: 'POB-nummer', ended_on: 'Avslutsdatum', project_type: 'Projekttyp', linked_entity_type: 'Kopplad typ',
   object_number: 'Objektnummer', budget_hours: 'Timbudget', project_id: 'Projekt', activity_id: 'Aktivitet',
   contact_email: 'Kontakt, e-post', contact_phone: 'Kontakt, telefon', notes: 'Anteckningar', code: 'Kod',
+  ci_number: 'CI-nummer', system_owner: 'Systemägare', system_administrator: 'Systemförvaltare', service_type: 'Tjänstetyp',
   billable: 'Debiterbar', sort_order: 'Sortering', factor: 'Faktor', day_date: 'Datum',
 };
 

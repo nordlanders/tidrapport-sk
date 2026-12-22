@@ -30,3 +30,9 @@
 - [x] Sidan Vikarier under Chef, och vikarieinformation i Godkännanden.
 - [x] Sidan Revisionslogg under Administration med filter.
 - [x] Tester, kodgranskning och kontroll i appen (administratörsnamn vid skapad eller importerad användare är inte provat med ett riktigt konto).
+
+# Objektregister
+- [x] Register över objekt och CI-poster, bara för administratörer, med revisionslogg.
+- [x] Sidan Objekt och CI: sökning, sortering, skapa, redigera, aktivera/inaktivera.
+- [x] Import från Excel/CSV med mall och förhandsgranskning.
+- [x] Tester, kodgranskning och kontroll i appen.

@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Clock, Settings, Users, LogOut, Menu, X, BarChart3,
-  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon, Sun, Moon, Monitor, Briefcase, UserCog, UserCheck, ScrollText
+  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon, Sun, Moon, Monitor, Briefcase, UserCog, UserCheck, ScrollText, Server
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -51,6 +51,7 @@ const adminNavItems = [
   { href: '/admin/customers', icon: Building2, label: 'Kunder' },
   { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },
   { href: '/admin/help', icon: HelpCircle, label: 'Manual (admin)' },
+  { href: '/admin/objects', icon: Server, label: 'Objekt och CI' },
   { href: '/admin/organizations', icon: Building2, label: 'Organisationer' },
   { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' },
   { href: '/admin/audit-log', icon: ScrollText, label: 'Revisionslogg' },

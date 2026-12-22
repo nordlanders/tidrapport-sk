@@ -295,6 +295,70 @@ export type Database = {
         }
         Relationships: []
       }
+      configuration_items: {
+        Row: {
+          ci_number: string | null
+          created_at: string
+          created_by: string | null
+          customer_id: string | null
+          id: string
+          is_active: boolean
+          name: string
+          object_number: string | null
+          organization_id: string | null
+          service_type: string | null
+          system_administrator: string | null
+          system_owner: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ci_number?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          object_number?: string | null
+          organization_id?: string | null
+          service_type?: string | null
+          system_administrator?: string | null
+          system_owner?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ci_number?: string | null
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          object_number?: string | null
+          organization_id?: string | null
+          service_type?: string | null
+          system_administrator?: string | null
+          system_owner?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "configuration_items_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "configuration_items_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           contact_email: string | null
