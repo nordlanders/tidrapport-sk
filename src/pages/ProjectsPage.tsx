@@ -347,14 +347,14 @@ export default function ProjectsPage() {
                   </div>
                   <div className="space-y-2">
                     <label className="sk-form-label font-normal" htmlFor="p-cust">Kund</label>
-                    <select id="p-cust" className="sk-form-select sk-form-select-md w-full" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
+                    <select id="p-cust" className="sk-form-select sk-form-select-md font-normal w-full" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
                       <option value="none">Ingen kund</option>
                       {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                   </div>
                   <div className="flex flex-col gap-[var(--sk-spacing-8)]">
                     <label className="sk-form-label font-normal" htmlFor="p-type">Projekttyp</label>
-                    <select id="p-type" className="sk-form-select sk-form-select-md w-full" value={projectType} aria-describedby="p-type-help" onChange={(event) => {
+                    <select id="p-type" className="sk-form-select sk-form-select-md font-normal w-full" value={projectType} aria-describedby="p-type-help" onChange={(event) => {
                       setProjectType(event.target.value);
                       if (!isObjectProjectType(event.target.value)) setObjectNumber('');
                     }}>
@@ -424,7 +424,7 @@ export default function ProjectsPage() {
                   <fieldset className="flex flex-col gap-[var(--sk-spacing-12)]" aria-describedby="p-number-help">
                     <legend className="sk-form-label font-normal">Projektnummer</legend>
                     {linkedEntityType && <div className="flex flex-col gap-[var(--sk-spacing-6)]">
-                      <label className="sk-form-label font-normal" htmlFor="p-object">Objektnummer</label>
+                      <label className="sk-form-label text-small font-normal" htmlFor="p-object">Objektnummer</label>
                       <input id="p-object" className="sk-form-input sk-form-input-md w-full" inputMode="numeric" maxLength={7}
                         required value={objectNumber} aria-describedby="p-object-help"
                         onChange={(event) => setObjectNumber(event.target.value.replace(/\D/g, '').slice(0, 7))} />
@@ -433,7 +433,7 @@ export default function ProjectsPage() {
                     <p id="p-number-help" className="text-small text-dark-secondary">{linkedEntityType ? 'OPEX och CAPEX är låsta för denna projekttyp. Välj Linje, Utvecklingsprojekt eller Ej angiven om projektet i stället ska ha ett OPEX- eller CAPEX-projektnummer.' : 'Ange OPEX eller CAPEX. När du skriver i ett fält låses det andra. Töm numret för att byta typ. Behövs båda typerna ska du skapa två olika projekt.'}</p>
                     <div className="grid md:grid-cols-2 gap-[var(--sk-spacing-16)]">
                       <div className="flex flex-col gap-[var(--sk-spacing-6)]">
-                        <label className="sk-form-label font-normal" htmlFor="p-opex">OPEX-projektnummer</label>
+                        <label className="sk-form-label text-small font-normal" htmlFor="p-opex">OPEX-projektnummer</label>
                         <input className="sk-form-input sk-form-input-md w-full" id="p-opex" inputMode="numeric" maxLength={5} value={opexNumber}
                           disabled={numberFields.opexDisabled}
                           onChange={(event) => {
@@ -444,7 +444,7 @@ export default function ProjectsPage() {
                         <p id="p-opex-help" className="text-small text-dark-secondary">Valfritt. Fem siffror, börjar på 1.{linkedEntityType ? ' Låst för denna projekttyp.' : numberFields.opexDisabled ? ' Låst eftersom CAPEX-numret är ifyllt.' : ''}</p>
                       </div>
                       <div className="flex flex-col gap-[var(--sk-spacing-6)]">
-                        <label className="sk-form-label font-normal" htmlFor="p-econ">CAPEX-projektnummer</label>
+                        <label className="sk-form-label text-small font-normal" htmlFor="p-econ">CAPEX-projektnummer</label>
                         <input className="sk-form-input sk-form-input-md w-full" id="p-econ" inputMode="numeric" maxLength={5} value={economicNumber}
                           disabled={numberFields.capexDisabled}
                           onChange={(event) => {
@@ -567,7 +567,7 @@ export default function ProjectsPage() {
               </div>
               <div className="flex flex-col gap-[var(--sk-spacing-8)]">
                 <label className="sk-form-label font-normal" htmlFor="pf-type">Projekttyp</label>
-                <select id="pf-type" className="sk-form-select sk-form-select-md w-full" value={filters.type} onChange={(event) => setFilter('type', event.target.value)}>
+                <select id="pf-type" className="sk-form-select sk-form-select-md font-normal w-full" value={filters.type} onChange={(event) => setFilter('type', event.target.value)}>
                   <option value="all">Alla typer</option>
                   {PROJECT_TYPES.map((t) => <option key={t} value={t}>{PROJECT_TYPE_LABELS[t]}</option>)}
                   <option value="unset">Ej angiven</option>
@@ -575,7 +575,7 @@ export default function ProjectsPage() {
               </div>
               <div className="space-y-2">
                 <label className="sk-form-label font-normal" htmlFor="pf-status">Status</label>
-                <select id="pf-status" className="sk-form-select sk-form-select-md w-full" value={filters.status} onChange={(event) => setFilter('status', event.target.value)}>
+                <select id="pf-status" className="sk-form-select sk-form-select-md font-normal w-full" value={filters.status} onChange={(event) => setFilter('status', event.target.value)}>
                   <option value="active">Aktiva</option>
                   <option value="all">Alla</option>
                   <option value="ended">Avslutade</option>
@@ -583,7 +583,7 @@ export default function ProjectsPage() {
               </div>
               <div className="space-y-2">
                 <label className="sk-form-label font-normal" htmlFor="pf-org">Synligt för organisation</label>
-                <select id="pf-org" className="sk-form-select sk-form-select-md w-full" value={filters.organizationId} onChange={(event) => setFilter('org', event.target.value)}>
+                <select id="pf-org" className="sk-form-select sk-form-select-md font-normal w-full" value={filters.organizationId} onChange={(event) => setFilter('org', event.target.value)}>
                   <option value="all">Alla organisationer</option>
                   {organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                 </select>
