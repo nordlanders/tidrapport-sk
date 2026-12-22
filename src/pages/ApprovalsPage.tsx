@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 import { isNonWorkingDay } from '@/lib/swedishHolidays';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/design-system/sundsvall-design-system-e0288b';
-import { chunk, entryIdsForSelectedWeeks, pruneSelection, weekGroupKey } from '@/lib/bulk-approval';
+import { chunk, entryIdsForSelectedWeeks, filterWeeksByUser, pruneSelection, weekGroupKey } from '@/lib/bulk-approval';
 
 interface Entry {
   id: string;
@@ -69,6 +69,7 @@ export default function ApprovalsPage() {
   const [selectedWeeks, setSelectedWeeks] = useState<Set<string>>(new Set());
   const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
   const refreshPaused = !!busy || !!returnDialog || bulkConfirmOpen || bulkBusy || Object.keys(editing).length > 0;
 
   useLayoutEffect(() => {
@@ -140,8 +141,10 @@ export default function ApprovalsPage() {
   }, [entries, profilesById]);
 
   // Only weeks still waiting can stay selected, so a week handled elsewhere is never approved by mistake.
-  const selection = useMemo(() => pruneSelection(groups, selectedWeeks), [groups, selectedWeeks]);
-  const allSelected = groups.length > 0 && selection.size === groups.length;
+  // Weeks hidden by the user search are never selected either, so "approve selected" matches what is on screen.
+  const visibleGroups = useMemo(() => filterWeeksByUser(groups, profilesById, userSearch), [groups, profilesById, userSearch]);
+  const selection = useMemo(() => pruneSelection(visibleGroups, selectedWeeks), [visibleGroups, selectedWeeks]);
+  const allSelected = visibleGroups.length > 0 && selection.size === visibleGroups.length;
 
   function toggleWeek(key: string, checked: boolean) {
     const next = new Set(selection);
@@ -150,8 +153,8 @@ export default function ApprovalsPage() {
   }
 
   async function approveSelected() {
-    const approvedGroups = groups.filter(g => selection.has(weekGroupKey(g)));
-    const ids = entryIdsForSelectedWeeks(groups, selection);
+    const approvedGroups = visibleGroups.filter(g => selection.has(weekGroupKey(g)));
+    const ids = entryIdsForSelectedWeeks(visibleGroups, selection);
     if (ids.length === 0) { setBulkConfirmOpen(false); return; }
     requestGeneration.current += 1;
     setBulkBusy(true);
@@ -311,21 +314,44 @@ export default function ApprovalsPage() {
           </Card>
         ) : (
           <>
-          {statusFilter === 'submitted' && (
+          <div className="space-y-2 max-w-md">
+            <label className="sk-form-label font-normal" htmlFor="approval-user-search">Sök användare</label>
+            <input
+              className="sk-form-input sk-form-input-md w-full"
+              id="approval-user-search"
+              type="search"
+              placeholder="Namn eller e-post"
+              value={userSearch}
+              onChange={(e) => setUserSearch(e.target.value)}
+            />
+            {userSearch.trim() !== '' && (
+              <p className="text-small text-dark-secondary" role="status">
+                Visar {visibleGroups.length} av {groups.length} {groups.length === 1 ? 'vecka' : 'veckor'}
+              </p>
+            )}
+          </div>
+          {visibleGroups.length === 0 && (
+            <Card>
+              <CardContent className="text-center py-16 text-muted-foreground">
+                Ingen användare matchar sökningen.
+              </CardContent>
+            </Card>
+          )}
+          {statusFilter === 'submitted' && visibleGroups.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
               <label className="flex items-center gap-2 text-sm cursor-pointer">
                 <Checkbox
                   checked={allSelected}
-                  onCheckedChange={(v) => setSelectedWeeks(v ? new Set(groups.map(weekGroupKey)) : new Set())}
+                  onCheckedChange={(v) => setSelectedWeeks(v ? new Set(visibleGroups.map(weekGroupKey)) : new Set())}
                 />
-                <span>Markera alla ({groups.length})</span>
+                <span>Markera alla ({visibleGroups.length})</span>
               </label>
               <Button onClick={() => setBulkConfirmOpen(true)} disabled={selection.size === 0 || bulkBusy || !!busy} className="gap-1">
                 <Check className="h-4 w-4" /> Godkänn valda ({selection.size})
               </Button>
             </div>
           )}
-          {groups.map(group => {
+          {visibleGroups.map(group => {
             const ws = parseISO(group.weekStart);
             const days = Array.from({ length: 7 }).map((_, i) => addDays(ws, i));
             const isoWeek = getISOWeek(ws);
