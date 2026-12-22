@@ -1,5 +1,7 @@
 # Architecture rules
 
+- Use the generated Lovable Cloud OAuth helper for Microsoft sign-in, returning to public `/auth` and letting the existing auth listener hydrate the session; never reassign profiles or roles by email in client code.
+
 - Report breakdowns use wrapping HTML labels outside charts: a separate legend for project/user pies and labels above activity bars, so long names remain readable.
 - Enforce the ban on employee approval through both time-entry INSERT and UPDATE database checks, preserving ownership, project eligibility and separate admin/organization-scoped approver policies; client-controlled writes must not bypass review.
 - Run live security regression tests only with explicitly supplied temporary employee sessions, cleaning up their own entries; never mutate real accounts for testing.

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth, REMEMBER_ME_KEY } from '@/hooks/useAuth';
+import { lovable } from '@/integrations/lovable';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,12 +35,34 @@ export default function Auth() {
   const [fullName, setFullName] = useState('');
   const [rememberMe, setRememberMe] = useState(() => localStorage.getItem(REMEMBER_ME_KEY) === 'true');
   const [loading, setLoading] = useState(false);
+  const [microsoftLoading, setMicrosoftLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { signIn, signUp, user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => { if (user) navigate('/'); }, [user, navigate]);
+
+  async function handleMicrosoftSignIn() {
+    setMicrosoftLoading(true);
+    localStorage.setItem(REMEMBER_ME_KEY, rememberMe ? 'true' : 'false');
+    try {
+      const result = await lovable.auth.signInWithOAuth('microsoft', {
+        redirect_uri: `${window.location.origin}/auth`,
+      });
+      if (result.error) throw result.error;
+      // The auth listener handles navigation only after the session is available.
+      if (result.redirected) return;
+      setMicrosoftLoading(false);
+    } catch {
+      setMicrosoftLoading(false);
+      toast({
+        title: 'Inloggning misslyckades',
+        description: 'Det gick inte att logga in med Microsoft. Försök igen.',
+        variant: 'destructive',
+      });
+    }
+  }
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -133,11 +156,18 @@ export default function Auth() {
                   Kom ihåg mig – håll mig inloggad längre
                 </Label>
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>
+              <Button type="submit" className="w-full" disabled={loading || microsoftLoading}>
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Logga in
               </Button>
             </form>
+            <div className="mt-[var(--sk-spacing-16)]">
+              <button type="button" className="sk-btn sk-btn-md sk-btn-secondary w-full"
+                disabled={loading || microsoftLoading} aria-disabled={loading || microsoftLoading}
+                aria-busy={microsoftLoading} onClick={handleMicrosoftSignIn}>
+                {microsoftLoading ? 'Ansluter till Microsoft…' : 'Logga in med Microsoft'}
+              </button>
+            </div>
           </CardContent>
         </Card>
       </div>
