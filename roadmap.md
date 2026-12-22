@@ -27,6 +27,6 @@
 
 # Revisionslogg och vikarier
 - [x] Databas: vikarieuppdrag, utökad godkännanderätt och oföränderlig revisionslogg.
-- [ ] Sidan Vikarier under Chef, och vikarieinformation i Godkännanden.
-- [ ] Sidan Revisionslogg under Administration med filter.
-- [ ] Tester, kodgranskning och kontroll i appen.
+- [x] Sidan Vikarier under Chef, och vikarieinformation i Godkännanden.
+- [x] Sidan Revisionslogg under Administration med filter.
+- [x] Tester, kodgranskning och kontroll i appen (administratörsnamn vid skapad eller importerad användare är inte provat med ett riktigt konto).
