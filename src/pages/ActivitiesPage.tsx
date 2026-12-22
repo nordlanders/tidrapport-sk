@@ -279,8 +279,8 @@ export default function ActivitiesPage() {
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Redigera ${a.name}`} onClick={() => openEdit(a)}>
-                          <Pencil className="h-3 w-3" />
+                        <Button variant="ghost" size="icon" aria-label={`Redigera ${a.name}`} onClick={() => openEdit(a)}>
+                          <Pencil />
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(a)}>
                           <Trash2 className="h-3 w-3 text-destructive" />

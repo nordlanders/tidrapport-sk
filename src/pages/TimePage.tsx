@@ -750,7 +750,7 @@ export default function TimePage() {
                                       const displayed = current && !opts.some(a => a.id === current.id) ? [current, ...opts] : opts;
                                       if (displayed.length === 0) {
                                         return (
-                                          <div className="px-2 py-1.5 text-xs text-muted-foreground">
+                                          <div className="sk-form-helper-text">
                                             {activities.length === 0
                                               ? 'Inga aktiviteter. Be admin lägga till.'
                                               : 'Inga aktiviteter är tillgängliga för din användargrupp och detta projekt.'}
