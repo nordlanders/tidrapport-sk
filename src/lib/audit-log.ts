@@ -1,6 +1,7 @@
 // Display rules for the audit log of administrative changes. Rows are written by database triggers only.
 import { formatNumber } from './format-number';
 import { projectTypeLabel } from './project-filter';
+import { activityAudienceLabel } from './activity-groups';
 
 export type AuditAction = 'insert' | 'update' | 'delete';
 
@@ -35,7 +36,7 @@ export function auditActionLabel(action: string, entityType: string): string {
 }
 
 const FIELD_LABELS: Record<string, string> = {
-  full_name: 'Namn', email: 'E-post', organization_id: 'Organisation', must_change_password: 'Måste byta lösenord',
+  full_name: 'Namn', email: 'E-post', audience: 'Användargrupp', organization_id: 'Organisation', must_change_password: 'Måste byta lösenord',
   role: 'Roll', user_id: 'Användare', approver_id: 'Godkännare', delegator_id: 'Chef', delegate_id: 'Vikarie',
   starts_on: 'Från', ends_on: 'Till', is_active: 'Aktiv', created_by: 'Skapad av', created_by_name: 'Skapad av (namn)',
   name: 'Namn', description: 'Beskrivning', customer_id: 'Kund', active: 'Aktiv', is_public: 'Gemensamt projekt',
@@ -62,6 +63,7 @@ export function formatAuditValue(field: string, value: unknown): string {
   if (typeof value === 'number') return formatNumber(value, Number.isInteger(value) ? 0 : 2);
   if (typeof value === 'string') {
     if (field === 'role') return ROLE_LABELS[value] ?? value;
+    if (field === 'audience') return activityAudienceLabel(value);
     if (field === 'project_type') return projectTypeLabel(value) ?? value;
     return value;
   }

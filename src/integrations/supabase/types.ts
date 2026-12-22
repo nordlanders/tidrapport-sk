@@ -48,6 +48,7 @@ export type Database = {
       activities: {
         Row: {
           active: boolean
+          audience: string
           created_at: string
           description: string | null
           id: string
@@ -57,6 +58,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          audience?: string
           created_at?: string
           description?: string | null
           id?: string
@@ -65,6 +67,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          audience?: string
           created_at?: string
           description?: string | null
           id?: string
@@ -1115,6 +1118,10 @@ export type Database = {
           total_hours: number
         }[]
       }
+      activity_allowed_for_user: {
+        Args: { _activity_id: string; _user_id: string }
+        Returns: boolean
+      }
       admin_get_customers: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1287,6 +1294,24 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "time_entries"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      selectable_activities: {
+        Args: { _user_id?: string }
+        Returns: {
+          active: boolean
+          audience: string
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "activities"
           isOneToOne: false
           isSetofReturn: true
         }

@@ -10,6 +10,7 @@ import { projectCostLabel } from '@/lib/project-cost-type';
 import { matchesProjectPickerSearch } from '@/lib/project-picker-search';
 import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 import { fetchTimeProjects } from '@/lib/time-projects-service';
+import { fetchSelectableActivities } from '@/lib/activity-groups-service';
 import { allowedTimeTypeId, timeTypesForProject } from '@/lib/project-billing';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -157,6 +158,7 @@ export default function TimePage() {
   const [projectSearches, setProjectSearches] = useState<Record<string, string>>({});
   const [projectMetadata, setProjectMetadata] = useState<Project[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [allowedActivityIds, setAllowedActivityIds] = useState<Set<string>>(new Set());
   // activityId -> set of projectIds it's locked to (empty/missing = all projects)
   const [activityProjectMap, setActivityProjectMap] = useState<Record<string, Set<string>>>({});
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
@@ -315,6 +317,7 @@ export default function TimePage() {
       { data: projData },
       { data: metadata },
       { data: actData },
+      allowedActivities,
       { data: actProjData },
       { data: absData },
       { data: ttData },
@@ -326,7 +329,11 @@ export default function TimePage() {
         return { data: [] };
       }),
       supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, opex_project_number, linked_entity_type, object_number, pob_number, customer:customers(name)').order('name'),
-      supabase.from('activities').select('id, name, description').eq('active', true).order('name'),
+      supabase.from('activities').select('id, name, description').order('name'),
+      fetchSelectableActivities(user!.id).catch((error: unknown) => {
+        toast({ title: 'Fel', description: error instanceof Error ? error.message : 'Kunde inte hämta tillåtna aktiviteter.', variant: 'destructive' });
+        return [];
+      }),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name, is_default').eq('active', true).order('name'),
       supabase.from('time_types').select('id, code, name, billable, sort_order').eq('active', true).order('sort_order').order('name'),
@@ -342,6 +349,7 @@ export default function TimePage() {
     setProjects((projData ?? []) as Project[]);
     setProjectMetadata((metadata ?? []) as Project[]);
     setActivities((actData ?? []) as any);
+    setAllowedActivityIds(new Set(allowedActivities.map(a => a.id)));
     const apMap: Record<string, Set<string>> = {};
     (actProjData ?? []).forEach((r: any) => {
       if (!apMap[r.activity_id]) apMap[r.activity_id] = new Set();
@@ -738,17 +746,19 @@ export default function TimePage() {
                                   <SelectContent>
                                     {(() => {
                                       const opts = activitiesForProject(row.project_id);
-                                      if (opts.length === 0) {
+                                      const current = activities.find(a => a.id === row.activity_id);
+                                      const displayed = current && !opts.some(a => a.id === current.id) ? [current, ...opts] : opts;
+                                      if (displayed.length === 0) {
                                         return (
                                           <div className="px-2 py-1.5 text-xs text-muted-foreground">
                                             {activities.length === 0
                                               ? 'Inga aktiviteter. Be admin lägga till.'
-                                              : 'Inga aktiviteter är kopplade till detta projekt.'}
+                                              : 'Inga aktiviteter är tillgängliga för din användargrupp och detta projekt.'}
                                           </div>
                                         );
                                       }
-                                      return opts.map(a => (
-                                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                                      return displayed.map(a => (
+                                        <SelectItem key={a.id} value={a.id} disabled={!opts.some(option => option.id === a.id)}>{a.name}</SelectItem>
                                       ));
                                     })()}
                                   </SelectContent>
@@ -1334,6 +1344,7 @@ export default function TimePage() {
   }
 
   function activityAllowedForProject(activityId: string, projectId: string | null): boolean {
+    if (!allowedActivityIds.has(activityId)) return false;
     const linked = activityProjectMap[activityId];
     const isGeneric = !linked || linked.size === 0;
     if (projectId) {
@@ -1549,6 +1560,7 @@ export default function TimePage() {
     const ws = fmt(weekStart);
     for (const r of rows) {
       if (pendingRemovals.has(r.key)) continue;
+      if (!r.is_absence && r.activity_id && !allowedActivityIds.has(r.activity_id)) continue;
       const fullySelected = r.is_absence ? !!r.absence_reason_id : !!r.project_id;
       if (!fullySelected) continue;
       const k = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, ttDisc(r.time_type, r.time_type_id));

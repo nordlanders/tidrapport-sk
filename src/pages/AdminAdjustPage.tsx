@@ -19,6 +19,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { fetchSelectableActivities } from '@/lib/activity-groups-service';
 import { useToast } from '@/hooks/use-toast';
 import { StatusBadge } from '@/components/StatusBadge';
 import { addDays, addWeeks, endOfWeek, format, startOfWeek } from 'date-fns';
@@ -69,6 +70,7 @@ export default function AdminAdjustPage() {
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [projectMetadata, setProjectMetadata] = useState<ProjectOption[]>([]);
   const [activities, setActivities] = useState<ActivityOption[]>([]);
+  const [allowedActivityIds, setAllowedActivityIds] = useState<Set<string>>(new Set());
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceOption[]>([]);
   const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [loading, setLoading] = useState(false);
@@ -89,7 +91,7 @@ export default function AdminAdjustPage() {
         supabase.from('profiles').select('id, full_name, email').order('full_name'),
         supabase.from('active_projects').select('id, name').order('name'),
         supabase.from('projects').select('id, name').order('name'),
-        supabase.from('activities').select('id, name').eq('active', true).order('name'),
+        supabase.from('activities').select('id, name').order('name'),
         supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
         supabase.from('time_types').select('id, code, billable').eq('active', true),
       ]);
@@ -101,6 +103,20 @@ export default function AdminAdjustPage() {
       setTimeTypes((ttData ?? []) as TimeTypeOption[]);
     })();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setAllowedActivityIds(new Set());
+    setAddActivityId('');
+    if (selectedUserId) {
+      fetchSelectableActivities(selectedUserId).then(data => {
+        if (!cancelled) setAllowedActivityIds(new Set(data.map(a => a.id)));
+      }).catch((error: unknown) => {
+        if (!cancelled) toast({ title: 'Fel', description: error instanceof Error ? error.message : 'Kunde inte hämta aktiviteter.', variant: 'destructive' });
+      });
+    }
+    return () => { cancelled = true; };
+  }, [selectedUserId, toast]);
 
   useEffect(() => {
     if (!selectedUserId) {
@@ -414,8 +430,8 @@ export default function AdminAdjustPage() {
                                       <SelectValue placeholder="Välj aktivitet" />
                                     </SelectTrigger>
                                     <SelectContent className="bg-popover z-50">
-                                      {activities.map(a => (
-                                        <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                                      {activities.filter(a => allowedActivityIds.has(a.id) || a.id === e.activity_id).map(a => (
+                                        <SelectItem key={a.id} value={a.id} disabled={!allowedActivityIds.has(a.id)}>{a.name}</SelectItem>
                                       ))}
                                     </SelectContent>
                                   </Select>
@@ -510,7 +526,7 @@ export default function AdminAdjustPage() {
                     <Select value={addActivityId} onValueChange={setAddActivityId}>
                       <SelectTrigger><SelectValue placeholder="Välj aktivitet" /></SelectTrigger>
                       <SelectContent className="bg-popover z-50">
-                        {activities.map(a => (
+                        {activities.filter(a => allowedActivityIds.has(a.id)).map(a => (
                           <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
                         ))}
                       </SelectContent>

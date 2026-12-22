@@ -41,3 +41,8 @@
 - [x] Linjechefer får skapa, ändra och ta bort projekt som inte är gemensamma; gemensamma är låsta till administratörer.
 - [x] Projekt i chefsmenyn, gemensamma projekt synliga men låsta i listan.
 - [x] Tester, kodgranskning och kontroll i appen.
+
+# Aktiviteter per användargrupp
+- [x] Gruppval på aktiviteter och skydd för nya tidsregistreringar och mallar.
+- [x] Samma tillåtna aktivitetsval i tidregistrering och chefsjustering, med läsbar historik.
+- [x] Tester och kontroll i appen för medarbetare och linjechef; chefsjusteringens användarval verifierat i servicetest, inte i webbläsaren.

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ACTIVITY_AUDIENCES, activityAudienceLabel, type ActivityAudience } from '@/lib/activity-groups';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Pencil, Trash2, ListChecks } from 'lucide-react';
 
 interface Activity {
-  id: string; name: string; description: string | null; active: boolean;
+  id: string; name: string; description: string | null; active: boolean; audience: ActivityAudience;
 }
 interface Project { id: string; name: string; }
 
@@ -33,6 +34,7 @@ export default function ActivitiesPage() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [active, setActive] = useState(true);
+  const [audience, setAudience] = useState<ActivityAudience>('all');
   const [restrict, setRestrict] = useState(false);
   const [selectedProjects, setSelectedProjects] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
@@ -47,13 +49,13 @@ export default function ActivitiesPage() {
       supabase.from('activity_projects').select('activity_id, project_id'),
     ]);
     if (aRes.error) toast({ title: 'Fel', description: aRes.error.message, variant: 'destructive' });
-    else setItems((aRes.data ?? []) as any);
+    else setItems((aRes.data ?? []) as Activity[]);
     if (pRes.error) toast({ title: 'Fel', description: pRes.error.message, variant: 'destructive' });
-    else setProjects((pRes.data ?? []) as any);
+    else setProjects((pRes.data ?? []).filter((p): p is Project => p.id !== null && p.name !== null));
     if (lRes.error) toast({ title: 'Fel', description: lRes.error.message, variant: 'destructive' });
     else {
       const map: Record<string, Set<string>> = {};
-      (lRes.data ?? []).forEach((r: any) => {
+      (lRes.data ?? []).forEach((r) => {
         if (!map[r.activity_id]) map[r.activity_id] = new Set();
         map[r.activity_id].add(r.project_id);
       });
@@ -65,12 +67,14 @@ export default function ActivitiesPage() {
   function openCreate() {
     setEditing(null);
     setName(''); setDescription(''); setActive(true);
+    setAudience('all');
     setRestrict(false); setSelectedProjects(new Set());
     setOpen(true);
   }
   function openEdit(a: Activity) {
     setEditing(a);
     setName(a.name); setDescription(a.description ?? ''); setActive(a.active);
+    setAudience(a.audience);
     const linked = links[a.id] ?? new Set<string>();
     setRestrict(linked.size > 0);
     setSelectedProjects(new Set(linked));
@@ -110,7 +114,7 @@ export default function ActivitiesPage() {
     }
     setSaving(true);
     try {
-      const payload = { name: name.trim(), description: description.trim() || null, active };
+      const payload = { name: name.trim(), description: description.trim() || null, active, audience };
       let activityId: string;
       if (editing) {
         const { error } = await supabase.from('activities').update(payload).eq('id', editing.id);
@@ -125,8 +129,8 @@ export default function ActivitiesPage() {
       toast({ title: editing ? 'Aktivitet uppdaterad' : 'Aktivitet skapad' });
       setOpen(false);
       load();
-    } catch (e: any) {
-      toast({ title: 'Fel', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Fel', description: e instanceof Error ? e.message : 'Kunde inte spara aktiviteten.', variant: 'destructive' });
     } finally { setSaving(false); }
   }
 
@@ -185,6 +189,17 @@ export default function ActivitiesPage() {
                 <div className="flex items-center justify-between">
                   <Label htmlFor="act-active">Aktiv</Label>
                   <Switch id="act-active" checked={active} onCheckedChange={setActive} />
+                </div>
+                <div className="sk-form-control">
+                  <label className="sk-form-label" htmlFor="act-audience">Användargrupp</label>
+                  <select id="act-audience" className="sk-form-select sk-form-select-md" value={audience}
+                    onChange={e => setAudience(e.target.value as ActivityAudience)} aria-describedby="act-audience-help">
+                    {ACTIVITY_AUDIENCES.map(value => <option key={value} value={value}>{activityAudienceLabel(value)}</option>)}
+                  </select>
+                  <p id="act-audience-help" className="sk-form-helper-text">
+                    Chefer avser linjechefer. Administratörer kan välja alla aktiviteter.
+                    Gruppvalet gäller tillsammans med eventuell projektlåsning. Tidigare registreringar finns kvar.
+                  </p>
                 </div>
                 <div className="border-t pt-4 space-y-3">
                   <div className="flex items-center justify-between">
@@ -246,6 +261,7 @@ export default function ActivitiesPage() {
                     <TableHead>Namn</TableHead>
                     <TableHead>Beskrivning</TableHead>
                     <TableHead>Tillgänglig för</TableHead>
+                    <TableHead>Användargrupp</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="w-24 text-right">Åtgärd</TableHead>
                   </TableRow>
@@ -256,13 +272,14 @@ export default function ActivitiesPage() {
                       <TableCell className="font-medium">{a.name}</TableCell>
                       <TableCell className="text-muted-foreground">{a.description ?? '—'}</TableCell>
                       <TableCell>{projectsBadge(a)}</TableCell>
+                      <TableCell>{activityAudienceLabel(a.audience)}</TableCell>
                       <TableCell>
                         <span className={a.active ? 'text-success font-medium' : 'text-muted-foreground'}>
                           {a.active ? 'Aktiv' : 'Inaktiv'}
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(a)}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Redigera ${a.name}`} onClick={() => openEdit(a)}>
                           <Pencil className="h-3 w-3" />
                         </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => remove(a)}>
