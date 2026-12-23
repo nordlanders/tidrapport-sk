@@ -28,7 +28,7 @@ interface UserRow {
   roles: string[];
 }
 
-interface Organization { id: string; name: string; }
+interface Organization { id: string; name: string; parent_id: string | null; }
 
 const NO_ORG = '__none__';
 
@@ -121,7 +121,7 @@ export default function UsersPage() {
     const [{ data: profiles }, { data: roles }, { data: orgRows }, { data: ao }, lastSignIns] = await Promise.all([
       supabase.from('profiles').select('id, email, full_name, organization_id').order('full_name'),
       supabase.from('user_roles').select('user_id, role'),
-      supabase.from('organizations').select('id, name').order('name'),
+      supabase.from('organizations').select('id, name, parent_id').order('name'),
       supabase.from('approver_organizations').select('approver_id, organization_id'),
       fetchUserLastSignIns().catch(() => null),
     ]);
@@ -295,6 +295,7 @@ export default function UsersPage() {
                     roles: u.roles,
                     organizationId: u.organization_id,
                     assignedOrganizationIds: approverOrgs[u.id] ?? [],
+                    organizations: orgs.map((o) => ({ id: o.id, name: o.name, parentId: o.parent_id })),
                   }).length;
                   return (
                     <div key={u.id} className="border rounded-lg p-4 space-y-3">
@@ -413,7 +414,7 @@ export default function UsersPage() {
               <DialogTitle>Organisationer att godkänna för</DialogTitle>
               <DialogDescription>
                 Välj vilka organisationer {orgTarget?.full_name || orgTarget?.email} ska kunna godkänna tidrapporter för.
-                {orgTargetIsLineManager && ' Som linjechef ingår den egna organisationen alltid.'}
+                {orgTargetIsLineManager && ' Som linjechef ingår den egna organisationen alltid, liksom alla organisationer som ligger under de valda.'}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 max-h-80 overflow-y-auto">

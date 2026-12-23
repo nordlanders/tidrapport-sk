@@ -398,6 +398,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          parent_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -405,15 +406,25 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          parent_id?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
+          parent_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "organizations_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -1213,6 +1224,10 @@ export type Database = {
           total_hours: number
           week_start: string
         }[]
+      }
+      organization_in_subtree: {
+        Args: { _org: string; _root: string }
+        Returns: boolean
       }
       password_change_pending: {
         Args: Record<PropertyKey, never>

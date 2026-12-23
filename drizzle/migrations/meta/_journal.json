@@ -267,6 +267,13 @@
       "when": 1797974315020,
       "tag": "0037_activity_user_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798035163719,
+      "tag": "0038_organization_hierarchy_and_sso_org_choice",
+      "breakpoints": true
     }
   ]
 }

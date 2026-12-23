@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { canAdjustTimeReports, canViewPortfolio } from '@/lib/portfolio';
 import { fetchActiveDeputyAssignments, type DeputyAssignment } from '@/lib/deputy-service';
 import { getProjectToday } from '@/lib/project-dates';
+import { requiresOrganizationChoice } from '@/lib/organization-choice';
 
 const INACTIVITY_TIMEOUT_MS = 4 * 60 * 60 * 1000;
 const MAX_SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
@@ -60,6 +61,8 @@ interface AuthContextType {
   isDeputy: boolean;
   fullName: string | null;
   mustChangePassword: boolean;
+  /** A user created through single sign-on who has not yet picked their organization. */
+  mustChooseOrganization: boolean;
   refreshUserMeta: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
@@ -79,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [deputyFor, setDeputyFor] = useState<DeputyAssignment[]>([]);
   const [fullName, setFullName] = useState<string | null>(null);
   const [mustChangePassword, setMustChangePassword] = useState(false);
+  const [mustChooseOrganization, setMustChooseOrganization] = useState(false);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, sess) => {
@@ -94,12 +98,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setDeputyFor([]);
         setFullName(null);
         setMustChangePassword(false);
+        setMustChooseOrganization(false);
         return;
       }
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) {
-        setTimeout(() => loadUserMeta(sess.user.id), 0);
+        setTimeout(() => loadUserMeta(sess.user), 0);
       } else {
         setIsAdmin(false);
         setIsApprover(false);
@@ -108,6 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setDeputyFor([]);
         setFullName(null);
         setMustChangePassword(false);
+        setMustChooseOrganization(false);
       }
     });
 
@@ -122,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data: { session: sess } } = await supabase.auth.getSession();
       setSession(sess);
       setUser(sess?.user ?? null);
-      if (sess?.user) loadUserMeta(sess.user.id);
+      if (sess?.user) await loadUserMeta(sess.user);
       setLoading(false);
     })();
 
@@ -139,12 +145,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  async function loadUserMeta(userId: string) {
+  async function loadUserMeta(account: User) {
+    const userId = account.id;
     const [{ data: roles }, { data: profile }] = await Promise.all([
       supabase.from('user_roles').select('role').eq('user_id', userId),
       supabase
         .from('profiles')
-        .select('full_name, must_change_password')
+        .select('full_name, must_change_password, organization_id')
         .eq('id', userId)
         .maybeSingle(),
     ]);
@@ -154,6 +161,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsPortfolioManager(!!roles?.some((r) => r.role === 'portfolio_manager'));
     setFullName(profile?.full_name ?? null);
     setMustChangePassword(!!profile?.must_change_password);
+    setMustChooseOrganization(!!profile && requiresOrganizationChoice({
+      signUpProvider: account.app_metadata?.provider,
+      organizationId: profile.organization_id,
+      roles: (roles ?? []).map((r) => r.role),
+    }));
     // A failed lookup only hides the deputy menu entry; it never grants or removes access.
     setDeputyFor(await fetchActiveDeputyAssignments(userId, getProjectToday()).catch(() => []));
   }
@@ -162,7 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     .filter((role): role is string => Boolean(role));
 
   const refreshUserMeta = async () => {
-    if (user) await loadUserMeta(user.id);
+    if (user) await loadUserMeta(user);
   };
 
   const signIn = async (email: string, password: string) => {
@@ -203,6 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isDeputy: deputyFor.length > 0,
         fullName,
         mustChangePassword,
+        mustChooseOrganization,
         refreshUserMeta,
         signIn,
         signUp,

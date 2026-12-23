@@ -36,4 +36,32 @@ describe('approvalOrganizationIds', () => {
     ).toEqual([]);
     expect(hasScopedApprovalRole(['employee'])).toBe(false);
   });
+
+  const hierarchy = [
+    { id: 'org-a', name: 'A', parentId: null },
+    { id: 'org-a1', name: 'A1', parentId: 'org-a' },
+    { id: 'org-a2', name: 'A2', parentId: 'org-a1' },
+    { id: 'org-b', name: 'B', parentId: null },
+  ];
+
+  it('gives a line manager every organization below their own, but nothing above or beside it', () => {
+    expect(
+      approvalOrganizationIds({
+        roles: ['line_manager'], organizationId: 'org-a', assignedOrganizationIds: [], organizations: hierarchy,
+      }).sort(),
+    ).toEqual(['org-a', 'org-a1', 'org-a2']);
+    expect(
+      approvalOrganizationIds({
+        roles: ['line_manager'], organizationId: 'org-a1', assignedOrganizationIds: [], organizations: hierarchy,
+      }).sort(),
+    ).toEqual(['org-a1', 'org-a2']);
+  });
+
+  it('does not extend a standalone approver down the hierarchy', () => {
+    expect(
+      approvalOrganizationIds({
+        roles: ['approver'], organizationId: null, assignedOrganizationIds: ['org-a'], organizations: hierarchy,
+      }),
+    ).toEqual(['org-a']);
+  });
 });

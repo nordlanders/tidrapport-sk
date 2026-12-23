@@ -17,7 +17,7 @@ interface Props {
 }
 
 export default function ProtectedPage({ children, requireAdmin, requireApproverOrAdmin, requireManagerOrAdmin, requirePortfolio, requireDeputyAdmin }: Props) {
-  const { user, loading, isAdmin, isApprover, isLineManager, canViewPortfolio, canAdjustTimeReports, isDeputy, mustChangePassword } = useAuth();
+  const { user, loading, isAdmin, isApprover, isLineManager, canViewPortfolio, canAdjustTimeReports, isDeputy, mustChangePassword, mustChooseOrganization } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -31,6 +31,12 @@ export default function ProtectedPage({ children, requireAdmin, requireApproverO
     }
   }, [loading, user, mustChangePassword, location.pathname, navigate]);
 
+  useEffect(() => {
+    if (!loading && user && !mustChangePassword && mustChooseOrganization) {
+      navigate('/choose-organization', { replace: true });
+    }
+  }, [loading, user, mustChangePassword, mustChooseOrganization, navigate]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -39,7 +45,7 @@ export default function ProtectedPage({ children, requireAdmin, requireApproverO
     );
   }
   if (!user) return null;
-  if (mustChangePassword) return null;
+  if (mustChangePassword || mustChooseOrganization) return null;
   const denied =
     (requireAdmin && !isAdmin) ||
     (requireApproverOrAdmin && !isAdmin && !isApprover && !isLineManager && !isDeputy) ||

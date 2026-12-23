@@ -30,6 +30,7 @@ import { DeputiesPage } from "./pages/DeputiesPage";
 import { ObjectsPage } from "./pages/ObjectsPage";
 import NotFound from "./pages/NotFound";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
+import { ChooseOrganizationPage } from "./pages/ChooseOrganizationPage";
 
 const queryClient = new QueryClient();
 
@@ -50,6 +51,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/change-password" element={<ChangePasswordPage />} />
+            <Route path="/choose-organization" element={<ChooseOrganizationPage />} />
             <Route path="/time" element={<TimePage />} />
             
             <Route path="/reports" element={<ReportsPage />} />

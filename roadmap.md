@@ -46,3 +46,9 @@
 - [x] Gruppval på aktiviteter och skydd för nya tidsregistreringar och mallar.
 - [x] Samma tillåtna aktivitetsval i tidregistrering och chefsjustering, med läsbar historik.
 - [x] Tester och kontroll i appen för medarbetare och linjechef; chefsjusteringens användarval verifierat i servicetest, inte i webbläsaren.
+
+# Organisationshierarki och organisationsval
+- [x] Överordnad organisation i databasen, med chefers räckvidd nedåt i hierarkin.
+- [x] Organisationssidan visar trädet och låter administratören välja överordnad organisation.
+- [x] Ny SSO-användare måste välja organisation vid första inloggning (engångsval, skyddat i databasen).
+- [x] Tester, kodgranskning och kontroll i appen (det egna organisationsvalet är provat med simulerat SSO-konto, inte med en riktig Microsoft-inloggning).

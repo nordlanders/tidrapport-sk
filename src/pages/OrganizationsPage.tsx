@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useEffect, useMemo, useState } from 'react';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,11 +9,17 @@ import {
 } from '@/components/ui/dialog';
 import { Loader2, Building, Pencil, Trash2, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import {
+  buildOrganizationTree,
+  selectableParentOptions,
+  type OrganizationNode,
+  type OrganizationTreeNode,
+} from '@/lib/organization-hierarchy';
+import { deleteOrganization, fetchOrganizations, saveOrganization } from '@/lib/organizations-service';
 
-interface Organization {
-  id: string;
-  name: string;
-}
+type Organization = OrganizationNode;
+const NO_PARENT = '';
+const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : 'Något gick fel. Försök igen.');
 
 export const OrganizationsPage = () => {
   const { toast } = useToast();
@@ -23,32 +28,35 @@ export const OrganizationsPage = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Organization | null>(null);
   const [name, setName] = useState('');
+  const [parentId, setParentId] = useState(NO_PARENT);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { load(); }, []);
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('organizations')
-      .select('id, name')
-      .order('name');
-    if (error) {
-      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+    try {
+      setOrgs(await fetchOrganizations());
+    } catch (error) {
+      toast({ title: 'Fel', description: errorMessage(error), variant: 'destructive' });
     }
-    setOrgs((data ?? []) as Organization[]);
     setLoading(false);
   };
 
-  const openNew = () => {
+  const tree = useMemo(() => buildOrganizationTree(orgs), [orgs]);
+  const parentOptions = useMemo(() => selectableParentOptions(orgs, editing?.id ?? null), [orgs, editing]);
+
+  const openNew = (parent?: Organization) => {
     setEditing(null);
     setName('');
+    setParentId(parent?.id ?? NO_PARENT);
     setDialogOpen(true);
   };
 
   const openEdit = (org: Organization) => {
     setEditing(org);
     setName(org.name);
+    setParentId(org.parentId ?? NO_PARENT);
     setDialogOpen(true);
   };
 
@@ -59,29 +67,56 @@ export const OrganizationsPage = () => {
       return;
     }
     setSaving(true);
-    const { error } = editing
-      ? await supabase.from('organizations').update({ name: trimmed }).eq('id', editing.id)
-      : await supabase.from('organizations').insert({ name: trimmed });
-    setSaving(false);
-    if (error) {
-      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+    try {
+      await saveOrganization({ id: editing?.id ?? null, name: trimmed, parentId: parentId || null });
+    } catch (error) {
+      setSaving(false);
+      toast({ title: 'Fel', description: errorMessage(error), variant: 'destructive' });
       return;
     }
+    setSaving(false);
     toast({ title: editing ? 'Organisation uppdaterad' : 'Organisation skapad' });
     setDialogOpen(false);
     load();
   };
 
   const remove = async (org: Organization) => {
-    if (!confirm(`Ta bort organisationen "${org.name}"? Användare och godkännare kopplade till denna mister kopplingen.`)) return;
-    const { error } = await supabase.from('organizations').delete().eq('id', org.id);
-    if (error) {
-      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+    if (!confirm(`Ta bort organisationen "${org.name}"? Användare och godkännare kopplade till denna mister kopplingen, och underliggande organisationer flyttas till högsta nivån.`)) return;
+    try {
+      await deleteOrganization(org.id);
+    } catch (error) {
+      toast({ title: 'Fel', description: errorMessage(error), variant: 'destructive' });
       return;
     }
     toast({ title: 'Organisation borttagen' });
     load();
   };
+
+  const renderNodes = (nodes: OrganizationTreeNode[]) => (
+    <ul className="space-y-2">
+      {nodes.map((org) => (
+        <li key={org.id} className="space-y-2">
+          <div className="border rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
+            <span className="font-medium">{org.name}</span>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => openNew(org)} className="gap-2" aria-label={`Lägg till underorganisation till ${org.name}`}>
+                <Plus className="h-4 w-4" /> Underorganisation
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => openEdit(org)} className="gap-2" aria-label={`Ändra ${org.name}`}>
+                <Pencil className="h-4 w-4" /> Ändra
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => remove(org)} className="gap-2 text-destructive hover:text-destructive" aria-label={`Ta bort ${org.name}`}>
+                <Trash2 className="h-4 w-4" /> Ta bort
+              </Button>
+            </div>
+          </div>
+          {org.children.length > 0 && (
+            <div className="pl-[var(--sk-spacing-24)]">{renderNodes(org.children)}</div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <ProtectedPage requireAdmin>
@@ -90,10 +125,10 @@ export const OrganizationsPage = () => {
           <div>
             <h1 className="text-3xl font-bold">Organisationer</h1>
             <p className="text-muted-foreground mt-1">
-              Hantera vilka organisationer som finns i systemet. Användare kopplas till en organisation, och godkännare kopplas till en eller flera organisationer.
+              Hantera vilka organisationer som finns och hur de hänger ihop. En chef når alltid sin egen organisation och alla organisationer som ligger under den.
             </p>
           </div>
-          <Button onClick={openNew} className="gap-2">
+          <Button onClick={() => openNew()} className="gap-2">
             <Plus className="h-4 w-4" /> Ny organisation
           </Button>
         </div>
@@ -113,21 +148,7 @@ export const OrganizationsPage = () => {
             ) : orgs.length === 0 ? (
               <p className="text-sm text-muted-foreground py-6 text-center">Inga organisationer ännu.</p>
             ) : (
-              <div className="space-y-2">
-                {orgs.map((org) => (
-                  <div key={org.id} className="border rounded-lg p-3 flex items-center justify-between gap-3">
-                    <span className="font-medium">{org.name}</span>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => openEdit(org)} className="gap-2">
-                        <Pencil className="h-4 w-4" /> Ändra
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => remove(org)} className="gap-2 text-destructive hover:text-destructive">
-                        <Trash2 className="h-4 w-4" /> Ta bort
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              renderNodes(tree)
             )}
           </CardContent>
         </Card>
@@ -136,7 +157,7 @@ export const OrganizationsPage = () => {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{editing ? 'Ändra organisation' : 'Ny organisation'}</DialogTitle>
-              <DialogDescription>Ange ett unikt namn för organisationen.</DialogDescription>
+              <DialogDescription>Ange ett unikt namn och var organisationen hör hemma.</DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="org-name">Namn</Label>
@@ -146,6 +167,21 @@ export const OrganizationsPage = () => {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="t.ex. IT-avdelningen"
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="org-parent">Överordnad organisation</Label>
+              <select
+                id="org-parent"
+                className="sk-form-select sk-form-select-md !font-normal"
+                value={parentId}
+                onChange={(e) => setParentId(e.target.value)}
+              >
+                <option value={NO_PARENT}>Ingen (högsta nivån)</option>
+                {parentOptions.map((option) => (
+                  <option key={option.id} value={option.id}>{option.label}</option>
+                ))}
+              </select>
+              <p className="sk-form-helper-text">Chefen för den överordnade organisationen når även den här organisationen.</p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Avbryt</Button>
