@@ -13,6 +13,7 @@ export interface OrganizationTreeNode extends OrganizationNode {
 
 export interface OrganizationOption {
   id: string;
+  name: string;
   /** Full path from the top level, for example "DigIT › Produktion". */
   label: string;
   depth: number;
@@ -70,7 +71,7 @@ export function organizationOptions(organizations: readonly OrganizationNode[]):
   const options: OrganizationOption[] = [];
   const visit = (node: OrganizationTreeNode, prefix: string, depth: number): void => {
     const label = prefix ? `${prefix}${PATH_SEPARATOR}${node.name}` : node.name;
-    options.push({ id: node.id, label, depth });
+    options.push({ id: node.id, name: node.name, label, depth });
     node.children.forEach((child) => visit(child, label, depth + 1));
   };
   buildOrganizationTree(organizations).forEach((root) => visit(root, '', 0));
@@ -87,3 +88,7 @@ export function selectableParentOptions(
   const blocked = organizationSubtreeIds(organizations, organizationId);
   return options.filter((option) => !blocked.has(option.id));
 }
+
+/** The name indented by its level, for lists where the full path would be too long. */
+export const indentedOrganizationName = (option: OrganizationOption): string =>
+  `${'\u2003'.repeat(option.depth)}${option.name}`;

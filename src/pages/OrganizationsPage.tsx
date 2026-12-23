@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -11,6 +12,7 @@ import { Loader2, Building, Pencil, Trash2, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   buildOrganizationTree,
+  indentedOrganizationName,
   selectableParentOptions,
   type OrganizationNode,
   type OrganizationTreeNode,
@@ -18,7 +20,7 @@ import {
 import { deleteOrganization, fetchOrganizations, saveOrganization } from '@/lib/organizations-service';
 
 type Organization = OrganizationNode;
-const NO_PARENT = '';
+const NO_PARENT = 'none';
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : 'Något gick fel. Försök igen.');
 
 export const OrganizationsPage = () => {
@@ -68,7 +70,7 @@ export const OrganizationsPage = () => {
     }
     setSaving(true);
     try {
-      await saveOrganization({ id: editing?.id ?? null, name: trimmed, parentId: parentId || null });
+      await saveOrganization({ id: editing?.id ?? null, name: trimmed, parentId: parentId === NO_PARENT ? null : parentId });
     } catch (error) {
       setSaving(false);
       toast({ title: 'Fel', description: errorMessage(error), variant: 'destructive' });
@@ -121,7 +123,7 @@ export const OrganizationsPage = () => {
   return (
     <ProtectedPage requireAdmin>
       <div className="space-y-6 fade-in">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-3xl font-bold">Organisationer</h1>
             <p className="text-muted-foreground mt-1">
@@ -168,20 +170,20 @@ export const OrganizationsPage = () => {
                 placeholder="t.ex. IT-avdelningen"
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 min-w-0">
               <Label htmlFor="org-parent">Överordnad organisation</Label>
-              <select
-                id="org-parent"
-                className="sk-form-select sk-form-select-md !font-normal"
-                value={parentId}
-                onChange={(e) => setParentId(e.target.value)}
-              >
-                <option value={NO_PARENT}>Ingen (högsta nivån)</option>
-                {parentOptions.map((option) => (
-                  <option key={option.id} value={option.id}>{option.label}</option>
-                ))}
-              </select>
-              <p className="sk-form-helper-text">Chefen för den överordnade organisationen når även den här organisationen.</p>
+              <Select value={parentId} onValueChange={setParentId}>
+                <SelectTrigger id="org-parent" className="text-left">
+                  <SelectValue>{parentOptions.find((option) => option.id === parentId)?.name ?? 'Ingen (högsta nivån)'}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_PARENT}>Ingen (högsta nivån)</SelectItem>
+                  {parentOptions.map((option) => (
+                    <SelectItem key={option.id} value={option.id}>{indentedOrganizationName(option)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-sm text-muted-foreground">Chefen för den överordnade organisationen når även den här organisationen.</p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Avbryt</Button>

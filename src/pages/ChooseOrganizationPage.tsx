@@ -6,8 +6,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { organizationOptions } from '@/lib/organization-hierarchy';
+import { indentedOrganizationName, organizationOptions } from '@/lib/organization-hierarchy';
 import { chooseOwnOrganization, fetchOrganizations } from '@/lib/organizations-service';
 
 /** First sign-in for an account created through single sign-on: the user picks their organization before anything else. */
@@ -95,23 +96,19 @@ export function ChooseOrganizationPage() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                <div className="space-y-2">
+                <div className="space-y-2 min-w-0">
                   <Label htmlFor="own-organization">Organisation</Label>
-                  <select
-                    id="own-organization"
-                    className="sk-form-select sk-form-select-md !font-normal w-full"
-                    value={organizationId}
-                    onChange={(event) => setOrganizationId(event.target.value)}
-                    aria-invalid={Boolean(error)}
-                    aria-describedby="own-organization-help"
-                    required
-                  >
-                    <option value="">Välj organisation</option>
-                    {options.map((option) => (
-                      <option key={option.id} value={option.id}>{option.label}</option>
-                    ))}
-                  </select>
-                  <p id="own-organization-help" className="sk-form-helper-text">
+                  <Select value={organizationId} onValueChange={(value) => { setOrganizationId(value); setError(null); }}>
+                    <SelectTrigger id="own-organization" className="text-left" aria-invalid={Boolean(error)} aria-describedby="own-organization-help">
+                      <SelectValue placeholder="Välj organisation">{options.find((option) => option.id === organizationId)?.name}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {options.map((option) => (
+                        <SelectItem key={option.id} value={option.id}>{indentedOrganizationName(option)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p id="own-organization-help" className="text-sm text-muted-foreground">
                     Valet görs en gång. En administratör kan ändra det senare om du byter organisation.
                   </p>
                 </div>
