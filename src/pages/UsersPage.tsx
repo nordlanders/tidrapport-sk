@@ -394,7 +394,7 @@ export default function UsersPage() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-end gap-4 pt-2 border-t">
+                      <div className="flex flex-wrap items-start gap-4 pt-2 border-t">
                         <div className="space-y-1 min-w-[240px]">
                           <Label className="text-xs" htmlFor={`user-organization-${u.id}`}>Tillhör organisation</Label>
                           <Select
