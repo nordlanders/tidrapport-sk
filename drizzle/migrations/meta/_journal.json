@@ -281,6 +281,20 @@
       "when": 1798035604730,
       "tag": "0039_my_employees_overview",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798036392578,
+      "tag": "0040_team_membership",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798036477150,
+      "tag": "0041_optimize_team_policy_checks",
+      "breakpoints": true
     }
   ]
 }

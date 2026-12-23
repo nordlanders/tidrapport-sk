@@ -14,8 +14,10 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { Loader2, Users, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus, UserCog, Clock, Briefcase } from 'lucide-react';
+import { Loader2, Users, UsersRound, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus, UserCog, Clock, Briefcase } from 'lucide-react';
 import { approvalOrganizationIds, hasScopedApprovalRole } from '@/lib/approval-scope';
+import { canAssignTeam, lineManagerAssignedMessage, NO_TEAM } from '@/lib/team-membership';
+import { fetchTeams, setUserTeam, type Team } from '@/lib/teams-service';
 import { formatLastLogin } from '@/lib/format-last-login';
 import { fetchUserLastSignIns } from '@/lib/user-activity-service';
 import { useToast } from '@/hooks/use-toast';
@@ -24,6 +26,7 @@ import { UserImportPanel } from '@/components/users/user-import-panel';
 interface UserRow {
   id: string; email: string; full_name: string | null;
   organization_id: string | null;
+  team_id: string | null;
   last_sign_in_at: string | null;
   roles: string[];
 }
@@ -37,6 +40,7 @@ export default function UsersPage() {
   const { toast } = useToast();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [orgs, setOrgs] = useState<Organization[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
   const [approverOrgs, setApproverOrgs] = useState<Record<string, string[]>>({});
   const [activityUnavailable, setActivityUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -118,12 +122,13 @@ export default function UsersPage() {
 
   async function load() {
     setLoading(true);
-    const [{ data: profiles }, { data: roles }, { data: orgRows }, { data: ao }, lastSignIns] = await Promise.all([
-      supabase.from('profiles').select('id, email, full_name, organization_id').order('full_name'),
+    const [{ data: profiles }, { data: roles }, { data: orgRows }, { data: ao }, lastSignIns, teamRows] = await Promise.all([
+      supabase.from('profiles').select('id, email, full_name, organization_id, team_id').order('full_name'),
       supabase.from('user_roles').select('user_id, role'),
       supabase.from('organizations').select('id, name, parent_id').order('name'),
       supabase.from('approver_organizations').select('approver_id, organization_id'),
       fetchUserLastSignIns().catch(() => null),
+      fetchTeams(),
     ]);
     const rolesByUser = (roles ?? []).reduce<Record<string, string[]>>((acc, r) => {
       (acc[r.user_id] ||= []).push(r.role);
@@ -136,6 +141,7 @@ export default function UsersPage() {
       roles: rolesByUser[p.id] ?? [],
     })));
     setOrgs((orgRows ?? []) as Organization[]);
+    setTeams(teamRows);
     const aoMap: Record<string, string[]> = {};
     (ao ?? []).forEach((row) => {
       (aoMap[row.approver_id] ||= []).push(row.organization_id);
@@ -153,6 +159,16 @@ export default function UsersPage() {
     }
     toast({ title: 'Organisation uppdaterad' });
     load();
+  }
+
+  async function handleSetUserTeam(u: UserRow, value: string) {
+    try {
+      await setUserTeam(u.id, value === NO_TEAM ? null : value);
+      toast({ title: 'Teamtillhörighet uppdaterad' });
+      load();
+    } catch (error) {
+      toast({ title: 'Kunde inte uppdatera team', description: error instanceof Error ? error.message : 'Försök igen.', variant: 'destructive' });
+    }
   }
 
   function openApproverOrgs(u: UserRow) {
@@ -232,7 +248,7 @@ export default function UsersPage() {
       toast({ title: 'Fel', description: error.message, variant: 'destructive' });
       return;
     }
-    toast({ title: isLineManager ? 'Rollen linjechef borttagen' : 'Rollen linjechef tilldelad' });
+    toast({ title: isLineManager ? 'Rollen linjechef borttagen' : lineManagerAssignedMessage(u.team_id !== null) });
     load();
   }
 
@@ -314,6 +330,11 @@ export default function UsersPage() {
                                 <Building2 className="h-3 w-3" /> {orgName}
                               </Badge>
                             )}
+                            {u.team_id && (
+                              <Badge variant="outline" className="gap-1">
+                                <UsersRound className="h-3 w-3" /> {teams.find((team) => team.id === u.team_id)?.name ?? 'Borttaget team'}
+                              </Badge>
+                            )}
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">{u.email}</p>
                           <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
@@ -355,6 +376,25 @@ export default function UsersPage() {
                               ))}
                             </SelectContent>
                           </Select>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs" htmlFor={`user-team-${u.id}`}>Tillhör team</Label>
+                          <Select
+                            value={canAssignTeam(u.roles) ? (u.team_id ?? NO_TEAM) : NO_TEAM}
+                            onValueChange={(value) => handleSetUserTeam(u, value)}
+                            disabled={!canAssignTeam(u.roles)}
+                          >
+                            <SelectTrigger id={`user-team-${u.id}`}><SelectValue placeholder="Välj team" /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value={NO_TEAM}>– Inget team –</SelectItem>
+                              {teams.map((team) => (
+                                <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {!canAssignTeam(u.roles) && (
+                            <p className="text-xs text-muted-foreground">Linjechefer tillhör aldrig ett team.</p>
+                          )}
                         </div>
                         {hasScopedApprovalRole(u.roles) && (
                           <div className="space-y-1">

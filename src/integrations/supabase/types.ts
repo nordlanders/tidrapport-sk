@@ -434,6 +434,7 @@ export type Database = {
           id: string
           must_change_password: boolean
           organization_id: string | null
+          team_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -444,6 +445,7 @@ export type Database = {
           id: string
           must_change_password?: boolean
           organization_id?: string | null
+          team_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -453,6 +455,7 @@ export type Database = {
           id?: string
           must_change_password?: boolean
           organization_id?: string | null
+          team_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -461,6 +464,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
             referencedColumns: ["id"]
           },
         ]
@@ -667,6 +677,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      teams: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       time_entries: {
         Row: {

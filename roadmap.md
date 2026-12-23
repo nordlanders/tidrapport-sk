@@ -56,3 +56,8 @@
 # Mina anställda
 - [x] Val under Chef med anställda, senaste inloggning och senaste tidregistrering (godkännare når sidan från Godkännanden).
 - [x] Tester, kodgranskning och kontroll i appen.
+
+# Teamtillhörighet
+- [x] Administratörer kan skapa, ändra och ta bort team.
+- [x] Team väljs per användare; linjechefer kan aldrig ha ett team och befintlig koppling tas bort när rollen tilldelas.
+- [x] Tester, kodgranskning och kontroll i appen.

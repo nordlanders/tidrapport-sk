@@ -20,7 +20,7 @@ import {
   DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 import {
-  Clock, Settings, Users, LogOut, Menu, X, BarChart3,
+  Clock, Settings, Users, UsersRound, LogOut, Menu, X, BarChart3,
   ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon, Sun, Moon, Monitor, Briefcase, UserCog, UserCheck, ScrollText, Server
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -55,6 +55,7 @@ const adminNavItems = [
   { href: '/admin/organizations', icon: Building2, label: 'Organisationer' },
   { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' },
   { href: '/admin/audit-log', icon: ScrollText, label: 'Revisionslogg' },
+  { href: '/admin/teams', icon: UsersRound, label: 'Team' },
   { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
 ];
 

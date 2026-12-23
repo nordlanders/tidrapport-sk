@@ -22,6 +22,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   time_type: 'Tidstyp',
   bridge_day: 'Klämdag',
   object: 'Objekt',
+  team: 'Team',
 };
 
 /** Entities that only link two things together are added and removed rather than created. */
@@ -36,7 +37,7 @@ export function auditActionLabel(action: string, entityType: string): string {
 }
 
 const FIELD_LABELS: Record<string, string> = {
-  full_name: 'Namn', email: 'E-post', audience: 'Användargrupp', organization_id: 'Organisation', parent_id: 'Överordnad organisation', must_change_password: 'Måste byta lösenord',
+  full_name: 'Namn', email: 'E-post', audience: 'Användargrupp', organization_id: 'Organisation', parent_id: 'Överordnad organisation', team_id: 'Team', must_change_password: 'Måste byta lösenord',
   role: 'Roll', user_id: 'Användare', approver_id: 'Godkännare', delegator_id: 'Chef', delegate_id: 'Vikarie',
   starts_on: 'Från', ends_on: 'Till', is_active: 'Aktiv', created_by: 'Skapad av', created_by_name: 'Skapad av (namn)',
   name: 'Namn', description: 'Beskrivning', customer_id: 'Kund', active: 'Aktiv', is_public: 'Gemensamt projekt',
