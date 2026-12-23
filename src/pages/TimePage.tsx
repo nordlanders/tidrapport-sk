@@ -11,6 +11,7 @@ import { matchesProjectPickerSearch } from '@/lib/project-picker-search';
 import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 import { fetchTimeProjects } from '@/lib/time-projects-service';
 import { fetchSelectableActivities } from '@/lib/activity-groups-service';
+import { shouldSeedDefaultProject, withoutRedundantProjectPlaceholders } from '@/lib/time-default-rows';
 import { allowedTimeTypeId, timeTypesForProject } from '@/lib/project-billing';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -439,14 +440,17 @@ export default function TimePage() {
       });
     }
 
-    // Seed default projects (admin-flagged) – visas automatiskt för alla
-    for (const p of (projData ?? []) as any[]) {
-      if (!p.is_default) continue;
+    // An old project-only template must not add a blank row beside activity rows.
+    const visibleSeeded = withoutRedundantProjectPlaceholders(seeded, entryData ?? []);
+
+    // Default projects are fallbacks only when the project has no rows yet.
+    for (const p of projData ?? []) {
+      if (!p.is_default || !shouldSeedDefaultProject(p.id, entryData ?? [], visibleSeeded)) continue;
       const ttId = defaultTtIdForCode('normal');
       const k = rowKey(false, p.id, null, null, ttDisc('normal', ttId));
       if (entryKeys.has(k) || seen.has(k)) continue;
       seen.add(k);
-      seeded.push({
+      visibleSeeded.push({
         local_id: newLocalId(),
         is_absence: false,
         project_id: p.id,
@@ -462,7 +466,7 @@ export default function TimePage() {
       const k = rowKey(true, null, null, a.id, 'normal');
       if (entryKeys.has(k) || seen.has(k)) continue;
       seen.add(k);
-      seeded.push({
+      visibleSeeded.push({
         local_id: newLocalId(),
         is_absence: true,
         project_id: null,
@@ -472,7 +476,7 @@ export default function TimePage() {
         time_type_id: null,
       });
     }
-    setExtraRows(seeded);
+    setExtraRows(visibleSeeded);
     setLoading(false);
   }
 
