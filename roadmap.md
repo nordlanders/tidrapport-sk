@@ -64,3 +64,7 @@
 - [x] Rensa chefens organisationskoppling när linjechefsrollen tas bort och visa ändringarna i revisionsloggen.
 - [x] Tester, kodgranskning och kontroll i appen.
 - [x] Tidigare version: tester, kodgranskning och kontroll i appen.
+
+# Användarsökning
+- [x] Sök på namn, e-post, team, organisation och roll i användarlistan.
+- [x] Tester och kontroll i appen på dator och mobil.

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -21,6 +22,7 @@ import { LINE_MANAGER_REMOVED_MESSAGE } from '@/lib/organization-manager';
 import { canAssignTeam, lineManagerAssignedMessage, NO_TEAM } from '@/lib/team-membership';
 import { fetchTeams, setUserTeam, type Team } from '@/lib/teams-service';
 import { formatLastLogin } from '@/lib/format-last-login';
+import { filterUsers } from '@/lib/user-search';
 import { fetchUserLastSignIns } from '@/lib/user-activity-service';
 import { useToast } from '@/hooks/use-toast';
 import { UserImportPanel } from '@/components/users/user-import-panel';
@@ -40,6 +42,8 @@ const NO_ORG = '__none__';
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
   const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get('q') ?? '';
   const [users, setUsers] = useState<UserRow[]>([]);
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
@@ -62,6 +66,15 @@ export default function UsersPage() {
   const orgOptions = useMemo(() => organizationOptions(
     orgs.map((organization) => ({ id: organization.id, name: organization.name, parentId: organization.parent_id })),
   ), [orgs]);
+  const visibleUsers = useMemo(() => filterUsers(users, search, orgs, teams), [users, search, orgs, teams]);
+
+  const updateSearch = (value: string) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (value) next.set('q', value); else next.delete('q');
+      return next;
+    }, { replace: true });
+  };
 
   useEffect(() => { load(); }, []);
 
@@ -296,17 +309,32 @@ export default function UsersPage() {
               <Users className="h-5 w-5 text-primary" /> Alla användare
             </CardTitle>
             <CardDescription>
-              {users.length} användare. Nya användare skapas av admin.
+              {visibleUsers.length} av {users.length} användare visas. Nya användare skapas av admin.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-[var(--sk-spacing-16)]">
+            <div className="flex flex-col gap-[var(--sk-spacing-8)]">
+              <Label htmlFor="user-search">Sök användare, team, organisation eller roll</Label>
+              <Input
+                id="user-search"
+                type="search"
+                value={search}
+                onChange={(event) => updateSearch(event.target.value)}
+                placeholder="Till exempel Drift eller linjechef"
+                autoComplete="off"
+              />
+            </div>
             {loading ? (
               <div className="flex items-center justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
+            ) : users.length === 0 ? (
+              <p className="py-[var(--sk-spacing-24)] text-center text-small text-dark-secondary">Inga användare finns.</p>
+            ) : visibleUsers.length === 0 ? (
+              <p role="status" className="py-[var(--sk-spacing-24)] text-center text-small text-dark-secondary">Inga användare matchar sökningen.</p>
             ) : (
               <div className="space-y-3">
-                {users.map((u) => {
+                {visibleUsers.map((u) => {
                   const isAdmin = u.roles.includes('admin');
                   const isApprover = u.roles.includes('approver');
                   const orgName = orgs.find((o) => o.id === u.organization_id)?.name;
