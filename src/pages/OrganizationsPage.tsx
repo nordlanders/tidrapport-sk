@@ -113,25 +113,25 @@ export const OrganizationsPage = () => {
   };
 
   const renderNodes = (nodes: OrganizationTreeNode<Organization>[]) => (
-    <ul className="space-y-2">
+    <ul className="flex flex-col gap-[var(--sk-spacing-8)]">
       {nodes.map((org) => (
-        <li key={org.id} className="space-y-2">
-          <div className="border rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-4">
-              <div className="font-medium">{org.name}</div>
+        <li key={org.id} className="flex flex-col gap-[var(--sk-spacing-8)]">
+          <div className="flex flex-wrap items-center justify-between gap-[var(--sk-spacing-12)] rounded-utility border border-divider p-[var(--sk-spacing-12)]">
+            <div className="flex flex-col gap-[var(--sk-spacing-4)]">
+              <div>{org.name}</div>
               <div className="text-small text-dark-secondary">
                 Ansvarig chef: {managerName(org.managerId)}
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => openNew(org)} className="gap-2" aria-label={`Lägg till underorganisation till ${org.name}`}>
-                <Plus className="h-4 w-4" /> Underorganisation
+            <div className="flex flex-wrap gap-[var(--sk-spacing-8)]">
+              <Button variant="outline" size="sm" onClick={() => openNew(org)} aria-label={`Lägg till underorganisation till ${org.name}`}>
+                <Plus /> Underorganisation
               </Button>
-              <Button variant="outline" size="sm" onClick={() => openEdit(org)} className="gap-2" aria-label={`Ändra ${org.name}`}>
-                <Pencil className="h-4 w-4" /> Ändra
+              <Button variant="outline" size="sm" onClick={() => openEdit(org)} aria-label={`Ändra ${org.name}`}>
+                <Pencil /> Ändra
               </Button>
-              <Button variant="outline" size="sm" onClick={() => remove(org)} className="gap-2 text-destructive hover:text-destructive" aria-label={`Ta bort ${org.name}`}>
-                <Trash2 className="h-4 w-4" /> Ta bort
+              <Button variant="destructive" size="sm" onClick={() => remove(org)} aria-label={`Ta bort ${org.name}`}>
+                <Trash2 /> Ta bort
               </Button>
             </div>
           </div>
@@ -145,33 +145,33 @@ export const OrganizationsPage = () => {
 
   return (
     <ProtectedPage requireAdmin>
-      <div className="space-y-6 fade-in">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col gap-[var(--sk-spacing-24)]">
+        <div className="flex flex-wrap items-start justify-between gap-[var(--sk-spacing-12)]">
           <div>
-            <h1 className="text-3xl font-bold">Organisationer</h1>
-            <p className="text-muted-foreground mt-1">
+            <h1 className="text-h3-md">Organisationer</h1>
+            <p className="mt-[var(--sk-spacing-4)] text-dark-secondary">
               Hantera vilka organisationer som finns och hur de hänger ihop. En chef når alltid sin egen organisation och alla organisationer som ligger under den.
             </p>
           </div>
-          <Button onClick={() => openNew()} className="gap-2">
-            <Plus className="h-4 w-4" /> Ny organisation
+          <Button onClick={() => openNew()}>
+            <Plus /> Ny organisation
           </Button>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building className="h-5 w-5 text-primary" /> Alla organisationer
+            <CardTitle className="flex items-center gap-[var(--sk-spacing-8)]">
+              <Building /> Alla organisationer
             </CardTitle>
             <CardDescription>{orgs.length} organisationer</CardDescription>
           </CardHeader>
           <CardContent>
             {loading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              <div className="flex items-center justify-center py-[var(--sk-spacing-32)]">
+                <Loader2 className="animate-spin text-dark-secondary" />
               </div>
             ) : orgs.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-6 text-center">Inga organisationer ännu.</p>
+              <p className="py-[var(--sk-spacing-24)] text-center text-small text-dark-secondary">Inga organisationer ännu.</p>
             ) : (
               renderNodes(tree)
             )}
@@ -184,7 +184,7 @@ export const OrganizationsPage = () => {
               <DialogTitle>{editing ? 'Ändra organisation' : 'Ny organisation'}</DialogTitle>
               <DialogDescription>Ange ett unikt namn, var organisationen hör hemma och vem som är ansvarig chef.</DialogDescription>
             </DialogHeader>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-[var(--sk-spacing-8)]">
               <Label htmlFor="org-name">Namn</Label>
               <Input
                 id="org-name"
@@ -193,10 +193,10 @@ export const OrganizationsPage = () => {
                 placeholder="t.ex. IT-avdelningen"
               />
             </div>
-            <div className="space-y-2 min-w-0">
+            <div className="flex min-w-0 flex-col gap-[var(--sk-spacing-8)]">
               <Label htmlFor="org-parent">Överordnad organisation</Label>
               <Select value={parentId} onValueChange={setParentId}>
-                <SelectTrigger id="org-parent" className="text-left">
+                <SelectTrigger id="org-parent">
                   <SelectValue>{parentOptions.find((option) => option.id === parentId)?.name ?? 'Ingen (högsta nivån)'}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -206,9 +206,9 @@ export const OrganizationsPage = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-sm text-muted-foreground">Chefen för den överordnade organisationen når även den här organisationen.</p>
+              <p className="text-small text-dark-secondary">Chefen för den överordnade organisationen når även den här organisationen.</p>
             </div>
-            <div className="flex min-w-0 flex-col gap-8">
+            <div className="flex min-w-0 flex-col gap-[var(--sk-spacing-8)]">
               <Label htmlFor="org-manager">Ansvarig chef</Label>
               <Select value={managerId} onValueChange={setManagerId}>
                 <SelectTrigger id="org-manager">
@@ -226,7 +226,7 @@ export const OrganizationsPage = () => {
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Avbryt</Button>
               <Button onClick={save} disabled={saving}>
-                {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {saving && <Loader2 className="mr-[var(--sk-spacing-8)] animate-spin" />}
                 Spara
               </Button>
             </DialogFooter>
