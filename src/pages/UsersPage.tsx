@@ -17,6 +17,7 @@ import {
 import { Loader2, Users, UsersRound, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus, UserCog, Clock, Briefcase } from 'lucide-react';
 import { approvalOrganizationIds, hasScopedApprovalRole } from '@/lib/approval-scope';
 import { organizationChoiceLabel, organizationOptions } from '@/lib/organization-hierarchy';
+import { LINE_MANAGER_REMOVED_MESSAGE } from '@/lib/organization-manager';
 import { canAssignTeam, lineManagerAssignedMessage, NO_TEAM } from '@/lib/team-membership';
 import { fetchTeams, setUserTeam, type Team } from '@/lib/teams-service';
 import { formatLastLogin } from '@/lib/format-last-login';
@@ -252,7 +253,7 @@ export default function UsersPage() {
       toast({ title: 'Fel', description: error.message, variant: 'destructive' });
       return;
     }
-    toast({ title: isLineManager ? 'Rollen linjechef borttagen' : lineManagerAssignedMessage(u.team_id !== null) });
+    toast({ title: isLineManager ? LINE_MANAGER_REMOVED_MESSAGE : lineManagerAssignedMessage(u.team_id !== null) });
     load();
   }
 

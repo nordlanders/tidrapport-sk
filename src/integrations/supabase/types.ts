@@ -397,6 +397,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          manager_id: string | null
           name: string
           parent_id: string | null
           updated_at: string
@@ -405,6 +406,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          manager_id?: string | null
           name: string
           parent_id?: string | null
           updated_at?: string
@@ -412,11 +414,19 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          manager_id?: string | null
           name?: string
           parent_id?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "organizations_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "organizations_parent_id_fkey"
             columns: ["parent_id"]
@@ -683,6 +693,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          organization_id: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -690,15 +701,25 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          organization_id?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
+          organization_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "teams_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       time_entries: {
         Row: {
@@ -1271,6 +1292,14 @@ export type Database = {
       organization_in_subtree: {
         Args: { _org: string; _root: string }
         Returns: boolean
+      }
+      organization_manager_candidates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          full_name: string
+          id: string
+        }[]
       }
       password_change_pending: {
         Args: Record<PropertyKey, never>

@@ -295,6 +295,13 @@
       "when": 1798036477150,
       "tag": "0041_optimize_team_policy_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798036967597,
+      "tag": "0042_team_organizations_and_organization_managers",
+      "breakpoints": true
     }
   ]
 }

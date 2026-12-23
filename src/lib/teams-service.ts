@@ -5,6 +5,7 @@ const PAGE_SIZE = 1000;
 export interface Team {
   id: string;
   name: string;
+  organizationId: string | null;
 }
 
 /** All teams, in a stable name order. Only administrators can read the register. */
@@ -13,12 +14,12 @@ export async function fetchTeams(): Promise<Team[]> {
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const { data, error } = await supabase
       .from('teams')
-      .select('id, name')
+      .select('id, name, organization_id')
       .order('name')
       .order('id')
       .range(offset, offset + PAGE_SIZE - 1);
     if (error) throw error;
-    teams.push(...(data ?? []));
+    teams.push(...(data ?? []).map((team) => ({ id: team.id, name: team.name, organizationId: team.organization_id })));
     if ((data ?? []).length < PAGE_SIZE) break;
   }
   return teams;
@@ -44,8 +45,8 @@ export async function fetchTeamMemberCounts(): Promise<Record<string, number>> {
   return counts;
 }
 
-export async function saveTeam(input: { id: string | null; name: string }): Promise<void> {
-  const values = { name: input.name.trim() };
+export async function saveTeam(input: { id: string | null; name: string; organizationId: string }): Promise<void> {
+  const values = { name: input.name.trim(), organization_id: input.organizationId };
   const { error } = input.id
     ? await supabase.from('teams').update(values).eq('id', input.id)
     : await supabase.from('teams').insert(values);

@@ -7,9 +7,9 @@ export interface OrganizationNode {
   parentId: string | null;
 }
 
-export interface OrganizationTreeNode extends OrganizationNode {
-  children: OrganizationTreeNode[];
-}
+export type OrganizationTreeNode<T extends OrganizationNode = OrganizationNode> = T & {
+  children: OrganizationTreeNode<T>[];
+};
 
 export interface OrganizationOption {
   id: string;
@@ -23,15 +23,15 @@ const PATH_SEPARATOR = ' › ';
 const byName = (a: OrganizationNode, b: OrganizationNode): number => a.name.localeCompare(b.name, 'sv');
 
 /** Builds the tree, sorted by name. An organization whose parent is missing or part of a loop is shown at the top level. */
-export function buildOrganizationTree(organizations: readonly OrganizationNode[]): OrganizationTreeNode[] {
+export function buildOrganizationTree<T extends OrganizationNode>(organizations: readonly T[]): OrganizationTreeNode<T>[] {
   const known = new Set(organizations.map((organization) => organization.id));
-  const childrenOf = new Map<string, OrganizationNode[]>();
+  const childrenOf = new Map<string, T[]>();
   for (const organization of organizations) {
     if (!organization.parentId || !known.has(organization.parentId)) continue;
     childrenOf.set(organization.parentId, [...(childrenOf.get(organization.parentId) ?? []), organization]);
   }
   const visited = new Set<string>();
-  const toNode = (organization: OrganizationNode): OrganizationTreeNode => {
+  const toNode = (organization: T): OrganizationTreeNode<T> => {
     visited.add(organization.id);
     const children = (childrenOf.get(organization.id) ?? [])
       .filter((child) => !visited.has(child.id))
@@ -39,7 +39,7 @@ export function buildOrganizationTree(organizations: readonly OrganizationNode[]
       .map(toNode);
     return { ...organization, children };
   };
-  const roots = organizations
+  const roots: OrganizationTreeNode<T>[] = organizations
     .filter((organization) => !organization.parentId || !known.has(organization.parentId))
     .sort(byName)
     .map(toNode);

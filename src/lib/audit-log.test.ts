@@ -16,12 +16,14 @@ describe('audit log display', () => {
     const changes = describeAuditChanges({
       organization_id: { old: 'IT', new: 'Ekonomi' },
       team_id: { old: null, new: 'Applikationsförvaltning' },
+      manager_id: { old: null, new: 'Anna Andersson' },
       budget_hours: { old: null, new: 1250.5 },
     });
-    expect(changes.map((change) => change.label)).toEqual(['Organisation', 'Team', 'Timbudget']);
-    expect(auditChangeText(changes[0], 'update')).toBe('IT → Ekonomi');
-    expect(auditChangeText(changes[1], 'update')).toBe('– → Applikationsförvaltning');
-    expect(auditChangeText(changes[2], 'update')).toBe(`– → ${formatAuditValue('budget_hours', 1250.5)}`);
+    expect(changes.map((change) => change.label)).toEqual(['Ansvarig chef', 'Organisation', 'Team', 'Timbudget']);
+    expect(auditChangeText(changes[0], 'update')).toBe('– → Anna Andersson');
+    expect(auditChangeText(changes[1], 'update')).toBe('IT → Ekonomi');
+    expect(auditChangeText(changes[2], 'update')).toBe('– → Applikationsförvaltning');
+    expect(auditChangeText(changes[3], 'update')).toBe(`– → ${formatAuditValue('budget_hours', 1250.5)}`);
     expect(formatAuditValue('budget_hours', 1250.5)).toContain(',50');
   });
 

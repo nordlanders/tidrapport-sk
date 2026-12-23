@@ -14,23 +14,25 @@ import {
   buildOrganizationTree,
   organizationChoiceLabel,
   selectableParentOptions,
-  type OrganizationNode,
   type OrganizationTreeNode,
 } from '@/lib/organization-hierarchy';
-import { deleteOrganization, fetchOrganizations, saveOrganization } from '@/lib/organizations-service';
+import { deleteOrganization, fetchOrganizationManagers, fetchOrganizations, saveOrganization, type OrganizationRecord } from '@/lib/organizations-service';
+import { NO_MANAGER, organizationManagerLabel, type OrganizationManager } from '@/lib/organization-manager';
 
-type Organization = OrganizationNode;
+type Organization = OrganizationRecord;
 const NO_PARENT = 'none';
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : 'Något gick fel. Försök igen.');
 
 export const OrganizationsPage = () => {
   const { toast } = useToast();
   const [orgs, setOrgs] = useState<Organization[]>([]);
+  const [managers, setManagers] = useState<OrganizationManager[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Organization | null>(null);
   const [name, setName] = useState('');
   const [parentId, setParentId] = useState(NO_PARENT);
+  const [managerId, setManagerId] = useState(NO_MANAGER);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { load(); }, []);
@@ -38,7 +40,9 @@ export const OrganizationsPage = () => {
   const load = async () => {
     setLoading(true);
     try {
-      setOrgs(await fetchOrganizations());
+      const [organizations, organizationManagers] = await Promise.all([fetchOrganizations(), fetchOrganizationManagers()]);
+      setOrgs(organizations);
+      setManagers(organizationManagers);
     } catch (error) {
       toast({ title: 'Fel', description: errorMessage(error), variant: 'destructive' });
     }
@@ -47,11 +51,13 @@ export const OrganizationsPage = () => {
 
   const tree = useMemo(() => buildOrganizationTree(orgs), [orgs]);
   const parentOptions = useMemo(() => selectableParentOptions(orgs, editing?.id ?? null), [orgs, editing]);
+  const managersById = useMemo(() => new Map(managers.map((manager) => [manager.id, manager])), [managers]);
 
   const openNew = (parent?: Organization) => {
     setEditing(null);
     setName('');
     setParentId(parent?.id ?? NO_PARENT);
+    setManagerId(NO_MANAGER);
     setDialogOpen(true);
   };
 
@@ -59,6 +65,7 @@ export const OrganizationsPage = () => {
     setEditing(org);
     setName(org.name);
     setParentId(org.parentId ?? NO_PARENT);
+    setManagerId(org.managerId ?? NO_MANAGER);
     setDialogOpen(true);
   };
 
@@ -70,7 +77,12 @@ export const OrganizationsPage = () => {
     }
     setSaving(true);
     try {
-      await saveOrganization({ id: editing?.id ?? null, name: trimmed, parentId: parentId === NO_PARENT ? null : parentId });
+      await saveOrganization({
+        id: editing?.id ?? null,
+        name: trimmed,
+        parentId: parentId === NO_PARENT ? null : parentId,
+        managerId: managerId === NO_MANAGER ? null : managerId,
+      });
     } catch (error) {
       setSaving(false);
       toast({ title: 'Fel', description: errorMessage(error), variant: 'destructive' });
@@ -83,7 +95,7 @@ export const OrganizationsPage = () => {
   };
 
   const remove = async (org: Organization) => {
-    if (!confirm(`Ta bort organisationen "${org.name}"? Användare och godkännare kopplade till denna mister kopplingen, och underliggande organisationer flyttas till högsta nivån.`)) return;
+    if (!confirm(`Ta bort organisationen "${org.name}"? Användare och godkännare kopplade till denna mister kopplingen, och underliggande organisationer flyttas till högsta nivån. Kopplade team måste flyttas eller tas bort först.`)) return;
     try {
       await deleteOrganization(org.id);
     } catch (error) {
@@ -94,12 +106,23 @@ export const OrganizationsPage = () => {
     load();
   };
 
-  const renderNodes = (nodes: OrganizationTreeNode[]) => (
+  const managerName = (id: string | null): string => {
+    if (!id) return 'Ingen chef vald';
+    const manager = managersById.get(id);
+    return manager ? organizationManagerLabel(manager) : 'Okänd chef';
+  };
+
+  const renderNodes = (nodes: OrganizationTreeNode<Organization>[]) => (
     <ul className="space-y-2">
       {nodes.map((org) => (
         <li key={org.id} className="space-y-2">
           <div className="border rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
-            <span className="font-medium">{org.name}</span>
+            <div className="space-y-1">
+              <div className="font-medium">{org.name}</div>
+              <div className="text-sm text-muted-foreground">
+                Ansvarig chef: {managerName(org.managerId)}
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => openNew(org)} className="gap-2" aria-label={`Lägg till underorganisation till ${org.name}`}>
                 <Plus className="h-4 w-4" /> Underorganisation
@@ -159,7 +182,7 @@ export const OrganizationsPage = () => {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{editing ? 'Ändra organisation' : 'Ny organisation'}</DialogTitle>
-              <DialogDescription>Ange ett unikt namn och var organisationen hör hemma.</DialogDescription>
+              <DialogDescription>Ange ett unikt namn, var organisationen hör hemma och vem som är ansvarig chef.</DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
               <Label htmlFor="org-name">Namn</Label>
@@ -184,6 +207,21 @@ export const OrganizationsPage = () => {
                 </SelectContent>
               </Select>
               <p className="text-sm text-muted-foreground">Chefen för den överordnade organisationen når även den här organisationen.</p>
+            </div>
+            <div className="space-y-2 min-w-0">
+              <Label htmlFor="org-manager">Ansvarig chef</Label>
+              <Select value={managerId} onValueChange={setManagerId}>
+                <SelectTrigger id="org-manager" className="text-left">
+                  <SelectValue>{managerId === NO_MANAGER ? 'Ingen chef vald' : managerName(managerId)}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_MANAGER}>Ingen chef vald</SelectItem>
+                  {managers.map((manager) => (
+                    <SelectItem key={manager.id} value={manager.id}>{organizationManagerLabel(manager)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-sm text-muted-foreground">Endast användare med rollen linjechef kan väljas. Valet ändrar inte chefens behörigheter.</p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Avbryt</Button>

@@ -60,4 +60,7 @@
 # Teamtillhörighet
 - [x] Administratörer kan skapa, ändra och ta bort team.
 - [x] Team väljs per användare; linjechefer kan aldrig ha ett team och befintlig koppling tas bort när rollen tilldelas.
+- [x] Obligatorisk organisationskoppling för nya team och valbar ansvarig linjechef för organisationer; äldre team utan organisation måste välja en vid nästa sparning.
+- [x] Rensa chefens organisationskoppling när linjechefsrollen tas bort och visa ändringarna i revisionsloggen.
 - [x] Tester, kodgranskning och kontroll i appen.
+- [x] Tidigare version: tester, kodgranskning och kontroll i appen.
