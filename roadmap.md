@@ -52,3 +52,7 @@
 - [x] Organisationssidan visar trädet och låter administratören välja överordnad organisation.
 - [x] Ny SSO-användare måste välja organisation vid första inloggning (engångsval, skyddat i databasen).
 - [x] Tester, kodgranskning och kontroll i appen (det egna organisationsvalet är provat med simulerat SSO-konto, inte med en riktig Microsoft-inloggning).
+
+# Mina anställda
+- [x] Val under Chef med anställda, senaste inloggning och senaste tidregistrering (godkännare når sidan från Godkännanden).
+- [x] Tester, kodgranskning och kontroll i appen.

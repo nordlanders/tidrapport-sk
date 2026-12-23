@@ -62,6 +62,7 @@ const adminNavItems = [
 const managerNavItems = [
   { href: '/admin/approvals', icon: FileCheck, label: 'Godkännanden' },
   { href: '/admin/adjust', icon: Wrench, label: 'Justera tidrapport' },
+  { href: '/admin/employees', icon: Users, label: 'Mina anställda' },
   { href: '/admin/deputies', icon: UserCheck, label: 'Vikarier' },
 ];
 // Administrators already have Projekt in the administration menu.

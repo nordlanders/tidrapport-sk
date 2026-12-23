@@ -297,7 +297,10 @@ export default function ApprovalsPage() {
             <p className="text-muted-foreground mt-1">Granska inskickade veckor eller hantera redan godkända – återkalla, redigera timmar och skicka tillbaka.</p>
           </div>
           {(isAdmin || isApprover || isLineManager) && (
-            <Button asChild variant="outline"><Link to="/admin/deputies">Hantera vikarier</Link></Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline"><Link to="/admin/employees">Mina anställda</Link></Button>
+              <Button asChild variant="outline"><Link to="/admin/deputies">Hantera vikarier</Link></Button>
+            </div>
           )}
         </div>
 

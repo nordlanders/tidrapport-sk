@@ -274,6 +274,13 @@
       "when": 1798035163719,
       "tag": "0038_organization_hierarchy_and_sso_org_choice",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798035604730,
+      "tag": "0039_my_employees_overview",
+      "breakpoints": true
     }
   ]
 }
