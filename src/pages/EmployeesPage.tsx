@@ -54,7 +54,7 @@ export function EmployeesPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2 max-w-md">
-              <Label htmlFor="employee-search">Sök på namn, e-post eller organisation</Label>
+              <Label htmlFor="employee-search">Sök på namn, e-post, organisation eller team</Label>
               <Input id="employee-search" type="search" value={search} onChange={(event) => updateSearch(event.target.value)} />
             </div>
             {employees.error ? (
@@ -81,6 +81,8 @@ export function EmployeesPage() {
                     {employee.email !== employee.name && <div className="text-sm text-muted-foreground break-all">{employee.email}</div>}
                     <div className="text-sm text-muted-foreground">{employee.organizationName ?? 'Ingen organisation'}</div>
                     <dl className="text-sm grid grid-cols-2 gap-x-3 gap-y-1 pt-1">
+                      <dt className="text-muted-foreground">Team</dt>
+                      <dd>{employee.teamName ?? 'Inget team'}</dd>
                       <dt className="text-muted-foreground">Senast inloggad</dt>
                       <dd className="tabular-nums">{formatLastLogin(employee.lastSignInAt)}</dd>
                       <dt className="text-muted-foreground">Senast registrerad tid</dt>
@@ -95,6 +97,7 @@ export function EmployeesPage() {
                     <TableRow>
                       <TableHead>Namn</TableHead>
                       <TableHead>Organisation</TableHead>
+                      <TableHead>Team</TableHead>
                       <TableHead>Senast inloggad</TableHead>
                       <TableHead>Senast registrerad tid</TableHead>
                     </TableRow>
@@ -107,6 +110,7 @@ export function EmployeesPage() {
                           {employee.email !== employee.name && <div className="text-sm text-muted-foreground">{employee.email}</div>}
                         </TableCell>
                         <TableCell>{employee.organizationName ?? 'Ingen organisation'}</TableCell>
+                        <TableCell>{employee.teamName ?? 'Inget team'}</TableCell>
                         <TableCell className="whitespace-nowrap tabular-nums">{formatLastLogin(employee.lastSignInAt)}</TableCell>
                         <TableCell className="whitespace-nowrap tabular-nums">{formatLastLogin(employee.lastTimeRegisteredAt)}</TableCell>
                       </TableRow>

@@ -1282,6 +1282,18 @@ export type Database = {
           organization_name: string
         }[]
       }
+      my_employees_with_teams: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          full_name: string
+          id: string
+          last_sign_in_at: string
+          last_time_registered_at: string
+          organization_name: string
+          team_name: string
+        }[]
+      }
       my_unsubmitted_weeks: {
         Args: Record<PropertyKey, never>
         Returns: {

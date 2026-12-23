@@ -55,7 +55,9 @@
 
 # Mina anställda
 - [x] Val under Chef med anställda, senaste inloggning och senaste tidregistrering (godkännare når sidan från Godkännanden).
+- [x] Teamtillhörighet i dator- och mobilvy samt i sökningen.
 - [x] Tester, kodgranskning och kontroll i appen.
+- [x] Tester och kontroll i appen för teamuppgiften.
 
 # Teamtillhörighet
 - [x] Administratörer kan skapa, ändra och ta bort team.
