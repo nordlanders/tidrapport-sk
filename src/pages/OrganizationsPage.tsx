@@ -117,9 +117,9 @@ export const OrganizationsPage = () => {
       {nodes.map((org) => (
         <li key={org.id} className="space-y-2">
           <div className="border rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-1">
+            <div className="flex flex-col gap-4">
               <div className="font-medium">{org.name}</div>
-              <div className="text-sm text-muted-foreground">
+              <div className="text-small text-dark-secondary">
                 Ansvarig chef: {managerName(org.managerId)}
               </div>
             </div>
@@ -208,10 +208,10 @@ export const OrganizationsPage = () => {
               </Select>
               <p className="text-sm text-muted-foreground">Chefen för den överordnade organisationen når även den här organisationen.</p>
             </div>
-            <div className="space-y-2 min-w-0">
+            <div className="flex min-w-0 flex-col gap-8">
               <Label htmlFor="org-manager">Ansvarig chef</Label>
               <Select value={managerId} onValueChange={setManagerId}>
-                <SelectTrigger id="org-manager" className="text-left">
+                <SelectTrigger id="org-manager">
                   <SelectValue>{managerId === NO_MANAGER ? 'Ingen chef vald' : managerName(managerId)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -221,7 +221,7 @@ export const OrganizationsPage = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-sm text-muted-foreground">Endast användare med rollen linjechef kan väljas. Valet ändrar inte chefens behörigheter.</p>
+              <p className="text-small text-dark-secondary">Endast användare med rollen linjechef kan väljas. Valet ändrar inte chefens behörigheter.</p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Avbryt</Button>

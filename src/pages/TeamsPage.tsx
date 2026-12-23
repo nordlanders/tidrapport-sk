@@ -138,12 +138,12 @@ export function TeamsPage() {
                   const manager = organization?.managerId ? managersById.get(organization.managerId) : undefined;
                   return (
                     <li key={team.id} className="border rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
-                      <div className="space-y-2">
+                      <div className="flex flex-col gap-8">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium">{team.name}</span>
                           <Badge variant="secondary">{count} {count === 1 ? 'medlem' : 'medlemmar'}</Badge>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-8 text-small text-dark-secondary">
                           <span>Organisation: {organization?.name ?? 'Ingen organisation vald'}</span>
                           {organization && <span>Ansvarig chef: {manager ? organizationManagerLabel(manager) : 'Ingen chef vald'}</span>}
                         </div>
@@ -174,10 +174,10 @@ export function TeamsPage() {
               <Label htmlFor="team-name">Namn</Label>
               <Input id="team-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="t.ex. Applikationsförvaltning" autoFocus />
             </div>
-            <div className="space-y-2 min-w-0">
+            <div className="flex min-w-0 flex-col gap-8">
               <Label htmlFor="team-organization">Organisation</Label>
               <Select value={organizationId} onValueChange={setOrganizationId}>
-                <SelectTrigger id="team-organization" className="text-left">
+                <SelectTrigger id="team-organization">
                   <SelectValue>{orgOptions.find((option) => option.id === organizationId)?.name ?? 'Välj organisation'}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
