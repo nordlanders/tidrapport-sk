@@ -12,7 +12,7 @@ import { Loader2, Building, Pencil, Trash2, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   buildOrganizationTree,
-  indentedOrganizationName,
+  organizationChoiceLabel,
   selectableParentOptions,
   type OrganizationNode,
   type OrganizationTreeNode,
@@ -179,7 +179,7 @@ export const OrganizationsPage = () => {
                 <SelectContent>
                   <SelectItem value={NO_PARENT}>Ingen (högsta nivån)</SelectItem>
                   {parentOptions.map((option) => (
-                    <SelectItem key={option.id} value={option.id}>{indentedOrganizationName(option)}</SelectItem>
+                    <SelectItem key={option.id} value={option.id}>{organizationChoiceLabel(option)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>

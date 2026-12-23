@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Loader2, Users, UsersRound, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus, UserCog, Clock, Briefcase } from 'lucide-react';
 import { approvalOrganizationIds, hasScopedApprovalRole } from '@/lib/approval-scope';
+import { organizationChoiceLabel, organizationOptions } from '@/lib/organization-hierarchy';
 import { canAssignTeam, lineManagerAssignedMessage, NO_TEAM } from '@/lib/team-membership';
 import { fetchTeams, setUserTeam, type Team } from '@/lib/teams-service';
 import { formatLastLogin } from '@/lib/format-last-login';
@@ -57,6 +58,9 @@ export default function UsersPage() {
   const [newName, setNewName] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [newOrgId, setNewOrgId] = useState<string>(NO_ORG);
+  const orgOptions = useMemo(() => organizationOptions(
+    orgs.map((organization) => ({ id: organization.id, name: organization.name, parentId: organization.parent_id })),
+  ), [orgs]);
 
   useEffect(() => { load(); }, []);
 
@@ -363,16 +367,20 @@ export default function UsersPage() {
 
                       <div className="flex flex-wrap items-end gap-4 pt-2 border-t">
                         <div className="space-y-1 min-w-[240px]">
-                          <Label className="text-xs">Tillhör organisation</Label>
+                          <Label className="text-xs" htmlFor={`user-organization-${u.id}`}>Tillhör organisation</Label>
                           <Select
                             value={u.organization_id ?? NO_ORG}
                             onValueChange={(value) => setUserOrganization(u, value)}
                           >
-                            <SelectTrigger><SelectValue placeholder="Välj organisation" /></SelectTrigger>
+                            <SelectTrigger id={`user-organization-${u.id}`}>
+                              <SelectValue placeholder="Välj organisation">
+                                {orgOptions.find((option) => option.id === u.organization_id)?.name ?? '– Ingen organisation –'}
+                              </SelectValue>
+                            </SelectTrigger>
                             <SelectContent>
                               <SelectItem value={NO_ORG}>– Ingen organisation –</SelectItem>
-                              {orgs.map((o) => (
-                                <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
+                              {orgOptions.map((option) => (
+                                <SelectItem key={option.id} value={option.id}>{organizationChoiceLabel(option)}</SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
@@ -458,26 +466,26 @@ export default function UsersPage() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 max-h-80 overflow-y-auto">
-              {orgs.length === 0 && (
+              {orgOptions.length === 0 && (
                 <p className="text-sm text-muted-foreground">Inga organisationer finns. Skapa under Organisationer.</p>
               )}
-              {orgs.map((o) => {
-                const isOwnOrg = orgTargetIsLineManager && o.id === orgTarget?.organization_id;
-                const checked = isOwnOrg || orgSelection.has(o.id);
+              {orgOptions.map((option) => {
+                const isOwnOrg = orgTargetIsLineManager && option.id === orgTarget?.organization_id;
+                const checked = isOwnOrg || orgSelection.has(option.id);
                 return (
-                  <label key={o.id} className="flex items-center gap-3 border rounded-md p-2 cursor-pointer hover:bg-muted/50">
+                  <label key={option.id} className="flex items-center gap-3 border rounded-md p-2 cursor-pointer hover:bg-muted/50">
                     <Checkbox
                       checked={checked}
                       disabled={isOwnOrg}
                       onCheckedChange={(v) => {
                         setOrgSelection((prev) => {
                           const next = new Set(prev);
-                          if (v) next.add(o.id); else next.delete(o.id);
+                          if (v) next.add(option.id); else next.delete(option.id);
                           return next;
                         });
                       }}
                     />
-                    <span>{o.name}</span>
+                    <span>{organizationChoiceLabel(option)}</span>
                     {isOwnOrg && <span className="text-xs text-muted-foreground">Egen organisation</span>}
                   </label>
                 );
@@ -515,13 +523,17 @@ export default function UsersPage() {
                 <Input id="new-user-password" type="text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Minst 12 tecken" autoComplete="off" />
               </div>
               <div className="space-y-1">
-                <Label>Organisation</Label>
+                <Label htmlFor="new-user-organization">Organisation</Label>
                 <Select value={newOrgId} onValueChange={setNewOrgId}>
-                  <SelectTrigger><SelectValue placeholder="Välj organisation" /></SelectTrigger>
+                  <SelectTrigger id="new-user-organization">
+                    <SelectValue placeholder="Välj organisation">
+                      {orgOptions.find((option) => option.id === newOrgId)?.name ?? '– Ingen organisation –'}
+                    </SelectValue>
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NO_ORG}>– Ingen organisation –</SelectItem>
-                    {orgs.map((o) => (
-                      <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>
+                    {orgOptions.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>{organizationChoiceLabel(option)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

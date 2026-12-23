@@ -89,6 +89,10 @@ export function selectableParentOptions(
   return options.filter((option) => !blocked.has(option.id));
 }
 
-/** The name indented by its level, for lists where the full path would be too long. */
+/** The name indented by its level, with a branch marker on every sub-organization. */
 export const indentedOrganizationName = (option: OrganizationOption): string =>
-  `${'\u2003'.repeat(option.depth)}${option.name}`;
+  `${'\u00a0\u00a0'.repeat(option.depth)}${option.depth > 0 ? '↳ ' : ''}${option.name}`;
+
+/** A compact but explicit hierarchy label for organization choices. */
+export const organizationChoiceLabel = (option: OrganizationOption): string =>
+  `${indentedOrganizationName(option)} · Nivå ${option.depth + 1}`;

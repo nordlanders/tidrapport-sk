@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { indentedOrganizationName, organizationOptions } from '@/lib/organization-hierarchy';
+import { organizationChoiceLabel, organizationOptions } from '@/lib/organization-hierarchy';
 import { chooseOwnOrganization, fetchOrganizations } from '@/lib/organizations-service';
 
 /** First sign-in for an account created through single sign-on: the user picks their organization before anything else. */
@@ -104,7 +104,7 @@ export function ChooseOrganizationPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {options.map((option) => (
-                        <SelectItem key={option.id} value={option.id}>{indentedOrganizationName(option)}</SelectItem>
+                        <SelectItem key={option.id} value={option.id}>{organizationChoiceLabel(option)}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>

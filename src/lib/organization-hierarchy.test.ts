@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildOrganizationTree,
   indentedOrganizationName,
+  organizationChoiceLabel,
   organizationOptions,
   organizationSubtreeIds,
   selectableParentOptions,
@@ -58,10 +59,13 @@ describe('organization hierarchy', () => {
     expect(organizationOptions(broken).map((option) => option.id).sort()).toEqual(['a', 'b', 'c']);
   });
 
-  it('indents a name one step per level', () => {
+  it('indents sub-organizations and marks their branch and level', () => {
     const [top, second, third] = organizationOptions(organizations);
     expect(indentedOrganizationName(top)).toBe('DigIT');
-    expect(indentedOrganizationName(second)).toBe('\u2003Produktion');
-    expect(indentedOrganizationName(third)).toBe('\u2003\u2003Drift');
+    expect(indentedOrganizationName(second)).toBe('\u00a0\u00a0↳ Produktion');
+    expect(indentedOrganizationName(third)).toBe('\u00a0\u00a0\u00a0\u00a0↳ Drift');
+    expect(organizationChoiceLabel(top)).toBe('DigIT · Nivå 1');
+    expect(organizationChoiceLabel(second)).toBe('\u00a0\u00a0↳ Produktion · Nivå 2');
+    expect(organizationChoiceLabel(third)).toBe('\u00a0\u00a0\u00a0\u00a0↳ Drift · Nivå 3');
   });
 });
