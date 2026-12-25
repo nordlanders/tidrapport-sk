@@ -22,7 +22,7 @@ import { LINE_MANAGER_REMOVED_MESSAGE } from '@/lib/organization-manager';
 import { canAssignTeam, lineManagerAssignedMessage, NO_TEAM } from '@/lib/team-membership';
 import { fetchTeams, setUserTeam, type Team } from '@/lib/teams-service';
 import { formatLastLogin } from '@/lib/format-last-login';
-import { filterUsers } from '@/lib/user-search';
+import { filterUsers, PENDING_ORGANIZATION_LABEL } from '@/lib/user-search';
 import { fetchUserLastSignIns } from '@/lib/user-activity-service';
 import { useToast } from '@/hooks/use-toast';
 import { UserImportPanel } from '@/components/users/user-import-panel';
@@ -30,6 +30,7 @@ import { UserImportPanel } from '@/components/users/user-import-panel';
 interface UserRow {
   id: string; email: string; full_name: string | null;
   organization_id: string | null;
+  requested_organization_id: string | null;
   team_id: string | null;
   last_sign_in_at: string | null;
   roles: string[];
@@ -141,7 +142,7 @@ export default function UsersPage() {
   async function load() {
     setLoading(true);
     const [{ data: profiles }, { data: roles }, { data: orgRows }, { data: ao }, lastSignIns, teamRows] = await Promise.all([
-      supabase.from('profiles').select('id, email, full_name, organization_id, team_id').order('full_name'),
+      supabase.from('profiles').select('id, email, full_name, organization_id, requested_organization_id, team_id').order('full_name'),
       supabase.from('user_roles').select('user_id, role'),
       supabase.from('organizations').select('id, name, parent_id').order('name'),
       supabase.from('approver_organizations').select('approver_id, organization_id'),
@@ -338,6 +339,9 @@ export default function UsersPage() {
                   const isAdmin = u.roles.includes('admin');
                   const isApprover = u.roles.includes('approver');
                   const orgName = orgs.find((o) => o.id === u.organization_id)?.name;
+                  const requestedOrgName = u.organization_id || !u.requested_organization_id
+                    ? null
+                    : orgs.find((o) => o.id === u.requested_organization_id)?.name ?? 'Borttagen organisation';
                   const isLineManager = u.roles.includes('line_manager');
                   const isPortfolioManager = u.roles.includes('portfolio_manager');
                   const approverOrgCount = approvalOrganizationIds({
@@ -413,6 +417,14 @@ export default function UsersPage() {
                               ))}
                             </SelectContent>
                           </Select>
+                          {requestedOrgName && u.requested_organization_id && (
+                            <div className="flex flex-wrap items-center gap-[var(--sk-spacing-8)]">
+                              <p className="text-small text-dark-secondary">{PENDING_ORGANIZATION_LABEL}: {requestedOrgName}</p>
+                              <Button size="sm" onClick={() => setUserOrganization(u, u.requested_organization_id ?? NO_ORG)}>
+                                Bekräfta organisation
+                              </Button>
+                            </div>
+                          )}
                         </div>
                         <div className="space-y-1">
                           <Label className="text-xs" htmlFor={`user-team-${u.id}`}>Tillhör team</Label>

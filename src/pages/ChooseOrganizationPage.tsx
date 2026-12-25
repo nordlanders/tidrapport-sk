@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { organizationChoiceLabel, organizationOptions } from '@/lib/organization-hierarchy';
-import { chooseOwnOrganization, fetchOrganizations } from '@/lib/organizations-service';
+import { requestOwnOrganization, fetchOrganizations } from '@/lib/organizations-service';
 
 /** First sign-in for an account created through single sign-on: the user picks their organization before anything else. */
 export function ChooseOrganizationPage() {
@@ -41,7 +41,7 @@ export function ChooseOrganizationPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await chooseOwnOrganization(user.id, organizationId);
+      await requestOwnOrganization(user.id, organizationId);
     } catch (chooseError) {
       setSubmitting(false);
       toast({
@@ -53,7 +53,7 @@ export function ChooseOrganizationPage() {
     }
     await refreshUserMeta();
     setSubmitting(false);
-    toast({ title: 'Organisation vald', description: 'Välkommen till tidrapporteringen!' });
+    toast({ title: 'Ditt val är skickat', description: 'En administratör bekräftar din organisation. Därefter kan du rapportera tid på organisationens projekt.' });
     navigate('/', { replace: true });
   }
 
@@ -76,8 +76,8 @@ export function ChooseOrganizationPage() {
             <CardTitle>Välj din organisation</CardTitle>
             <CardDescription>
               {mustChooseOrganization
-                ? 'Välkommen till tidrapporteringen! Välj den organisation du tillhör för att komma igång. Valet styr vilka projekt du kan rapportera tid på och vem som godkänner din tid.'
-                : 'Din organisation är redan vald. Kontakta en administratör om den behöver ändras.'}
+                ? 'Välkommen till tidrapporteringen! Välj den organisation du tillhör för att komma igång. En administratör bekräftar valet, som sedan styr vilka projekt du kan rapportera tid på och vem som godkänner din tid.'
+                : 'Ditt val av organisation är registrerat. Kontakta en administratör om det behöver ändras.'}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -109,7 +109,7 @@ export function ChooseOrganizationPage() {
                     </SelectContent>
                   </Select>
                   <p id="own-organization-help" className="text-sm text-muted-foreground">
-                    Valet görs en gång. En administratör kan ändra det senare om du byter organisation.
+                    Valet görs en gång och gäller när en administratör har bekräftat det.
                   </p>
                 </div>
                 {options.length === 0 && (
@@ -118,7 +118,7 @@ export function ChooseOrganizationPage() {
                 {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
                 <Button type="submit" className="w-full" disabled={submitting || options.length === 0}>
                   {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Spara och fortsätt
+                  Skicka och fortsätt
                 </Button>
               </form>
             )}

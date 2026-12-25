@@ -61,7 +61,7 @@ interface AuthContextType {
   isDeputy: boolean;
   fullName: string | null;
   mustChangePassword: boolean;
-  /** A user created through single sign-on who has not yet picked their organization. */
+  /** A user created through single sign-on who has not yet said which organization they belong to. */
   mustChooseOrganization: boolean;
   refreshUserMeta: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -151,7 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.from('user_roles').select('role').eq('user_id', userId),
       supabase
         .from('profiles')
-        .select('full_name, must_change_password, organization_id')
+        .select('full_name, must_change_password, organization_id, requested_organization_id')
         .eq('id', userId)
         .maybeSingle(),
     ]);
@@ -164,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMustChooseOrganization(!!profile && requiresOrganizationChoice({
       signUpProvider: account.app_metadata?.provider,
       organizationId: profile.organization_id,
+      requestedOrganizationId: profile.requested_organization_id,
       roles: (roles ?? []).map((r) => r.role),
     }));
     // A failed lookup only hides the deputy menu entry; it never grants or removes access.

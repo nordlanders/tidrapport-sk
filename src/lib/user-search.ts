@@ -2,6 +2,8 @@ export interface UserSearchRow {
   full_name: string | null;
   email: string;
   organization_id: string | null;
+  /** Organization the user asked for and an administrator has not confirmed yet. */
+  requested_organization_id?: string | null;
   team_id: string | null;
   roles: readonly string[];
 }
@@ -18,6 +20,9 @@ const ROLE_SEARCH_LABELS: Record<string, readonly string[]> = {
   line_manager: ['Linjechef'],
   portfolio_manager: ['Projektportföljansvarig'],
 };
+
+/** Shown on, and searchable for, users whose requested organization awaits an administrator. */
+export const PENDING_ORGANIZATION_LABEL = 'Väntar på bekräftelse';
 
 const SPECIAL_ROLES = ['admin', 'approver', 'line_manager', 'portfolio_manager'];
 
@@ -50,6 +55,9 @@ export function filterUsers<T extends UserSearchRow>(
       user.email,
       user.organization_id ? organizationNames.get(user.organization_id) ?? '' : '',
       user.team_id ? teamNames.get(user.team_id) ?? '' : '',
+      ...(user.requested_organization_id
+        ? [PENDING_ORGANIZATION_LABEL, organizationNames.get(user.requested_organization_id) ?? '']
+        : []),
       ...roleSearchValues(user.roles),
     ].map(normalizeSearchValue);
 

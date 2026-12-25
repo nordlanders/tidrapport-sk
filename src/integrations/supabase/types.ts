@@ -444,6 +444,7 @@ export type Database = {
           id: string
           must_change_password: boolean
           organization_id: string | null
+          requested_organization_id: string | null
           team_id: string | null
           updated_at: string
         }
@@ -455,6 +456,7 @@ export type Database = {
           id: string
           must_change_password?: boolean
           organization_id?: string | null
+          requested_organization_id?: string | null
           team_id?: string | null
           updated_at?: string
         }
@@ -465,6 +467,7 @@ export type Database = {
           id?: string
           must_change_password?: boolean
           organization_id?: string | null
+          requested_organization_id?: string | null
           team_id?: string | null
           updated_at?: string
         }
@@ -472,6 +475,13 @@ export type Database = {
           {
             foreignKeyName: "profiles_organization_id_fkey"
             columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_requested_organization_id_fkey"
+            columns: ["requested_organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]

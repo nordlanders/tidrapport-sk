@@ -60,14 +60,18 @@ export async function deleteOrganization(id: string): Promise<void> {
   }
 }
 
-/** Sets the signed-in user's organization. The database allows it once, for accounts created through single sign-on. */
-export async function chooseOwnOrganization(userId: string, organizationId: string): Promise<void> {
+/**
+ * Records which organization the signed-in user says they belong to. It grants no access:
+ * an administrator confirms it. The database accepts it once, for accounts created through single sign-on.
+ */
+export async function requestOwnOrganization(userId: string, organizationId: string): Promise<void> {
   const { data, error } = await supabase
     .from('profiles')
-    .update({ organization_id: organizationId })
+    .update({ requested_organization_id: organizationId })
     .eq('id', userId)
     .is('organization_id', null)
+    .is('requested_organization_id', null)
     .select('id');
   if (error) throw error;
-  if ((data ?? []).length === 0) throw new Error('Din organisation är redan vald. Kontakta en administratör om den behöver ändras.');
+  if ((data ?? []).length === 0) throw new Error('Ditt val är redan registrerat. Kontakta en administratör om det behöver ändras.');
 }

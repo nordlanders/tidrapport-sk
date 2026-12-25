@@ -309,6 +309,13 @@
       "when": 1798037692993,
       "tag": "0043_my_employees_with_teams",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798216677735,
+      "tag": "0044_secure_first_admin_and_organization_requests",
+      "breakpoints": true
     }
   ]
 }

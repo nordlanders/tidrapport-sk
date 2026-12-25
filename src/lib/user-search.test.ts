@@ -59,4 +59,14 @@ describe('filterUsers', () => {
     expect(search('anna drift linjechef')).toEqual(['Anna Andersson']);
     expect(search('anna nätverk')).toEqual([]);
   });
+
+  it('finds users whose requested organization awaits confirmation', () => {
+    const pending: UserSearchRow[] = [
+      ...users,
+      { full_name: 'Erik Ek', email: 'erik.ek@sundsvall.se', organization_id: null, requested_organization_id: 'org-drift', team_id: null, roles: ['employee'] },
+    ];
+    const names = (query: string) => filterUsers(pending, query, organizations, teams).map((user) => user.full_name);
+    expect(names('väntar')).toEqual(['Erik Ek']);
+    expect(names('drift')).toEqual(['Anna Andersson', 'Erik Ek']);
+  });
 });
