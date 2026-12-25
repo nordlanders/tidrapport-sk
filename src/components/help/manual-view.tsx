@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  BarChart3, Building2, CalendarDays, CalendarOff, CalendarX, Clock, Copy, FileCheck, FileSpreadsheet,
-  FolderKanban, GripVertical, History, KeyRound, ListChecks, Loader2, LogOut, MessageCircle, Save, Send,
-  Timer, Undo2, Users, Wrench, type LucideIcon,
+  BarChart3, Briefcase, Building2, CalendarDays, CalendarOff, CalendarX, Clock, Copy, FileCheck, FileSpreadsheet,
+  FolderKanban, GripVertical, History, KeyRound, ListChecks, Loader2, LogOut, MessageCircle, Save, ScrollText,
+  Send, Server, Timer, Undo2, UserCheck, Users, UsersRound, Wrench, type LucideIcon,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -10,9 +10,9 @@ import { parseHelpMarkup } from '@/lib/help-markup';
 import { fetchManual, type ManualBlock, type ManualKind } from '@/lib/help-service';
 
 const ICONS: Record<string, LucideIcon> = {
-  BarChart3, Building2, CalendarDays, CalendarOff, CalendarX, Clock, Copy, FileCheck, FileSpreadsheet,
-  FolderKanban, GripVertical, History, KeyRound, ListChecks, LogOut, MessageCircle, Save, Send,
-  Timer, Undo2, Users, Wrench,
+  BarChart3, Briefcase, Building2, CalendarDays, CalendarOff, CalendarX, Clock, Copy, FileCheck, FileSpreadsheet,
+  FolderKanban, GripVertical, History, KeyRound, ListChecks, LogOut, MessageCircle, Save, ScrollText,
+  Send, Server, Timer, Undo2, UserCheck, Users, UsersRound, Wrench,
 };
 
 function ManualIcon({ name, className }: { name?: string; className: string }) {
