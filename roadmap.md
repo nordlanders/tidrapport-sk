@@ -1,5 +1,5 @@
 # Aktuellt arbete
-- [ ] Producera introduktionsfilm enligt godkänt manus (väntar på godkännande av kreditkostnad).
+- [ ] Producera introduktionsfilm enligt godkänt manus (produktionen är godkänd och pågår).
 - [ ] Lägg filmen på manualsidan och visa den för nya användare, med sparat engångskvitto.
 - [ ] Kontrollera filmen, första inloggningen och återbesök på dator och mobil.
 - [x] Påminnelse om tidigare veckor som inte skickats in.
