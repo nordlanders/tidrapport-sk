@@ -316,6 +316,13 @@
       "when": 1798216677735,
       "tag": "0044_secure_first_admin_and_organization_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798216967814,
+      "tag": "0045_allow_admin_server_functions_to_set_organization",
+      "breakpoints": true
     }
   ]
 }
