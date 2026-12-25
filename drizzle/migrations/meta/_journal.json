@@ -323,6 +323,13 @@
       "when": 1798216967814,
       "tag": "0045_allow_admin_server_functions_to_set_organization",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798227048541,
+      "tag": "0046_user_introduction_completion",
+      "breakpoints": true
     }
   ]
 }
