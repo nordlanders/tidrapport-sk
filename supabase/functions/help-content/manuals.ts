@@ -122,12 +122,12 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
         },
         {
           "id": "reorder",
-          "title": "Ordna om rader",
+          "title": "Ordna om projekt",
           "icon": "GripVertical",
           "blocks": [
             {
               "type": "p",
-              "text": "Använd handtaget längst till vänster på varje rad för att dra raden uppåt eller nedåt. Ordningen sparas per vecka och används även som standard på kommande veckor som du inte sorterat manuellt."
+              "text": "Använd handtaget längst till vänster för att dra ett helt projekt uppåt eller nedåt. Aktivitetsraderna följer med projektet. Ordningen sparas per vecka och används även som standard på kommande veckor som du inte sorterat manuellt."
             },
             {
               "type": "p",
@@ -149,12 +149,12 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
         },
         {
           "id": "copy",
-          "title": "Kopiera förra veckan",
+          "title": "Återanvänd sparade rader",
           "icon": "Copy",
           "blocks": [
             {
               "type": "p",
-              "text": "Använd knappen <i>Kopiera förra veckan</i> för att snabbt återanvända projekt, aktiviteter och tidstyper från veckan innan. Inga timmar fylls i automatiskt – du fyller själv i dem för innevarande vecka."
+              "text": "När du har sparat följer dina rader med automatiskt till kommande veckor, utan timmar. Projekt, aktiviteter och tidstyper återanvänds – du fyller själv i timmar för innevarande vecka."
             }
           ]
         },

@@ -2,6 +2,8 @@ import { BookOpen } from 'lucide-react';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import { ManualView } from '@/components/help/manual-view';
 import { useAuth } from '@/hooks/useAuth';
+import { IntroductionVideo } from '@/components/help/introduction-video';
+import { introductionMedia } from '@/lib/introduction-media';
 
 export default function HelpPage() {
   const { user } = useAuth();
@@ -17,6 +19,11 @@ export default function HelpPage() {
             En kort guide som hjälper dig komma igång med tidrapporteringen.
           </p>
         </div>
+        <section aria-labelledby="introduction-heading" className="flex flex-col gap-[var(--sk-spacing-16)]">
+          <h2 id="introduction-heading" className="text-h4-md font-header text-dark-primary">Kom igång med Tidrapportering</h2>
+          <p className="text-small text-dark-secondary">En introduktion på drygt två minuter med svensk berättarröst och textning.</p>
+          <IntroductionVideo {...introductionMedia} />
+        </section>
         <ManualView manual="user" enabled={Boolean(user)} />
       </div>
     </ProtectedPage>

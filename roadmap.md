@@ -1,7 +1,7 @@
 # Aktuellt arbete
-- [ ] Producera introduktionsfilm enligt godkänt manus (produktionen är godkänd och pågår).
-- [ ] Lägg filmen på manualsidan och visa den för nya användare, med sparat engångskvitto.
-- [ ] Kontrollera filmen, första inloggningen och återbesök på dator och mobil.
+- [x] Producera introduktionsfilm enligt godkänt manus, med svensk berättarröst och textning.
+- [x] Lägg filmen på manualsidan och visa den för nya användare, med sparat engångskvitto.
+- [x] Kontrollera filmen, första inloggningen och återbesök på dator och mobil (tillfälligt nytt testkonto, uppspelning och svensk textning; 224 tester godkända).
 - [x] Påminnelse om tidigare veckor som inte skickats in.
 - [x] Godkänn flera inskickade veckor på en gång.
 - [x] Frånvarosammanställning per år och orsak i Min rapport.

@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
+import { IntroductionWelcome } from '@/components/help/introduction-welcome';
+import { introductionMedia } from '@/lib/introduction-media';
 
 interface Props {
   children: ReactNode;
@@ -62,5 +64,10 @@ export default function ProtectedPage({ children, requireAdmin, requireApproverO
       </DashboardLayout>
     );
   }
-  return <DashboardLayout>{children}</DashboardLayout>;
+  return (
+    <DashboardLayout>
+      <IntroductionWelcome userId={user.id} {...introductionMedia} />
+      {children}
+    </DashboardLayout>
+  );
 }
