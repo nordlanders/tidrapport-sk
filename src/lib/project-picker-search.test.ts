@@ -25,6 +25,12 @@ describe('project picker search', () => {
     expect(matchesProjectPickerSearch(capex, '923')).toBe(true);
     expect(matchesProjectPickerSearch(capex, '12345')).toBe(false);
   });
+  it('finds the employee-facing project number and investment terminology', () => {
+    const capex = { ...project, opex_project_number: null, is_capex: true, economic_project_number: '92345' };
+    expect(matchesProjectPickerSearch(project, 'Projektnummer 12345')).toBe(true);
+    expect(matchesProjectPickerSearch(capex, 'Projektnummer 92345 investering')).toBe(true);
+    expect(matchesProjectPickerSearch(project, 'investering')).toBe(false);
+  });
   it('matches full and partial POB numbers with optional label', () => {
     expect(matchesProjectPickerSearch(project, '7654321')).toBe(true);
     expect(matchesProjectPickerSearch(project, '5432')).toBe(true);

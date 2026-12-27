@@ -1,4 +1,4 @@
-import { projectCostLabel, type ProjectCostDetails } from './project-cost-type';
+import { projectCostLabel, projectTimeLabel, type ProjectCostDetails } from './project-cost-type';
 
 export interface SearchablePickerProject extends ProjectCostDetails {
   name: string;
@@ -9,7 +9,7 @@ export interface SearchablePickerProject extends ProjectCostDetails {
 /** Only filters the already authorized catalogue; never adds project access. */
 export const matchesProjectPickerSearch = (project: SearchablePickerProject, search: string): boolean => {
   const terms = search.trim().toLocaleLowerCase('sv-SE').split(/\s+/).filter(Boolean);
-  const text = [project.name, project.customer?.name, projectCostLabel(project),
+  const text = [project.name, project.customer?.name, projectCostLabel(project), projectTimeLabel(project),
     project.economic_project_number, project.opex_project_number,
     project.pob_number ? `POB# ${project.pob_number}` : null,
   ].filter(Boolean).join(' ').toLocaleLowerCase('sv-SE');

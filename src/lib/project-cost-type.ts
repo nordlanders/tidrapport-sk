@@ -22,6 +22,14 @@ export const projectCostLabel = (project: ProjectCostDetails | null | undefined)
   return null;
 };
 
+/** Employee-facing terminology; administrative classification stays unchanged. */
+export const projectTimeLabel = (project: ProjectCostDetails | null | undefined): string | null => {
+  if (project?.linked_entity_type) return projectCostLabel(project);
+  if (project?.is_capex) return `Projektnummer${project.economic_project_number ? ` ${project.economic_project_number}` : ''} – investering`;
+  if (project?.opex_project_number) return `Projektnummer ${project.opex_project_number}`;
+  return null;
+};
+
 export const validateProjectCost = (project: ProjectCostDetails): string | null => {
   const opex = project.opex_project_number?.trim();
   const economic = project.economic_project_number?.trim();

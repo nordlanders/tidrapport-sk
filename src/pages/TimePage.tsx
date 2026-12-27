@@ -6,7 +6,7 @@ import { formatHoursInput, groupWorkRowsByProject, parseHoursInput, stepHours, w
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { formatNumber } from '@/lib/format-number';
-import { projectCostLabel } from '@/lib/project-cost-type';
+import { projectTimeLabel } from '@/lib/project-cost-type';
 import { matchesProjectPickerSearch } from '@/lib/project-picker-search';
 import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 import { fetchTimeProjects } from '@/lib/time-projects-service';
@@ -685,7 +685,7 @@ export default function TimePage() {
                                     <input
                                       className="sk-form-input sk-form-input-sm"
                                       type="search"
-                                      aria-label="Sök projekt på namn, OPEX, CAPEX, POB- eller objektnummer"
+                                      aria-label="Sök projekt på namn, projektnummer, POB- eller objektnummer"
                                       placeholder="Sök namn eller projektnummer, POB# eller objektnummer"
                                       value={projectSearches[row.key] ?? ''}
                                       onChange={(event) => setProjectSearches((previous) => ({ ...previous, [row.key]: event.target.value }))}
@@ -701,7 +701,7 @@ export default function TimePage() {
                                         <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
                                         {projects.filter(p => p.id === row.project_id || matchesProjectPickerSearch(p, projectSearches[row.key] ?? '')).map(p => (
                                           <SelectItem key={p.id} value={p.id}>
-                                            {p.name}{projectCostLabel(p) ? ` — ${projectCostLabel(p)}` : ''}{p.pob_number ? ` — POB# ${p.pob_number}` : ''}{p.customer ? ` — ${p.customer.name}` : ''}{!p.is_capex && p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
+                                            {p.name}{projectTimeLabel(p) ? ` — ${projectTimeLabel(p)}` : ''}{p.pob_number ? ` — POB# ${p.pob_number}` : ''}{p.customer ? ` — ${p.customer.name}` : ''}{!p.is_capex && p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
                                           </SelectItem>
                                         ))}
                                       </SelectContent>
@@ -947,8 +947,8 @@ export default function TimePage() {
                 {row.is_absence
                   ? <span>{absenceReasonLabel(row.absence_reason_id)}</span>
                   : <ProjectHoverLabel projectId={row.project_id} />}
-                {projectCostLabel(proj) && (
-                  <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>{projectCostLabel(proj)}</CostBadge>
+                {projectTimeLabel(proj) && (
+                  <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>{projectTimeLabel(proj)}</CostBadge>
                 )}
               </div>
               {!row.is_absence && (
@@ -1088,9 +1088,9 @@ export default function TimePage() {
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2 font-semibold">
                               <span className="break-words">{projectLabel(projectId)}</span>
-                              {projectCostLabel(proj) && (
+                              {projectTimeLabel(proj) && (
                                 <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>
-                                  {projectCostLabel(proj)}
+                                  {projectTimeLabel(proj)}
                                 </CostBadge>
                               )}
                             </div>
@@ -2110,8 +2110,8 @@ export default function TimePage() {
                                     </button>
                                     {proj?.name ? <ProjectHoverLabel projectId={projectId} /> : projectLabel(projectId)}
                                   </span>
-                                  {projectCostLabel(proj) && (
-                                    <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>{projectCostLabel(proj)}</CostBadge>
+                                  {projectTimeLabel(proj) && (
+                                    <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>{projectTimeLabel(proj)}</CostBadge>
                                   )}
                                   {!proj?.is_capex && proj?.economic_project_number && (
                                     <Badge variant="outline" className="font-mono text-[10px]">#{proj.economic_project_number}</Badge>
@@ -2223,8 +2223,8 @@ export default function TimePage() {
                           <td className={cn("p-2 align-middle", isSingleActivityProject ? "font-bold italic" : "font-medium")}>
                             {(() => {
                               const proj = row.project_id ? projectMetadata.find(p => p.id === row.project_id) : null;
-                              const capexBadge = projectCostLabel(proj) ? (
-                                <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>{projectCostLabel(proj)}</CostBadge>
+                              const capexBadge = projectTimeLabel(proj) ? (
+                                <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>{projectTimeLabel(proj)}</CostBadge>
                               ) : null;
                               const numBadge = !proj?.is_capex && proj?.economic_project_number ? (
                                 <Badge variant="outline" className="ml-2 align-middle font-mono text-[10px]">#{proj.economic_project_number}</Badge>
