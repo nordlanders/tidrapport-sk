@@ -36,7 +36,7 @@ export async function fetchAssignableUsers(): Promise<AssignableUser[]> {
   }
 }
 
-/** Total registered hours per project, for those who maintain projects. */
+/** Total registered hours per project the caller maintains or leads; other projects are left out of the result. */
 export async function fetchProjectBudgetUsage(projectIds: string[]): Promise<Record<string, number>> {
   if (projectIds.length === 0) return {};
   const { data, error } = await supabase.rpc('project_budget_usage', { _project_ids: projectIds });

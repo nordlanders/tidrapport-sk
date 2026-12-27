@@ -147,20 +147,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function loadUserMeta(account: User) {
     const userId = account.id;
-    const [{ data: roles }, { data: profile }] = await Promise.all([
+    // The password flag is read through a function that answers only for the caller, never from the profile row.
+    const [{ data: roles }, { data: profile }, { data: passwordChangePending }] = await Promise.all([
       supabase.from('user_roles').select('role').eq('user_id', userId),
       supabase
         .from('profiles')
-        .select('full_name, must_change_password, organization_id, requested_organization_id')
+        .select('full_name, organization_id, requested_organization_id')
         .eq('id', userId)
         .maybeSingle(),
+      supabase.rpc('password_change_pending'),
     ]);
     setIsAdmin(!!roles?.some((r) => r.role === 'admin'));
     setIsApprover(!!roles?.some((r) => r.role === 'approver'));
     setIsLineManager(!!roles?.some((r) => r.role === 'line_manager'));
     setIsPortfolioManager(!!roles?.some((r) => r.role === 'portfolio_manager'));
     setFullName(profile?.full_name ?? null);
-    setMustChangePassword(!!profile?.must_change_password);
+    setMustChangePassword(passwordChangePending === true);
     setMustChooseOrganization(!!profile && requiresOrganizationChoice({
       signUpProvider: account.app_metadata?.provider,
       organizationId: profile.organization_id,

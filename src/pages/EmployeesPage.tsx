@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -14,8 +14,8 @@ import { formatLastLogin } from '@/lib/format-last-login';
 
 export function EmployeesPage() {
   const { user, isAdmin, isApprover, isLineManager } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const search = searchParams.get('q') ?? '';
+  // Names and e-mail addresses typed here must not end up in the page address or browser history.
+  const [search, setSearch] = useState('');
 
   const employees = useQuery({
     queryKey: ['my-employees', user?.id],
@@ -24,14 +24,6 @@ export function EmployeesPage() {
   });
   const all = employees.data ?? [];
   const visible = filterEmployees(all, search);
-
-  const updateSearch = (value: string) => {
-    setSearchParams((previous) => {
-      const next = new URLSearchParams(previous);
-      if (value) next.set('q', value); else next.delete('q');
-      return next;
-    }, { replace: true });
-  };
 
   return (
     <ProtectedPage requireDeputyAdmin>
@@ -55,7 +47,7 @@ export function EmployeesPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2 max-w-md">
               <Label htmlFor="employee-search">Sök på namn, e-post, organisation eller team</Label>
-              <Input id="employee-search" type="search" value={search} onChange={(event) => updateSearch(event.target.value)} />
+              <Input id="employee-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
             </div>
             {employees.error ? (
               <div role="alert" className="flex flex-col items-start gap-3">

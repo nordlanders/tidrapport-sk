@@ -221,6 +221,7 @@ export default function ApprovalsPage() {
       .from('time_entries')
       .update({ status: 'approved', reviewed_by: user!.id, reviewed_at: new Date().toISOString() })
       .in('id', ids)
+      .eq('status', 'submitted')
       .select('id');
     setBusy(null);
     if (error) {
@@ -230,7 +231,7 @@ export default function ApprovalsPage() {
     const approvedIds = (approved ?? []).map(row => row.id);
     setEntries(prev => prev.filter(e => !approvedIds.includes(e.id)));
     if (approvedIds.length < ids.length) {
-      toast({ title: 'Veckan kunde inte godkännas helt', description: `${approvedIds.length} av ${ids.length} poster godkändes. Övriga ligger utanför din behörighet.`, variant: 'destructive' });
+      toast({ title: 'Veckan kunde inte godkännas helt', description: `${approvedIds.length} av ${ids.length} poster godkändes. Övriga hade redan hanterats eller ligger utanför din behörighet.`, variant: 'destructive' });
       void load();
       return;
     }

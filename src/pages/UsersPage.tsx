@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -43,8 +42,8 @@ const NO_ORG = '__none__';
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
   const { toast } = useToast();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const search = searchParams.get('q') ?? '';
+  // Names and e-mail addresses typed here must not end up in the page address or browser history.
+  const [search, setSearch] = useState('');
   const [users, setUsers] = useState<UserRow[]>([]);
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
@@ -68,14 +67,6 @@ export default function UsersPage() {
     orgs.map((organization) => ({ id: organization.id, name: organization.name, parentId: organization.parent_id })),
   ), [orgs]);
   const visibleUsers = useMemo(() => filterUsers(users, search, orgs, teams), [users, search, orgs, teams]);
-
-  const updateSearch = (value: string) => {
-    setSearchParams((previous) => {
-      const next = new URLSearchParams(previous);
-      if (value) next.set('q', value); else next.delete('q');
-      return next;
-    }, { replace: true });
-  };
 
   useEffect(() => { load(); }, []);
 
@@ -320,7 +311,7 @@ export default function UsersPage() {
                 id="user-search"
                 type="search"
                 value={search}
-                onChange={(event) => updateSearch(event.target.value)}
+                onChange={(event) => setSearch(event.target.value)}
                 placeholder="Till exempel Drift eller linjechef"
                 autoComplete="off"
               />

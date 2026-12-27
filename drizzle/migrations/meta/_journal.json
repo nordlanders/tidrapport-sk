@@ -330,6 +330,13 @@
       "when": 1798227048541,
       "tag": "0046_user_introduction_completion",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798393772477,
+      "tag": "0047_tighten_review_comments_lookups_and_reference_data",
+      "breakpoints": true
     }
   ]
 }

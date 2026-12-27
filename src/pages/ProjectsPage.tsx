@@ -633,9 +633,9 @@ export default function ProjectsPage() {
                       {p.managers.length > 0 && (
                         <p className="text-small text-dark-secondary">Projektledare: {p.managers.map((m) => userNames.get(m.user_id) ?? 'Okänd användare').join(', ')}</p>
                       )}
-                      {p.budget_hours != null && (
+                      {p.budget_hours != null && projectHours[p.id] !== undefined && (
                         <div className="mt-2 max-w-md">
-                          <ProjectBudgetMeter usedHours={projectHours[p.id] ?? 0} budgetHours={p.budget_hours} />
+                          <ProjectBudgetMeter usedHours={projectHours[p.id]} budgetHours={p.budget_hours} />
                         </div>
                       )}
                       <p className="text-small text-dark-secondary mt-1">

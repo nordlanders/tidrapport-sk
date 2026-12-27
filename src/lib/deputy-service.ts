@@ -6,7 +6,7 @@ export interface NamedDelegation extends Delegation { delegatorName: string; del
 export interface DeputyAssignment { delegatorId: string; delegatorName: string; endsOn: string }
 
 const PAGE_SIZE = 1000;
-const displayName = (fullName: string | null, email: string): string => fullName?.trim() || email;
+const displayName = (fullName: string | null, email: string | null): string => fullName?.trim() || email || 'Användare utan namn';
 
 async function fetchNames(ids: string[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids)];
