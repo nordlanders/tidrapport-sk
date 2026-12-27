@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { useContext, useEffect, useState, ReactNode } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { canAdjustTimeReports, canViewPortfolio } from '@/lib/portfolio';
 import { fetchActiveDeputyAssignments, type DeputyAssignment } from '@/lib/deputy-service';
+import { AuthContext } from './auth-context';
 import { getProjectToday } from '@/lib/project-dates';
 import { requiresOrganizationChoice } from '@/lib/organization-choice';
 
@@ -44,32 +45,6 @@ async function enforceSessionPolicy(): Promise<boolean> {
   return false;
 }
 
-interface AuthContextType {
-  user: User | null;
-  session: Session | null;
-  loading: boolean;
-  isAdmin: boolean;
-  isApprover: boolean;
-  isLineManager: boolean;
-  isPortfolioManager: boolean;
-  /** Administrators, line managers and portfolio managers may open the portfolio overview. */
-  canViewPortfolio: boolean;
-  /** Administrators and line managers may adjust other people's time reports. */
-  canAdjustTimeReports: boolean;
-  /** Managers the user reviews time for today as their deputy. Access itself is decided in the database. */
-  deputyFor: DeputyAssignment[];
-  isDeputy: boolean;
-  fullName: string | null;
-  mustChangePassword: boolean;
-  /** A user created through single sign-on who has not yet said which organization they belong to. */
-  mustChooseOrganization: boolean;
-  refreshUserMeta: () => Promise<void>;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
-  signOut: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
