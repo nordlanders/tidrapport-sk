@@ -12,6 +12,7 @@ import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-syste
 import { fetchTimeProjects } from '@/lib/time-projects-service';
 import { fetchSelectableActivities } from '@/lib/activity-groups-service';
 import { shouldSeedDefaultProject, withoutRedundantProjectPlaceholders } from '@/lib/time-default-rows';
+import { deleteProjectPlaceholderTemplates, projectsRemovedFromTimesheet } from '@/lib/timesheet-removal-service';
 import { allowedTimeTypeId, timeTypesForProject } from '@/lib/project-billing';
 import { supabase } from '@/integrations/supabase/client';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -1620,6 +1621,7 @@ export default function TimePage() {
     }
     const rowsToRemove = rows.filter(r => pendingRemovals.has(r.key));
     await Promise.all(rowsToRemove.map(deleteTemplateForRow));
+    await deleteProjectPlaceholderTemplates(user!.id, projectsRemovedFromTimesheet(rows, pendingRemovals));
     if (localIdsToDrop.length > 0) {
       setExtraRows(prev => prev.filter(r => !localIdsToDrop.includes(r.local_id)));
     }
@@ -2324,11 +2326,12 @@ export default function TimePage() {
                                 className="h-7 w-7"
                                 onClick={() => undoRemoveRow(row.key)}
                                 title="Ångra borttagning"
+                                aria-label="Ångra borttagning"
                               >
                                 <Undo2 className="h-3 w-3" />
                               </Button>
                             ) : !rowLocked && (
-                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => removeRow(row)}>
+                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => removeRow(row)} aria-label={`Ta bort raden ${projectLabel(row.project_id)}, ${activityLabel(row.activity_id)}`}>
                                 <Trash2 className="h-3 w-3 text-destructive" />
                               </Button>
                             )}
