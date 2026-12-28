@@ -18,10 +18,10 @@ import {
 } from '@/lib/project-filter';
 import type { ProjectFilters } from '@/lib/project-filter';
 import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectEndDate } from '@/lib/project-dates';
-import { fetchAssignableUsers, fetchProjectBudgetUsage, fetchProjectCustomers, fetchProjects } from '@/lib/projects-service';
+import { deactivateProject, deleteProject, fetchAssignableUsers, fetchProjectBudgetUsage, fetchProjectCustomers, fetchProjects } from '@/lib/projects-service';
 import { useAuth } from '@/hooks/useAuth';
 import { projectCostLabel, projectNumberFieldState, validateProjectCost } from '@/lib/project-cost-type';
-import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
+import { ConfirmDialog, StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { parseBudgetInput } from '@/lib/project-budget';
 import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
@@ -67,6 +67,9 @@ export default function ProjectsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Project | null>(null);
   const [saving, setSaving] = useState(false);
+  const [removingProject, setRemovingProject] = useState<Project | null>(null);
+  const [removalAction, setRemovalAction] = useState<'delete' | 'deactivate'>('delete');
+  const [removing, setRemoving] = useState(false);
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -280,38 +283,29 @@ export default function ProjectsPage() {
     } finally { setSaving(false); }
   }
 
-  async function remove(p: Project) {
-    if (!confirm(`Ta bort projektet "${p.name}"?`)) return;
-    const { error } = await supabase.from('projects').delete().eq('id', p.id);
-    if (!error) {
-      toast({ title: 'Borttaget' });
-      load();
-      return;
-    }
-    // Foreign key violation – projektet har kopplade tidrapporter
-    const isFkError =
-      error.code === '23503' ||
-      /foreign key/i.test(error.message) ||
-      /time_entries/i.test(error.message);
-    if (isFkError) {
-      const inactivate = confirm(
-        `Projektet "${p.name}" kan inte tas bort eftersom det finns tidrapporter kopplade till det.\n\nVill du istället inaktivera projektet så att det inte längre går att rapportera tid på?`
-      );
-      if (inactivate) {
-        const { error: updErr } = await supabase
-          .from('projects')
-          .update({ active: false, ended_on: getProjectToday() })
-          .eq('id', p.id);
-        if (updErr) {
-          toast({ title: 'Fel', description: updErr.message, variant: 'destructive' });
-        } else {
-          toast({ title: 'Projektet inaktiverat' });
-          load();
-        }
+  async function confirmRemoval() {
+    if (!removingProject || removing) return;
+    setRemoving(true);
+    try {
+      if (removalAction === 'deactivate') {
+        await deactivateProject(removingProject.id, getProjectToday());
+      } else {
+        await deleteProject(removingProject.id);
       }
-      return;
+      toast({ title: removalAction === 'deactivate' ? 'Projektet inaktiverat' : 'Borttaget' });
+      setRemovingProject(null);
+      void queryClient.invalidateQueries({ queryKey: ['project-hours'] });
+      await load();
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : typeof error === 'object' && error !== null && 'message' in error ? String(error.message) : 'Projektet kunde inte tas bort.';
+      if (removalAction === 'delete' && typeof error === 'object' && error !== null && 'code' in error && error.code === '23503') {
+        setRemovalAction('deactivate');
+      } else {
+        toast({ title: 'Fel', description: message, variant: 'destructive' });
+      }
+    } finally {
+      setRemoving(false);
     }
-    toast({ title: 'Fel', description: error.message, variant: 'destructive' });
   }
 
   return (
@@ -649,7 +643,7 @@ export default function ProjectsPage() {
                         <Button variant="ghost" size="icon" aria-label={`Redigera ${p.name}`} onClick={() => openEdit(p)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" aria-label={`Ta bort ${p.name}`} onClick={() => remove(p)}>
+                        <Button variant="ghost" size="icon" aria-label={`Ta bort ${p.name}`} onClick={() => { setRemovalAction('delete'); setRemovingProject(p); }}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
@@ -663,6 +657,20 @@ export default function ProjectsPage() {
           </CardContent>
         </Card>
       </div>
+      {removingProject && (
+        <ConfirmDialog
+          show
+          title={removalAction === 'deactivate' ? 'Inaktivera projekt' : 'Ta bort projekt'}
+          message={removalAction === 'deactivate'
+            ? `Projektet "${removingProject.name}" har tidrapporter och kan därför inte tas bort. Vill du inaktivera det? Tidrapporterna behålls och ny tid kan inte registreras på projektet.`
+            : `Vill du ta bort projektet "${removingProject.name}"? Projektets sparade rader och tilldelningar tas också bort. Åtgärden kan inte ångras.`}
+          confirmLabel={removalAction === 'deactivate' ? 'Inaktivera projekt' : 'Ta bort projekt'}
+          variant="error"
+          loading={removing}
+          onConfirm={() => { void confirmRemoval(); }}
+          onCancel={() => { if (!removing) setRemovingProject(null); }}
+        />
+      )}
     </ProtectedPage>
   );
 }

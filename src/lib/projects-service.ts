@@ -1,5 +1,18 @@
 import { supabase } from '@/integrations/supabase/client';
 
+/** Verify the affected row: a denied DELETE can otherwise look successful. */
+export async function deleteProject(projectId: string): Promise<void> {
+  const { data, error } = await supabase.from('projects').delete().eq('id', projectId).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Projektet kunde inte tas bort. Det kan redan vara borttaget eller så saknar du behörighet.');
+}
+
+export async function deactivateProject(projectId: string, endedOn: string): Promise<void> {
+  const { data, error } = await supabase.from('projects').update({ active: false, ended_on: endedOn }).eq('id', projectId).select('id');
+  if (error) throw error;
+  if (!data?.length) throw new Error('Projektet kunde inte inaktiveras. Du kan sakna behörighet.');
+}
+
 // Read every page so creator searches also cover projects beyond the API row cap.
 export async function fetchProjects() {
   const readPage = (offset: number) => supabase.from('projects')
