@@ -14,7 +14,7 @@ import { Loader2, Plus, Pencil, Trash2, FolderKanban } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { isValidPobNumber } from '@/lib/project-billing';
 import {
-  PROJECT_TYPES, PROJECT_TYPE_LABELS, canManageProjectType, filterProjects, selectableProjectTypes, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel,
+  PROJECT_TYPES, PROJECT_TYPE_LABELS, assignmentChanges, canAssignProject, canManageProjectType, filterProjects, selectableProjectTypes, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel,
 } from '@/lib/project-filter';
 import type { ProjectFilters } from '@/lib/project-filter';
 import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectEndDate } from '@/lib/project-dates';
@@ -57,7 +57,7 @@ const NO_TYPE = 'none';
 
 export default function ProjectsPage() {
   const { toast } = useToast();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const [projects, setProjects] = useState<Project[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -197,6 +197,11 @@ export default function ProjectsPage() {
     setDialogOpen(true);
   }
 
+  const canAssign = canAssignProject(editing, user?.id, isAdmin);
+  const assignmentHint = canAssign ? null : (
+    <p className="text-small text-dark-secondary">Du kan bara ändra detta på projekt som du själv har skapat eller är projektledare för. Kontakta en administratör.</p>
+  );
+
   async function save() {
     if (!name.trim()) { toast({ title: 'Namn krävs', variant: 'destructive' }); return; }
     const econ = economicNumber.trim();
@@ -246,32 +251,29 @@ export default function ProjectsPage() {
         const { error } = await supabase.from('projects').update(payload).eq('id', editing.id);
         if (error) throw error;
         projectId = editing.id;
-        const { error: memberDeleteError } = await supabase.from('project_members').delete().eq('project_id', projectId);
-        if (memberDeleteError) throw memberDeleteError;
-        const { error: orgDeleteError } = await supabase.from('project_organizations').delete().eq('project_id', projectId);
-        if (orgDeleteError) throw orgDeleteError;
-        const { error: managerDeleteError } = await supabase.from('project_managers').delete().eq('project_id', projectId);
-        if (managerDeleteError) throw managerDeleteError;
       } else {
         const { data, error } = await supabase.from('projects').insert(payload).select('id').single();
         if (error) throw error;
         projectId = data!.id;
       }
-      if (!isPublic && memberIds.length) {
-        const { error: memberInsertError } = await supabase.from('project_members').insert(memberIds.map(uid => ({ project_id: projectId, user_id: uid })));
-        if (memberInsertError) throw memberInsertError;
-      }
-      if (!isPublic && organizationIds.length) {
-        const { error: orgInsertError } = await supabase
-          .from('project_organizations')
-          .insert(organizationIds.map(organization_id => ({ project_id: projectId, organization_id })));
-        if (orgInsertError) throw orgInsertError;
-      }
-      if (managerIds.length) {
-        const { error: managerInsertError } = await supabase
-          .from('project_managers')
-          .insert(managerIds.map(user_id => ({ project_id: projectId, user_id })));
-        if (managerInsertError) throw managerInsertError;
+      // Write only what changed, so saving other fields never removes or re-grants access.
+      if (canAssign) {
+        const members = assignmentChanges(editing?.members.map(m => m.user_id) ?? [], isPublic ? [] : memberIds);
+        const orgs = assignmentChanges(editing?.organizations.map(o => o.organization_id) ?? [], isPublic ? [] : organizationIds);
+        const managers = assignmentChanges(editing?.managers.map(m => m.user_id) ?? [], managerIds);
+        const writes = [
+          members.removed.length ? supabase.from('project_members').delete().eq('project_id', projectId).in('user_id', members.removed) : null,
+          orgs.removed.length ? supabase.from('project_organizations').delete().eq('project_id', projectId).in('organization_id', orgs.removed) : null,
+          managers.removed.length ? supabase.from('project_managers').delete().eq('project_id', projectId).in('user_id', managers.removed) : null,
+          members.added.length ? supabase.from('project_members').insert(members.added.map(user_id => ({ project_id: projectId, user_id }))) : null,
+          orgs.added.length ? supabase.from('project_organizations').insert(orgs.added.map(organization_id => ({ project_id: projectId, organization_id }))) : null,
+          managers.added.length ? supabase.from('project_managers').insert(managers.added.map(user_id => ({ project_id: projectId, user_id }))) : null,
+        ];
+        for (const write of writes) {
+          if (!write) continue;
+          const { error: writeError } = await write;
+          if (writeError) throw writeError;
+        }
       }
       void queryClient.invalidateQueries({ queryKey: ['project-hours'] });
       toast({ title: editing ? 'Projekt uppdaterat' : 'Projekt skapat' });
@@ -485,6 +487,7 @@ export default function ProjectsPage() {
                     <p className="text-small text-dark-secondary">
                       Projektledare ser all tid som rapporterats på projektet och kan följa upp budgeten under Rapporter. De kan inte ändra eller godkänna andras tid.
                     </p>
+                    {assignmentHint}
                     <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
                       {users.length === 0 ? (
                         <p className="text-small text-dark-secondary">Inga användare</p>
@@ -492,6 +495,7 @@ export default function ProjectsPage() {
                         <label key={u.id} className="flex items-center gap-2 text-sm cursor-pointer">
                           <Checkbox
                             checked={managerIds.includes(u.id)}
+                            disabled={!canAssign}
                             onCheckedChange={(v) => {
                               setManagerIds(v ? [...managerIds, u.id] : managerIds.filter(id => id !== u.id));
                             }}
@@ -507,6 +511,7 @@ export default function ProjectsPage() {
                       <p className="text-small text-dark-secondary">
                         Alla i de valda organisationerna ser projektet och kan rapportera tid på det, utöver medlemmarna nedan.
                       </p>
+                      {assignmentHint}
                       <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
                         {organizations.length === 0 ? (
                           <p className="text-small text-dark-secondary">Inga organisationer finns upplagda</p>
@@ -514,6 +519,7 @@ export default function ProjectsPage() {
                           <label key={o.id} className="flex items-center gap-2 text-sm cursor-pointer">
                             <Checkbox
                               checked={organizationIds.includes(o.id)}
+                              disabled={!canAssign}
                               onCheckedChange={(v) => {
                                 setOrganizationIds(v ? [...organizationIds, o.id] : organizationIds.filter(id => id !== o.id));
                               }}
@@ -527,6 +533,7 @@ export default function ProjectsPage() {
                   {!isPublic && (
                     <div className="space-y-2">
                       <label className="sk-form-label font-normal">Medlemmar</label>
+                      {assignmentHint}
                       <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
                         {users.length === 0 ? (
                           <p className="text-small text-dark-secondary">Inga användare</p>
@@ -534,6 +541,7 @@ export default function ProjectsPage() {
                           <label key={u.id} className="flex items-center gap-2 text-sm cursor-pointer">
                             <Checkbox
                               checked={memberIds.includes(u.id)}
+                              disabled={!canAssign}
                               onCheckedChange={(v) => {
                                 setMemberIds(v ? [...memberIds, u.id] : memberIds.filter(id => id !== u.id));
                               }}

@@ -315,7 +315,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Linjechefer kan under <b>Chef → Projekt</b> skapa och underhålla alla projekttyper utom <b>Gemensamt</b>, som bara administratörer får ändra."
+              "text": "Linjechefer kan under <b>Chef → Projekt</b> skapa och underhålla alla projekttyper utom <b>Gemensamt</b>, som bara administratörer får ändra. Medlemmar, organisationer och projektledare kan en linjechef bara ändra på projekt som hen själv har skapat eller är projektledare för – på övriga projekt gör en administratör tilldelningarna."
             },
             {
               "type": "p",

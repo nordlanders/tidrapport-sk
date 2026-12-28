@@ -1244,6 +1244,7 @@ export type Database = {
       }
       audit_actor_id: { Args: Record<PropertyKey, never>; Returns: string }
       audit_display: { Args: { _field: string; _value: Json }; Returns: Json }
+      can_assign_project: { Args: { _project_id: string }; Returns: boolean }
       can_manage_project: { Args: { _project_id: string }; Returns: boolean }
       can_manage_project_type: {
         Args: { _project_type: string }

@@ -15,6 +15,30 @@ export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
 export const canManageProjectType = (projectType: string | null | undefined, isAdmin: boolean): boolean =>
   isAdmin || projectType !== 'shared';
 
+/**
+ * Members, organizations and project managers are changed by administrators, or by a line manager
+ * on a project they created or already lead; mirrors `can_assign_project` in the database.
+ */
+export const canAssignProject = (
+  project: { created_by: string | null; managers: { user_id: string }[] } | null,
+  userId: string | null | undefined,
+  isAdmin: boolean,
+): boolean => {
+  if (isAdmin || project === null) return true;
+  if (!userId) return false;
+  return project.created_by === userId || project.managers.some((manager) => manager.user_id === userId);
+};
+
+/** The ids to insert and delete to turn one assignment list into another, leaving unchanged ones untouched. */
+export const assignmentChanges = (before: string[], after: string[]): { added: string[]; removed: string[] } => {
+  const previous = new Set(before);
+  const next = new Set(after);
+  return {
+    added: [...next].filter((id) => !previous.has(id)),
+    removed: [...previous].filter((id) => !next.has(id)),
+  };
+};
+
 /** The project types the user may choose when creating or editing a project. */
 export const selectableProjectTypes = (isAdmin: boolean): ProjectType[] =>
   PROJECT_TYPES.filter((type) => canManageProjectType(type, isAdmin));

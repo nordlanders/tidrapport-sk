@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROJECT_TYPES, canManageProjectType, filterProjects, selectableProjectTypes, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel } from "./project-filter";
+import { PROJECT_TYPES, assignmentChanges, canAssignProject, canManageProjectType, filterProjects, selectableProjectTypes, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel } from "./project-filter";
 import type { FilterableProject, ProjectFilters } from "./project-filter";
 
 const base: FilterableProject = {
@@ -161,5 +161,30 @@ describe("project maintenance rights", () => {
   it("offers the shared type to administrators only", () => {
     expect(selectableProjectTypes(false)).toEqual(["line", "development", "object"]);
     expect(selectableProjectTypes(true)).toEqual([...PROJECT_TYPES]);
+  });
+});
+
+describe("project assignments", () => {
+  const project = { created_by: "creator", managers: [{ user_id: "leader" }] };
+
+  it("lets administrators assign on every project", () => {
+    expect(canAssignProject(project, "someone", true)).toBe(true);
+  });
+
+  it("lets a line manager assign on a project they created or lead, and on a new project", () => {
+    expect(canAssignProject(project, "creator", false)).toBe(true);
+    expect(canAssignProject(project, "leader", false)).toBe(true);
+    expect(canAssignProject(null, "someone", false)).toBe(true);
+  });
+
+  it("stops a line manager from assigning on someone else's project", () => {
+    expect(canAssignProject(project, "someone", false)).toBe(false);
+    expect(canAssignProject(project, null, false)).toBe(false);
+  });
+
+  it("writes only added and removed assignments", () => {
+    expect(assignmentChanges(["a", "b"], ["b", "c"])).toEqual({ added: ["c"], removed: ["a"] });
+    expect(assignmentChanges(["a", "b"], ["b", "a"])).toEqual({ added: [], removed: [] });
+    expect(assignmentChanges([], ["a", "a"])).toEqual({ added: ["a"], removed: [] });
   });
 });

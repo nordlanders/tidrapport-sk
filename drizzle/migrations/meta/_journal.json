@@ -337,6 +337,13 @@
       "when": 1798393772477,
       "tag": "0047_tighten_review_comments_lookups_and_reference_data",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798444995094,
+      "tag": "0048_restrict_project_assignments_and_hide_password_flag",
+      "breakpoints": true
     }
   ]
 }
