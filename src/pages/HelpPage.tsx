@@ -21,7 +21,7 @@ export default function HelpPage() {
         </div>
         <section aria-labelledby="introduction-heading" className="flex flex-col gap-[var(--sk-spacing-16)]">
           <h2 id="introduction-heading" className="text-h4-md font-header text-dark-primary">Kom igång med Tidrapportering</h2>
-          <p className="text-small text-dark-secondary">En introduktion på drygt två minuter med svensk berättarröst och textning.</p>
+          <p className="text-small text-dark-secondary">En introduktion på mindre än tre minuter med svensk berättarröst och textning.</p>
           <IntroductionVideo {...introductionMedia} />
         </section>
         <ManualView manual="user" enabled={Boolean(user)} />

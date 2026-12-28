@@ -1,5 +1,5 @@
 # Aktuellt arbete
-- [ ] Uppdatera introduktionsfilmen enligt bifogat manus (högst tre minuter), med Vård och omsorg, vanliga projekt/investering och POB/VAB uttalade som ord. Väntar på godkännande av filmproduktionens oförutsägbara kreditkostnad.
+- [ ] Uppdatera introduktionsfilmen enligt bifogat manus (högst tre minuter), med Vård och omsorg, vanliga projekt/investering och POB/VAB uttalade som ord. Produktion godkänd och startad.
 - [ ] Ersätt filmen och textningen på Manual och i välkomstvisningen samt kontrollera uppspelningen.
 - [x] Producera introduktionsfilm enligt godkänt manus, med svensk berättarröst och textning.
 - [x] Lägg filmen på manualsidan och visa den för nya användare, med sparat engångskvitto.
