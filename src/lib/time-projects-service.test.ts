@@ -38,6 +38,15 @@ describe('personal time project choices', () => {
     expect(mocks.from).not.toHaveBeenCalledWith('project_organizations');
   });
 
+  it('adds manager projects for line managers only', async () => {
+    mocks.maybeSingle.mockResolvedValue({ data: { organization_id: null }, error: null });
+    mocks.range.mockResolvedValue({ data: [], error: null });
+    await fetchTimeProjects('line-manager', true);
+    expect(mocks.or).toHaveBeenLastCalledWith('is_public.eq.true,project_type.eq.manager');
+    await fetchTimeProjects('employee', false);
+    expect(mocks.or).toHaveBeenLastCalledWith('is_public.eq.true');
+  });
+
   it('fails closed when eligibility cannot be read', async () => {
     mocks.maybeSingle.mockResolvedValue({ data: null, error: new Error('Read failed') });
     await expect(fetchTimeProjects('admin')).rejects.toThrow('Read failed');

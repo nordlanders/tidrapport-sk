@@ -449,9 +449,9 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
             {
               "type": "ul",
               "items": [
-                "<b>Projekttyp:</b> typen <i>Gemensamt</i> får bara administratörer skapa och underhålla; övriga typer kan även linjechefer hantera. Typen <i>System, tjänst eller objekt</i> kräver ett sjusiffrigt objektnummer och kan inte ha OPEX eller CAPEX.",
+                "<b>Projekttyp:</b> typen <i>Gemensamt</i> får bara administratörer skapa och underhålla; övriga typer kan även linjechefer hantera. Projekt av typen <i>Chef</i> kan linjechefer alltid rapportera tid på; andra måste läggas till som medlemmar eller via sin organisation. Typen <i>System, tjänst eller objekt</i> kräver ett sjusiffrigt objektnummer och kan inte ha OPEX eller CAPEX.",
                 "<b>Kostnads- och debiteringsnummer:</b> OPEX- och CAPEX-nummer utesluter varandra. Ett projekt med <b>POB-nummer</b> (minst 7 siffror) är debiterat och tillåter bara debiterbara tidstyper. Alla nummer är sökbara.",
-                "<b>Åtkomst:</b> välj vilka organisationer som får rapportera tid på projektet (gemensamma projekt och direkt inlagda medlemmar kan alltid rapportera).",
+                "<b>Åtkomst:</b> välj vilka organisationer som får rapportera tid på projektet (gemensamma projekt och direkt inlagda medlemmar kan alltid rapportera, och linjechefer på projekt av typen Chef).",
                 "<b>Budget och projektledare:</b> ange timbudget (varning vid 80 % av alla registrerade timmar) och utse en eller flera projektledare med läsrätt i rapporterna.",
                 "<b>Avslutsdatum:</b> ett framtida avslutsdatum håller projektet aktivt till och med datumet och stänger det sedan automatiskt vid midnatt."
               ]

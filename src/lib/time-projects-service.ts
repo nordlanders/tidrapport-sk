@@ -1,7 +1,9 @@
 import { supabase } from '@/integrations/supabase/client';
+import { MANAGER_PROJECT_TYPE } from './project-filter';
 
 // Report visibility does not grant eligibility for personal time registration.
-export async function fetchTimeProjects(userId: string) {
+// Manager projects are open to every line manager; others need membership or an organization link.
+export async function fetchTimeProjects(userId: string, isLineManager = false) {
   const { data: profile, error: profileError } = await supabase.from('profiles')
     .select('organization_id').eq('id', userId).maybeSingle();
   if (profileError) throw profileError;
@@ -22,9 +24,11 @@ export async function fetchTimeProjects(userId: string) {
     }
   }
 
-  const eligibility = projectIds.size
-    ? `is_public.eq.true,id.in.(${[...projectIds].join(',')})`
-    : 'is_public.eq.true';
+  const eligibility = [
+    'is_public.eq.true',
+    ...(isLineManager ? [`project_type.eq.${MANAGER_PROJECT_TYPE}`] : []),
+    ...(projectIds.size ? [`id.in.(${[...projectIds].join(',')})`] : []),
+  ].join(',');
   const readPage = (offset: number) => supabase.from('active_projects')
     .select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, opex_project_number, linked_entity_type, object_number, pob_number, customer:customers(name)')
     .or(eligibility).order('name').order('id').range(offset, offset + 499);

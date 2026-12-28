@@ -149,7 +149,7 @@ function projectOrderDefaultStorageKey(userId: string) {
 }
 
 export default function TimePage() {
-  const { user } = useAuth();
+  const { user, isLineManager } = useAuth();
   const { toast } = useToast();
   const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -262,7 +262,7 @@ export default function TimePage() {
   const isOffDay = (d: Date) => isNonWorkingDay(d) || isBridgeDay(d);
   const offDayLabel = (d: Date) => getSwedishHolidayName(d) ?? getBridgeDayName(d);
 
-  useEffect(() => { if (user) load(); }, [user, weekStart]);
+  useEffect(() => { if (user) load(); }, [user, weekStart, isLineManager]);
 
   // Earlier weeks with registered hours that were never submitted, so the user is reminded.
   const { data: unsubmittedWeeks = [], refetch: refetchUnsubmittedWeeks } = useQuery({
@@ -326,7 +326,7 @@ export default function TimePage() {
       { data: entryData },
       { data: tplData },
     ] = await Promise.all([
-      fetchTimeProjects(user!.id).then(data => ({ data })).catch(() => {
+      fetchTimeProjects(user!.id, isLineManager).then(data => ({ data })).catch(() => {
         toast({ title: 'Kunde inte hämta projekt', description: 'Försök igen genom att ladda om sidan.', variant: 'destructive' });
         return { data: [] };
       }),

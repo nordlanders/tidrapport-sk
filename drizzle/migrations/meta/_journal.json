@@ -344,6 +344,13 @@
       "when": 1798444995094,
       "tag": "0048_restrict_project_assignments_and_hide_password_flag",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798452105719,
+      "tag": "0049_add_manager_project_type",
+      "breakpoints": true
     }
   ]
 }

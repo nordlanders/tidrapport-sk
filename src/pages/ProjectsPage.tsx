@@ -366,7 +366,7 @@ export default function ProjectsPage() {
                       <option value={NO_TYPE}>Ej angiven</option>
                       {selectableProjectTypes(isAdmin).map((t) => <option key={t} value={t} disabled={isObjectProjectType(t) && Boolean(opexNumber || economicNumber || isCapex)}>{PROJECT_TYPE_LABELS[t]}</option>)}
                     </select>
-                    <p id="p-type-help" className="text-small text-dark-secondary">Projekttypen ”System, tjänst eller objekt” kräver ett sjusiffrigt objektnummer och kan inte ha OPEX/CAPEX. Töm befintligt OPEX/CAPEX-nummer för att välja denna typ.</p>
+                    <p id="p-type-help" className="text-small text-dark-secondary">Projekttypen ”System, tjänst eller objekt” kräver ett sjusiffrigt objektnummer och kan inte ha OPEX/CAPEX. Töm befintligt OPEX/CAPEX-nummer för att välja denna typ. Projekt av typen ”Chef” kan linjechefer alltid rapportera tid på; andra behöver läggas till som medlemmar eller via sin organisation.</p>
                   </div>
                   <div className="flex items-center justify-between">
                     <label className="sk-form-label font-normal" htmlFor="p-active">Aktivt</label>

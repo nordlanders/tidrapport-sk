@@ -1,7 +1,7 @@
 // Project type and the search/filter rules for the project administration list.
 import { LINKED_ENTITY_LABELS } from './project-cost-type';
 
-export const PROJECT_TYPES = ['line', 'development', 'object', 'shared'] as const;
+export const PROJECT_TYPES = ['line', 'development', 'object', 'shared', 'manager'] as const;
 export type ProjectType = (typeof PROJECT_TYPES)[number];
 
 export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
@@ -9,6 +9,7 @@ export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
   development: 'Utvecklingsprojekt',
   object: 'System, tjänst eller objekt',
   shared: 'Gemensamt',
+  manager: 'Chef',
 };
 
 /** Shared projects are maintained by administrators only; mirrors `can_manage_project_type` in the database. */
@@ -38,6 +39,9 @@ export const assignmentChanges = (before: string[], after: string[]): { added: s
     removed: [...previous].filter((id) => !next.has(id)),
   };
 };
+
+/** Manager projects are always selectable for line managers; mirrors `project_open_to_user` in the database. */
+export const MANAGER_PROJECT_TYPE: ProjectType = 'manager';
 
 /** The project types the user may choose when creating or editing a project. */
 export const selectableProjectTypes = (isAdmin: boolean): ProjectType[] =>

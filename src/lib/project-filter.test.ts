@@ -29,7 +29,7 @@ describe("filterProjects", () => {
   it('uses one shared type for system, service and object', () => {
     const type = 'object';
     const label = 'System, tjänst eller objekt';
-    expect(PROJECT_TYPES).toEqual(['line', 'development', 'object', 'shared']);
+    expect(PROJECT_TYPES).toEqual(['line', 'development', 'object', 'shared', 'manager']);
     const items = [
       { ...base, name: 'Digital arbetsplats', project_type: type },
       { ...base, name: 'Övrig utveckling', project_type: 'development' },
@@ -152,6 +152,8 @@ describe("project maintenance rights", () => {
     expect(canManageProjectType("line", false)).toBe(true);
     expect(canManageProjectType("development", false)).toBe(true);
     expect(canManageProjectType("object", false)).toBe(true);
+    expect(canManageProjectType("manager", false)).toBe(true);
+    expect(projectTypeLabel("manager")).toBe("Chef");
     expect(canManageProjectType(null, false)).toBe(true);
     expect(canManageProjectType("shared", false)).toBe(false);
   });
@@ -159,7 +161,7 @@ describe("project maintenance rights", () => {
     expect(canManageProjectType("shared", true)).toBe(true);
   });
   it("offers the shared type to administrators only", () => {
-    expect(selectableProjectTypes(false)).toEqual(["line", "development", "object"]);
+    expect(selectableProjectTypes(false)).toEqual(["line", "development", "object", "manager"]);
     expect(selectableProjectTypes(true)).toEqual([...PROJECT_TYPES]);
   });
 });
