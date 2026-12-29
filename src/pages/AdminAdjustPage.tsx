@@ -19,7 +19,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { fetchSelectableActivities } from '@/lib/activity-groups-service';
+import { fetchSelectableActivities, mergeActivityOptions, type ActivityOption } from '@/lib/activity-groups-service';
 import { useToast } from '@/hooks/use-toast';
 import { StatusBadge } from '@/components/StatusBadge';
 import { addDays, addWeeks, endOfWeek, format, startOfWeek } from 'date-fns';
@@ -48,7 +48,6 @@ interface Entry {
 }
 
 interface ProjectOption { id: string; name: string }
-interface ActivityOption { id: string; name: string }
 interface AbsenceOption { id: string; name: string }
 interface TimeTypeOption { id: string; code: string; billable: boolean }
 
@@ -69,8 +68,10 @@ export default function AdminAdjustPage() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [projectMetadata, setProjectMetadata] = useState<ProjectOption[]>([]);
-  const [activities, setActivities] = useState<ActivityOption[]>([]);
-  const [allowedActivityIds, setAllowedActivityIds] = useState<Set<string>>(new Set());
+  const [visibleActivities, setVisibleActivities] = useState<ActivityOption[]>([]);
+  const [selectableActivities, setSelectableActivities] = useState<ActivityOption[]>([]);
+  const activities = useMemo(() => mergeActivityOptions(visibleActivities, selectableActivities), [visibleActivities, selectableActivities]);
+  const allowedActivityIds = useMemo(() => new Set(selectableActivities.map(a => a.id)), [selectableActivities]);
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceOption[]>([]);
   const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [loading, setLoading] = useState(false);
@@ -98,7 +99,7 @@ export default function AdminAdjustPage() {
       setUsers((profs ?? []) as UserOption[]);
       setProjects((projData ?? []) as ProjectOption[]);
       setProjectMetadata(metadata ?? []);
-      setActivities((actData ?? []) as ActivityOption[]);
+      setVisibleActivities(actData ?? []);
       setAbsenceReasons((absData ?? []) as AbsenceOption[]);
       setTimeTypes((ttData ?? []) as TimeTypeOption[]);
     })();
@@ -106,11 +107,11 @@ export default function AdminAdjustPage() {
 
   useEffect(() => {
     let cancelled = false;
-    setAllowedActivityIds(new Set());
+    setSelectableActivities([]);
     setAddActivityId('');
     if (selectedUserId) {
       fetchSelectableActivities(selectedUserId).then(data => {
-        if (!cancelled) setAllowedActivityIds(new Set(data.map(a => a.id)));
+        if (!cancelled) setSelectableActivities(data);
       }).catch((error: unknown) => {
         if (!cancelled) toast({ title: 'Fel', description: error instanceof Error ? error.message : 'Kunde inte hämta aktiviteter.', variant: 'destructive' });
       });

@@ -379,6 +379,13 @@
       "when": 1798582585108,
       "tag": "0053_require_local_identity_for_password_change_pending",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798582901374,
+      "tag": "0054_limit_line_manager_activity_visibility",
+      "breakpoints": true
     }
   ]
 }
