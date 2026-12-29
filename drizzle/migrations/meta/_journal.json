@@ -365,6 +365,13 @@
       "when": 1798580414939,
       "tag": "0051_limit_reviewers_to_review_outcome",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798580640286,
+      "tag": "0052_limit_deputy_names_to_current_assignments",
+      "breakpoints": true
     }
   ]
 }

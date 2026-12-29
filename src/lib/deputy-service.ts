@@ -36,8 +36,9 @@ export async function fetchDelegations(): Promise<NamedDelegation[]> {
   const names = await fetchNames(rows.flatMap((row) => [row.delegatorId, row.delegateId]));
   return rows.map((row) => ({
     ...row,
-    delegatorName: names.get(row.delegatorId) ?? 'Okänd användare',
-    delegateName: names.get(row.delegateId) ?? 'Okänd användare',
+    // The database withholds names once an assignment no longer gives a reason to show them.
+    delegatorName: names.get(row.delegatorId) ?? 'Tidigare chef',
+    delegateName: names.get(row.delegateId) ?? 'Tidigare vikarie',
   }));
 }
 
@@ -56,7 +57,7 @@ export async function fetchActiveDeputyAssignments(userId: string, today: string
   const names = await fetchNames((data ?? []).map((row) => row.delegator_id));
   return (data ?? []).map((row) => ({
     delegatorId: row.delegator_id,
-    delegatorName: names.get(row.delegator_id) ?? 'Okänd användare',
+    delegatorName: names.get(row.delegator_id) ?? 'Tidigare chef',
     endsOn: row.ends_on,
   }));
 }
