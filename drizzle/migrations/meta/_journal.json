@@ -351,6 +351,13 @@
       "when": 1798452105719,
       "tag": "0049_add_manager_project_type",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798580312903,
+      "tag": "0050_lock_comment_entry_and_author",
+      "breakpoints": true
     }
   ]
 }
