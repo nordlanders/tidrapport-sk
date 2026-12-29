@@ -372,6 +372,13 @@
       "when": 1798580640286,
       "tag": "0052_limit_deputy_names_to_current_assignments",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798582585108,
+      "tag": "0053_require_local_identity_for_password_change_pending",
+      "breakpoints": true
     }
   ]
 }

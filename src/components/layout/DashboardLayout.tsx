@@ -1,6 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { canChangeLocalPassword } from '@/lib/password-identity';
 import { useTheme } from '@/hooks/useTheme';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -256,12 +257,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   {roleLabel && <span className="text-small text-dark-secondary">{roleLabel}</span>}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
+                {canChangeLocalPassword(user) && <DropdownMenuItem asChild>
                   <Link to="/change-password" className="flex items-center gap-[var(--sk-spacing-8)] cursor-pointer">
                     <KeyRound className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" /> Byt lösenord
                   </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
+                </DropdownMenuItem>}
+                {canChangeLocalPassword(user) && <DropdownMenuSeparator />}
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger className="cursor-pointer gap-[var(--sk-spacing-8)]">
                     {theme === 'dark' ? <Moon className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" /> : theme === 'light' ? <Sun className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" /> : <Monitor className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />}

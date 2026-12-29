@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { useAuth } from '@/hooks/useAuth';
 import { changeOwnPassword } from '@/lib/password-service';
+import { canChangeLocalPassword, EXTERNAL_PASSWORD_MESSAGE } from '@/lib/password-identity';
+import { EmptyState } from '@/design-system/sundsvall-design-system-e0288b';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,6 +42,7 @@ export default function ChangePasswordPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!canChangeLocalPassword(user)) return;
     setError(null);
 
     const parsed = passwordSchema.safeParse(password);
@@ -77,6 +80,10 @@ export default function ChangePasswordPage() {
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
+  }
+
+  if (!canChangeLocalPassword(user)) {
+    return <EmptyState title="Lösenordet hanteras hos din inloggningsleverantör" description={EXTERNAL_PASSWORD_MESSAGE} action={<Link to="/">Till tidregistrering</Link>} />;
   }
 
   return (

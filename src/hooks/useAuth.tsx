@@ -6,6 +6,7 @@ import { fetchActiveDeputyAssignments, type DeputyAssignment } from '@/lib/deput
 import { AuthContext } from './auth-context';
 import { getProjectToday } from '@/lib/project-dates';
 import { requiresOrganizationChoice } from '@/lib/organization-choice';
+import { requiresLocalPasswordChange } from '@/lib/password-identity';
 
 const INACTIVITY_TIMEOUT_MS = 4 * 60 * 60 * 1000;
 const MAX_SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
@@ -137,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLineManager(!!roles?.some((r) => r.role === 'line_manager'));
     setIsPortfolioManager(!!roles?.some((r) => r.role === 'portfolio_manager'));
     setFullName(profile?.full_name ?? null);
-    setMustChangePassword(passwordChangePending === true);
+    setMustChangePassword(requiresLocalPasswordChange(account, passwordChangePending));
     setMustChooseOrganization(!!profile && requiresOrganizationChoice({
       signUpProvider: account.app_metadata?.provider,
       organizationId: profile.organization_id,

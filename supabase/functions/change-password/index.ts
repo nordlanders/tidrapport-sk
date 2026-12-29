@@ -1,6 +1,7 @@
 import { z } from 'npm:zod@3';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { json, requireCaller } from '../_shared/caller.ts';
+import { canChangeLocalPassword, EXTERNAL_PASSWORD_MESSAGE } from '../_shared/password-identity.ts';
 
 // Same rules as the form; the server decides.
 const bodySchema = z.object({
@@ -21,6 +22,11 @@ Deno.serve(async (req) => {
   try {
     const caller = await requireCaller(req);
     if (caller instanceof Response) return caller;
+
+    // Read the verified account on the server; never trust a provider supplied by the browser.
+    const { data: account, error: accountError } = await caller.admin.auth.admin.getUserById(caller.userId);
+    if (accountError || !account.user) return json({ error: 'Kontots inloggningssätt kunde inte kontrolleras. Försök igen.' }, 503);
+    if (!canChangeLocalPassword(account.user)) return json({ error: EXTERNAL_PASSWORD_MESSAGE }, 403);
 
     const parsed = bodySchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {

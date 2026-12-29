@@ -1,11 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { canChangeLocalPassword, EXTERNAL_PASSWORD_MESSAGE } from '../_shared/password-identity.ts';
 
 interface RequestBody {
   user_id?: unknown;
@@ -75,6 +70,18 @@ Deno.serve(async (req) => {
         JSON.stringify({ error: 'Lösenordet måste vara minst 12 tecken' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       );
+    }
+
+    const { data: target, error: targetError } = await admin.auth.admin.getUserById(targetId);
+    if (targetError || !target.user) {
+      return new Response(JSON.stringify({ error: 'Kontots inloggningssätt kunde inte kontrolleras.' }), {
+        status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    if (!canChangeLocalPassword(target.user)) {
+      return new Response(JSON.stringify({ error: EXTERNAL_PASSWORD_MESSAGE }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const { error: updateErr } = await admin.auth.admin.updateUserById(targetId, {
