@@ -19,6 +19,7 @@ import { format, parseISO, startOfWeek, addDays, getISOWeek, getISOWeekYear } fr
 import { sv } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { fetchAdjustableUserIds } from '@/lib/time-adjustment-service';
 import { isNonWorkingDay } from '@/lib/swedishHolidays';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/design-system/sundsvall-design-system-e0288b';
@@ -71,6 +72,7 @@ export default function ApprovalsPage() {
   const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [userSearch, setUserSearch] = useState('');
+  const [adjustableUserIds, setAdjustableUserIds] = useState<Set<string>>(new Set());
   const refreshPaused = !!busy || !!returnDialog || bulkConfirmOpen || bulkBusy || Object.keys(editing).length > 0;
 
   useLayoutEffect(() => {
@@ -123,6 +125,18 @@ export default function ApprovalsPage() {
     if (!background) setEditing({});
     setLoading(false);
   }
+
+  // Reviewing never includes changing hours; only administrators and line managers (own scope) get an editable field.
+  const userId = user?.id;
+  const ownerKey = useMemo(() => Array.from(new Set(entries.map(e => e.user_id))).sort().join(','), [entries]);
+  useEffect(() => {
+    if (!userId || !ownerKey) return;
+    let cancelled = false;
+    fetchAdjustableUserIds({ userId, isAdmin, isLineManager }, ownerKey.split(','))
+      .then(ids => { if (!cancelled) setAdjustableUserIds(ids); })
+      .catch(() => { if (!cancelled) setAdjustableUserIds(new Set()); });
+    return () => { cancelled = true; };
+  }, [userId, isAdmin, isLineManager, ownerKey]);
 
   // Group by user + ISO-week (week starts on Monday)
   const groups = useMemo(() => {
@@ -295,7 +309,7 @@ export default function ApprovalsPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-3xl font-bold">Godkännanden</h1>
-            <p className="text-muted-foreground mt-1">Granska inskickade veckor eller hantera redan godkända – återkalla, redigera timmar och skicka tillbaka.</p>
+            <p className="text-muted-foreground mt-1">Granska inskickade veckor eller hantera redan godkända – återkalla{isAdmin || isLineManager ? ', redigera timmar' : ''} och skicka tillbaka.</p>
           </div>
           {(isAdmin || isApprover || isLineManager) && (
             <div className="flex flex-wrap gap-2">
@@ -511,7 +525,9 @@ export default function ApprovalsPage() {
                                 const localValue = editKey in editing ? editing[editKey] : displayValue;
                                 return (
                                   <td key={date} className={cn('p-1 align-middle', isNonWorkingDay(d) && 'bg-muted/40')}>
-                                    {cell ? (
+                                    {cell && !adjustableUserIds.has(cell.user_id) ? (
+                                      <div className="h-9 flex items-center justify-center mono">{formatNumber(Number(cell.hours))}</div>
+                                    ) : cell ? (
                                       <Input
                                         type="text"
                                         inputMode="decimal"
