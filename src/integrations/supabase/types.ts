@@ -1441,6 +1441,14 @@ export type Database = {
           total_hours: number
         }[]
       }
+      project_time_details: {
+        Args: { _project_ids: string[] }
+        Returns: {
+          activity_names: string[]
+          manager_names: string[]
+          project_id: string
+        }[]
+      }
       reviewable_time_entries: {
         Args: { _status: Database["public"]["Enums"]["entry_status"] }
         Returns: {
