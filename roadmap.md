@@ -88,7 +88,7 @@
 
 # Manualer
 - [x] Användar- och administratörsmanualen genomgångna mot systemet; varje avsnitt öppnat i appen med tillfällig testanvändare. Filmen oförändrad.
-- [ ] Väntar på besked: rapportmenyns Per kund/Per projekt/Per användare, nya projekt i Projektportfölj, och borttagning av timmar i inskickade och återsända veckor.
+- [ ] Väntar på besked: rapportmenyns Per kund/Per projekt/Per användare och nya projekt i Projektportfölj.
 
 # Tjänstetyp och aktivitetstyp
 - [x] Administratörsstyrd kopplingstabell under Konfigurationsdata.
@@ -103,3 +103,10 @@
 - [x] Objektnummer och objektkoppling borttagna från vanliga projekt.
 - [x] Tester och kontroll i appen på dator och mobil; databasreglerna provade med återställda provskrivningar.
 - [ ] Väntar på administratören: välj vilka standardaktiviteter som ska gälla (tills dess gäller alla allmänna).
+
+# Etapp 1: rätt siffror
+- [x] Debiteringsexport, rapporter och Godkännanden läser alla tidrader, även över hämtningsgränsen.
+- [x] Frånvaro räknas inte längre dubbelt vid inskick.
+- [x] Medarbetare får ta bort egna timmar i utkast och återsända veckor; misslyckad borttagning visas tydligt.
+- [x] Debiteringsexporten tar med alla godkända projekttimmar, märkta debiterbara eller inte.
+- [x] Kontroll i appen med tillfällig testanvändare; provposterna borttagna.

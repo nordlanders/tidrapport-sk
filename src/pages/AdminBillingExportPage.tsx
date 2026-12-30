@@ -10,6 +10,8 @@ import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
 import { supabase } from '@/integrations/supabase/client';
+import { buildBillingCsv, buildBillingRows, formatBillingHours } from '@/lib/billing-export';
+import { fetchBillingBasis } from '@/lib/time-entries-service';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { Download, FileSpreadsheet, Loader2, Trash2 } from 'lucide-react';
@@ -43,18 +45,6 @@ function monthRange(year: number, month: number): { from: string; to: string } {
   const lastDay = new Date(nextYear, nextMonth - 1, 0).getDate();
   const to = `${year}-${pad(month)}-${pad(lastDay)}`;
   return { from, to };
-}
-
-function csvEscape(value: unknown): string {
-  const str = value === null || value === undefined ? '' : String(value);
-  if (/[",;\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
-
-function formatSwedishNumber(n: number): string {
-  return n.toFixed(2).replace('.', ',');
 }
 
 function downloadCsv(filename: string, content: string) {
@@ -111,183 +101,17 @@ export default function AdminBillingExportPage() {
     try {
       const { from, to } = monthRange(year, month);
 
-      // Load billable time types
-      const { data: tt, error: ttErr } = await supabase
-        .from('time_types')
-        .select('id, code, billable');
-      if (ttErr) throw ttErr;
-      const billableIds = new Set((tt ?? []).filter(t => t.billable).map(t => t.id));
-      // Fallback: codes where every variant is billable (unambiguous). Used when a
-      // legacy or admin-inserted entry has time_type_id = NULL.
-      const codeCounts = new Map<string, { total: number; billable: number }>();
-      for (const t of tt ?? []) {
-        const c = codeCounts.get(t.code) ?? { total: 0, billable: 0 };
-        c.total += 1;
-        if (t.billable) c.billable += 1;
-        codeCounts.set(t.code, c);
-      }
-      const unambiguouslyBillableCodes = new Set(
-        Array.from(codeCounts.entries())
-          .filter(([, v]) => v.total > 0 && v.total === v.billable)
-          .map(([k]) => k),
-      );
-
-      // Load approved time entries within the month, non-absence
-      const { data: entries, error: entErr } = await supabase
-        .from('time_entries')
-        .select('project_id, activity_id, hours, time_type, time_type_id, is_absence, status, entry_date')
-        .eq('status', 'approved')
-        .eq('is_absence', false)
-        .gte('entry_date', from)
-        .lte('entry_date', to);
-      if (entErr) throw entErr;
-
-      // time type lookup by id and by code (for fallback)
-      const ttById = new Map<string, { code: string; billable: boolean }>();
-      const ttByCode = new Map<string, { id: string; code: string; billable: boolean }>();
-      for (const t of tt ?? []) {
-        ttById.set(t.id, { code: t.code, billable: !!t.billable });
-        // Prefer a billable variant when code has duplicates
-        const existing = ttByCode.get(t.code);
-        if (!existing || (t.billable && !existing.billable)) {
-          ttByCode.set(t.code, { id: t.id, code: t.code, billable: !!t.billable });
-        }
-      }
-
-      // Aggregate by project + activity + time_type
-      type Key = string;
-      const agg = new Map<Key, {
-        project_id: string;
-        activity_id: string | null;
-        time_type_code: string;
-        hours: number;
-      }>();
-      for (const e of entries ?? []) {
-        if (!e.project_id) continue;
-        let code: string | null = null;
-        let isBillable = false;
-        if (e.time_type_id && ttById.has(e.time_type_id)) {
-          const t = ttById.get(e.time_type_id)!;
-          code = t.code;
-          isBillable = t.billable;
-        } else if (e.time_type) {
-          // Legacy/admin-inserted rows: fall back to code when unambiguously billable
-          code = e.time_type;
-          isBillable = unambiguouslyBillableCodes.has(e.time_type);
-        }
-        if (!isBillable || !code) continue;
-        const key = `${e.project_id}|${e.activity_id ?? ''}|${code}`;
-        const cur = agg.get(key);
-        if (cur) {
-          cur.hours += Number(e.hours);
-        } else {
-          agg.set(key, {
-            project_id: e.project_id,
-            activity_id: e.activity_id ?? null,
-            time_type_code: code,
-            hours: Number(e.hours),
-          });
-        }
-      }
-
-      if (agg.size === 0) {
-        toast({
-          title: 'Inga debiterbara timmar',
-          description: `Inga godkända debiterbara timmar hittades för ${MONTHS[month - 1]} ${year}.`,
-        });
-        setGenerating(false);
-        return;
-      }
-
-      // Load projects with customer
-      const projectIds = Array.from(new Set(Array.from(agg.values()).map(v => v.project_id)));
-      const activityIds = Array.from(new Set(
-        Array.from(agg.values()).map(v => v.activity_id).filter((x): x is string => !!x),
-      ));
-      const [{ data: projects, error: pErr }, actRes] = await Promise.all([
-        supabase
-          .from('projects')
-          .select('id, name, economic_project_number, is_capex, customer_id, customers(name)')
-          .in('id', projectIds),
-        activityIds.length
-          ? supabase.from('activities').select('id, name').in('id', activityIds)
-          : Promise.resolve({ data: [] as { id: string; name: string }[], error: null }),
-      ]);
-      if (pErr) throw pErr;
-      if (actRes.error) throw actRes.error;
-      const projectById = new Map<string, any>((projects ?? []).map((p: any) => [p.id, p]));
-      const activityById = new Map<string, string>((actRes.data ?? []).map((a: any) => [a.id, a.name]));
-
-      type Row = {
-        economic_project_number: string;
-        project_name: string;
-        customer: string;
-        is_capex: boolean;
-        activity_name: string;
-        time_type: string;
-        hours: number;
-      };
-      const rows: Row[] = Array.from(agg.values())
-        .map((v) => {
-          const p = projectById.get(v.project_id);
-          const hasCustomer = !!p?.customer_id;
-          const hasEconNumber = !!(p?.economic_project_number && String(p.economic_project_number).trim());
-          if (!hasCustomer && !hasEconNumber) return null;
-          const row: Row = {
-            economic_project_number: p?.economic_project_number ?? '',
-            project_name: p?.name ?? '',
-            customer: p?.customers?.name ?? '',
-            is_capex: !!p?.is_capex,
-            activity_name: v.activity_id ? (activityById.get(v.activity_id) ?? '') : '',
-            time_type: v.time_type_code,
-            hours: v.hours,
-          };
-          return row;
-        })
-        .filter((r): r is Row => r !== null);
-
-
+      const { entries, timeTypes, projects, activityNames } = await fetchBillingBasis(from, to);
+      const rows = buildBillingRows(entries, timeTypes, projects, activityNames);
       if (rows.length === 0) {
         toast({
-          title: 'Inga debiterbara timmar',
-          description: `Inga godkända debiterbara timmar på projekt med kund eller ekonomiskt projektnummer hittades för ${MONTHS[month - 1]} ${year}.`,
+          title: 'Inga godkända timmar',
+          description: `Inga godkända projekttimmar hittades för ${MONTHS[month - 1]} ${year}.`,
         });
-        setGenerating(false);
         return;
       }
 
-      rows.sort((a, b) => {
-        const pn = (a.economic_project_number && b.economic_project_number)
-          ? a.economic_project_number.localeCompare(b.economic_project_number)
-          : a.economic_project_number ? -1
-          : b.economic_project_number ? 1
-          : a.project_name.localeCompare(b.project_name, 'sv');
-        if (pn !== 0) return pn;
-        const an = a.activity_name.localeCompare(b.activity_name, 'sv');
-        if (an !== 0) return an;
-        return a.time_type.localeCompare(b.time_type, 'sv');
-      });
-
-      const header = ['Ekonomiskt projektnummer', 'Projekt', 'Kund', 'CAPEX', 'Aktivitet', 'Tidstyp', 'Timmar'];
-      const lines: string[] = [];
-      lines.push(header.map(csvEscape).join(';'));
-      let totalHours = 0;
-      for (const r of rows) {
-        totalHours += r.hours;
-        lines.push([
-          r.economic_project_number,
-          r.project_name,
-          r.customer,
-          r.is_capex ? 'Ja' : 'Nej',
-          r.activity_name,
-          r.time_type,
-          formatSwedishNumber(r.hours),
-        ].map(csvEscape).join(';'));
-      }
-      lines.push(['', '', '', '', '', 'Totalt', formatSwedishNumber(totalHours)].map(csvEscape).join(';'));
-
-
-      const csv = lines.join('\r\n') + '\r\n';
+      const { csv, totalHours, billableHours } = buildBillingCsv(rows);
       const stamp = format(new Date(), 'yyyyMMdd-HHmmss');
       const filename = `debitering_${year}-${pad(month)}_${stamp}.csv`;
 
@@ -309,7 +133,7 @@ export default function AdminBillingExportPage() {
       downloadCsv(filename, csv);
       toast({
         title: 'Debiteringsfil skapad',
-        description: `${rows.length} projekt, ${formatSwedishNumber(totalHours)} timmar.`,
+        description: `${rows.length} rader, ${formatBillingHours(totalHours)} timmar, varav ${formatBillingHours(billableHours)} debiterbara.`,
       });
       setExports((prev) => [inserted as BillingExport, ...prev]);
     } catch (err) {
@@ -350,8 +174,8 @@ export default function AdminBillingExportPage() {
         <div>
           <h1 className="text-2xl font-semibold">Debiteringsexport</h1>
           <p className="text-sm text-muted-foreground">
-            Skapa en CSV-fil med godkända debiterbara timmar per projekt för en vald månad. Alla
-            genererade filer sparas här, även om samma period exporteras flera gånger.
+            Skapa en CSV-fil med alla godkända projekttimmar för en vald månad. Kolumnen Debiterbar
+            visar vilka timmar som ska debiteras. Alla genererade filer sparas här, även om samma period exporteras flera gånger.
           </p>
         </div>
 
@@ -408,7 +232,7 @@ export default function AdminBillingExportPage() {
                   <TableRow>
                     <TableHead>Period</TableHead>
                     <TableHead>Filnamn</TableHead>
-                    <TableHead className="text-right">Projekt</TableHead>
+                    <TableHead className="text-right">Rader</TableHead>
                     <TableHead className="text-right">Timmar</TableHead>
                     <TableHead>Skapad</TableHead>
                     <TableHead className="w-32 text-right">Åtgärder</TableHead>
@@ -420,7 +244,7 @@ export default function AdminBillingExportPage() {
                       <TableCell>{MONTHS[e.period_month - 1]} {e.period_year}</TableCell>
                       <TableCell className="font-mono text-xs">{e.filename}</TableCell>
                       <TableCell className="text-right">{e.row_count}</TableCell>
-                      <TableCell className="text-right">{formatSwedishNumber(Number(e.total_hours))}</TableCell>
+                      <TableCell className="text-right">{formatBillingHours(Number(e.total_hours))}</TableCell>
                       <TableCell>{format(new Date(e.created_at), 'yyyy-MM-dd HH:mm', { locale: sv })}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">

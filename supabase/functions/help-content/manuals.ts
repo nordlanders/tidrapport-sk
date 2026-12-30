@@ -59,7 +59,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "Veckans totala timmar jämförs med förväntad arbetstid, minskad med din registrerade frånvaro. En vanlig arbetsdag räknas som 8 timmar, dagen före en helgdag som 5 och helgdagar och klämdagar som 0. Är summan lägre visas den i gult."
+              "text": "Veckans arbetade timmar jämförs med förväntad arbetstid, minskad med din registrerade frånvaro. Frånvaron räknas alltså inte som arbetad tid, utan visas för sig. En vanlig arbetsdag räknas som 8 timmar, dagen före en helgdag som 5 och helgdagar och klämdagar som 0. Är den arbetade tiden lägre visas den i gult."
             },
             {
               "type": "p",
@@ -186,7 +186,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
               "items": [
                 "Osparade ändringar måste sparas först.",
                 "All projekttid måste ha en aktivitet.",
-                "Minst 75 % av veckans förväntade arbetstid måste vara registrerad. Ligger du mellan 75 och 100 % får du en fråga om du ändå vill skicka in."
+                "Minst 75 % av veckans förväntade arbetstid måste vara registrerad som arbetad tid. Registrerad frånvaro är redan avdragen, så en hel vecka med frånvaro går att skicka in. Ligger du mellan 75 och 100 % får du en fråga om du ändå vill skicka in."
               ]
             },
             {
@@ -206,7 +206,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "Korrigera tiderna, spara och skicka in veckan på nytt. Behöver timmar tas bort helt kontaktar du din chef eller en administratör."
+              "text": "Korrigera tiderna, spara och skicka in veckan på nytt. Du kan också ta bort timmar genom att ändra dem till 0."
             }
           ]
         },
@@ -220,7 +220,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "<b>Inskickad</b> – väntar på godkännande. Du kan fortfarande ändra timmarna."
+              "text": "<b>Inskickad</b> – väntar på godkännande. Du kan fortfarande ändra timmarna, men inte ta bort dem."
             },
             {
               "type": "p",
@@ -479,11 +479,11 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Välj år och månad och skapa en CSV-fil med godkända debiterbara timmar per projekt, aktivitet och tidstyp. Alla filer sparas i listan och kan laddas ner igen eller tas bort. En sparad fil ändras inte om timmar justeras senare."
+              "text": "Välj år och månad och skapa en CSV-fil med alla godkända projekttimmar per projekt, aktivitet och tidstyp. Kolumnen <b>Debiterbar</b> visar om timmarna är debiterbara, och längst ned finns summan av alla timmar och av de debiterbara. Alla filer sparas i listan och kan laddas ner igen eller tas bort. En sparad fil ändras inte om timmar justeras senare."
             },
             {
               "type": "p",
-              "text": "Bara projekt som har en <b>kund</b> eller ett <b>CAPEX-nummer</b> kommer med. Ett POB-nummer eller OPEX-nummer räcker inte, så välj kund på projekt som ska debiteras."
+              "text": "Alla projekt kommer med, även de som saknar kund eller projektnummer. Frånvaro ingår inte."
             }
           ]
         },

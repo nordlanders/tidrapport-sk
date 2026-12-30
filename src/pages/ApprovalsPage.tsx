@@ -19,6 +19,7 @@ import { format, parseISO, startOfWeek, addDays, getISOWeek, getISOWeekYear } fr
 import { sv } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { fetchReviewableEntries } from '@/lib/time-entries-service';
 import { fetchAdjustableUserIds } from '@/lib/time-adjustment-service';
 import { isNonWorkingDay } from '@/lib/swedishHolidays';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -88,36 +89,25 @@ export default function ApprovalsPage() {
     if (background && refreshPaused) return;
     const generation = ++requestGeneration.current;
     if (!background) setLoading(true);
-    // Only weeks the user may review: read access as project manager must not offer approval.
-    const { data, error } = await supabase
-      .rpc('reviewable_time_entries', { _status: statusFilter })
-      .select(`
-        id, entry_date, hours, description, status, user_id,
-        project_id, activity_id, absence_reason_id, is_absence,
-        project:projects(name, customer:customers(name)),
-        activity:activities(name),
-        absence_reason:absence_reasons(name)
-      `)
-      .order('entry_date', { ascending: true });
-
-    if (generation !== requestGeneration.current) return;
-    if (error) {
-      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+    let rows: Entry[];
+    try {
+      rows = await fetchReviewableEntries(statusFilter);
+    } catch (error) {
+      if (generation !== requestGeneration.current) return;
+      toast({ title: 'Kunde inte hämta tidrapporter', description: error instanceof Error ? error.message : 'Försök igen genom att ladda om sidan.', variant: 'destructive' });
       if (!background) setEntries([]);
       setLoading(false);
       return;
     }
-    const rows = (data ?? []) as unknown as Entry[];
+    if (generation !== requestGeneration.current) return;
     const userIds = Array.from(new Set(rows.map(r => r.user_id)));
-    let profiles: Record<string, UserInfo> = {};
-    if (userIds.length > 0) {
+    const profiles: Record<string, UserInfo> = {};
+    for (const batch of chunk(userIds, 100)) {
       const { data: profs } = await supabase
         .from('profiles')
         .select('id, full_name, email')
-        .in('id', userIds);
-      profiles = Object.fromEntries(
-        (profs ?? []).map((p) => [p.id, { full_name: p.full_name, email: p.email }])
-      );
+        .in('id', batch);
+      for (const p of profs ?? []) profiles[p.id] = { full_name: p.full_name, email: p.email };
     }
     if (generation !== requestGeneration.current) return;
     setProfilesById(profiles);

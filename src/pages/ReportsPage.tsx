@@ -1,6 +1,7 @@
-import { Fragment as FragmentRow, useEffect, useMemo, useState } from 'react';
+import { Fragment as FragmentRow, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { fetchReportEntries } from '@/lib/time-entries-service';
 import { fetchReportProjects } from '@/lib/report-projects-service';
 import { formatNumber } from '@/lib/format-number';
 import { supabase } from '@/integrations/supabase/client';
@@ -65,6 +66,8 @@ export default function ReportsPage() {
 
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const loadGeneration = useRef(0);
   const [from, setFrom] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
   const [to, setTo] = useState(format(endOfMonth(new Date()), 'yyyy-MM-dd'));
   const [projectFilter, setProjectFilter] = useState<string>('');
@@ -114,40 +117,37 @@ export default function ReportsPage() {
   useEffect(() => { void load(); }, [from, to, dimension, projectFilter, userFilter, user?.id]);
 
   async function load() {
+    // A slower answer for an earlier choice must never replace the current one.
+    const generation = ++loadGeneration.current;
     // Projektrapport kräver att ett specifikt projekt valts
     if (dimension === 'project' && !projectFilter) {
       setEntries([]);
+      setLoadError(false);
       setLoading(false);
       return;
     }
     if (dimension === 'mine' && !user?.id) {
       setEntries([]);
+      setLoadError(false);
       setLoading(false);
       return;
     }
     setLoading(true);
-    let query = supabase.from('time_entries')
-      .select('id, entry_date, hours, status, description, user_id, project_id, activity_id, is_absence, absence_reason:absence_reasons(id, name), activity:activities(id, name), project:projects(name, customer:customers(id, name))')
-      .gte('entry_date', from).lte('entry_date', to)
-      .order('entry_date');
-
-    if (dimension === 'mine') {
-      // Egen rapport: vald användares tid. Vanlig användare kan bara välja sig själv.
-      const targetUserId = isAdmin && userFilter ? userFilter : user!.id;
-      query = query.eq('user_id', targetUserId);
-    } else {
-      // Projektrapport: alla användares tid för valt projekt
-      query = query.eq('project_id', projectFilter);
-    }
-
-    const { data: rows, error } = await query;
-    if (error) {
-      console.error('Failed to load report entries', error);
+    setLoadError(false);
+    let rows: Awaited<ReturnType<typeof fetchReportEntries>>;
+    try {
+      // Own report: only administrators may choose another person. Project report: everyone's time on the project.
+      rows = await fetchReportEntries(from, to, dimension === 'mine'
+        ? { userId: isAdmin && userFilter ? userFilter : user!.id }
+        : { projectId: projectFilter });
+    } catch {
+      if (generation !== loadGeneration.current) return;
       setEntries([]);
+      setLoadError(true);
       setLoading(false);
       return;
     }
-    const userIds = Array.from(new Set((rows ?? []).map((r: { user_id: string }) => r.user_id).filter(Boolean)));
+    const userIds = Array.from(new Set(rows.map(r => r.user_id)));
     let profilesById: Record<string, { full_name: string | null; email: string | null }> = {};
     try {
       // Names come from the display lookup so project managers also see who reported the time.
@@ -155,8 +155,8 @@ export default function ReportsPage() {
     } catch {
       profilesById = {};
     }
-    const enriched = (rows ?? []).map((r: Record<string, unknown>) => ({ ...r, user: profilesById[r.user_id as string] ?? null }));
-    setEntries(enriched as unknown as Entry[]);
+    if (generation !== loadGeneration.current) return;
+    setEntries(rows.map(r => ({ ...r, user: profilesById[r.user_id] ?? null })) as Entry[]);
     setLoading(false);
   }
 
@@ -464,6 +464,13 @@ export default function ReportsPage() {
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
+        ) : loadError ? (
+          <Card role="alert">
+            <CardContent className="flex flex-col items-start gap-3 pt-6">
+              <p>Tiden kunde inte hämtas, så rapporten visas inte. Försök igen.</p>
+              <Button variant="outline" onClick={() => void load()}>Försök igen</Button>
+            </CardContent>
+          </Card>
         ) : (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

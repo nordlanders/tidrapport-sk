@@ -14,6 +14,8 @@ import { fetchTimeProjects } from '@/lib/time-projects-service';
 import { fetchObjectActivityIds, isActivityAllowedForProject } from '@/lib/object-activities-service';
 import { fetchSelectableActivities } from '@/lib/activity-groups-service';
 import { shouldSeedDefaultProject, withoutRedundantProjectPlaceholders } from '@/lib/time-default-rows';
+import { deleteTimeEntries } from '@/lib/time-entries-service';
+import { expectedAfterAbsence, summarizeWeekHours } from '@/lib/week-hours';
 import { deleteProjectPlaceholderTemplates, projectsRemovedFromTimesheet } from '@/lib/timesheet-removal-service';
 import { allowedTimeTypeId, timeTypesForProject } from '@/lib/project-billing';
 import { supabase } from '@/integrations/supabase/client';
@@ -628,17 +630,15 @@ export default function TimePage() {
 
   // Förväntade timmar per dag, reducerad med registrerad frånvaro (kappad till 0).
   const expectedHoursForDayWithAbsence = (d: Date) => {
-    const exp = expectedHoursForDay(d);
-    const abs = totals.absencePerDay[fmt(d)] ?? 0;
-    return Math.max(0, exp - abs);
+    return expectedAfterAbsence(expectedHoursForDay(d), totals.absencePerDay[fmt(d)] ?? 0);
   };
 
-  // Förväntade timmar för veckan: summan av varje dags förväntade timmar (efter frånvaroreduktion).
-  const expectedWeekHours = useMemo(
-    () => days.reduce((sum, d) => sum + expectedHoursForDayWithAbsence(d), 0),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [days, isBridgeDay, totals.absencePerDay]
-  );
+  // Absence lowers the expected time, so only worked time is compared with it.
+  const weekHours = summarizeWeekHours(days.map(d => {
+    const absence = totals.absencePerDay[fmt(d)] ?? 0;
+    return { expected: expectedHoursForDay(d), worked: (totals.perDay[fmt(d)] ?? 0) - absence, absence };
+  }));
+  const expectedWeekHours = weekHours.expected;
 
   function projectLabel(pid: string | null) {
     if (!pid) return '—';
@@ -1588,18 +1588,18 @@ export default function TimePage() {
       toast({ title: 'Inget att skicka', description: 'Inga utkast eller återsända poster denna vecka.' });
       return;
     }
-    const minRequired = expectedWeekHours * 0.75;
-    if (totals.week < minRequired) {
+    const absenceNote = weekHours.absence > 0 ? ` Frånvaron (${formatNumber(weekHours.absence, 2)} h) är redan avdragen från den förväntade tiden.` : '';
+    if (!weekHours.meetsMinimum) {
       toast({
         title: 'För få timmar',
-        description: `Veckan har endast ${formatNumber(totals.week, 2)} timmar. Minst 75% av veckans normala arbetstid (${formatNumber(minRequired, 2)} h av ${formatNumber(expectedWeekHours, Number.isInteger(expectedWeekHours) ? 0 : 1)} h) krävs för att skicka in.`,
+        description: `Veckan har ${formatNumber(weekHours.worked, 2)} arbetade timmar. Minst 75 % av den förväntade arbetstiden (${formatNumber(weekHours.minimum, 2)} h av ${formatNumber(expectedWeekHours, 2)} h) krävs för att skicka in.${absenceNote}`,
         variant: 'destructive',
       });
       return;
     }
-    if (totals.week < expectedWeekHours) {
+    if (!weekHours.isComplete) {
       const ok = window.confirm(
-        `Veckan har endast ${formatNumber(totals.week, 2)} timmar (mindre än ${formatNumber(expectedWeekHours, Number.isInteger(expectedWeekHours) ? 0 : 1)} h). Vill du ändå skicka in den?`
+        `Veckan har ${formatNumber(weekHours.worked, 2)} arbetade timmar av förväntade ${formatNumber(expectedWeekHours, 2)} h.${absenceNote} Vill du ändå skicka in den?`
       );
       if (!ok) return;
     }
@@ -1665,44 +1665,41 @@ export default function TimePage() {
     return toInsert.length;
   }
 
-  async function commitPendingRemovals(): Promise<number> {
-    if (pendingRemovals.size === 0) return 0;
-    // Collect all draft entry IDs from rows marked for removal
-    const ids: string[] = [];
+  // Entries the database kept (already submitted or approved) are counted so the user is told.
+  async function commitPendingRemovals(): Promise<{ removed: number; kept: number }> {
+    if (pendingRemovals.size === 0) return { removed: 0, kept: 0 };
+    const idsByRow = new Map<string, string[]>();
     const localIdsToDrop: string[] = [];
     const removedKeys: string[] = [];
     for (const r of rows) {
       if (!pendingRemovals.has(r.key)) continue;
       removedKeys.push(r.key);
-      for (const cell of Object.values(r.cells)) {
-        if (cell && cell.status === 'draft') ids.push(cell.id);
-      }
+      idsByRow.set(r.key, Object.values(r.cells).filter(cell => !!cell).map(cell => cell.id));
       if (r.local_id) localIdsToDrop.push(r.local_id);
     }
-    if (ids.length > 0) {
-      const { error } = await supabase.from('time_entries').delete().in('id', ids);
-      if (error) throw error;
-    }
-    const rowsToRemove = rows.filter(r => pendingRemovals.has(r.key));
-    await Promise.all(rowsToRemove.map(deleteTemplateForRow));
-    await deleteProjectPlaceholderTemplates(user!.id, projectsRemovedFromTimesheet(rows, pendingRemovals));
+    const ids = [...idsByRow.values()].flat();
+    const deleted = await deleteTimeEntries(ids);
+    // A row with remaining entries stays, together with its template.
+    const removedRows = new Set([...idsByRow].filter(([, rowIds]) => rowIds.every(id => deleted.has(id))).map(([key]) => key));
+    await Promise.all(rows.filter(r => removedRows.has(r.key)).map(deleteTemplateForRow));
+    await deleteProjectPlaceholderTemplates(user!.id, projectsRemovedFromTimesheet(rows, removedRows));
     if (localIdsToDrop.length > 0) {
       setExtraRows(prev => prev.filter(r => !localIdsToDrop.includes(r.local_id)));
     }
-    const count = pendingRemovals.size;
     // Clear the pending removals so the markers go away
     setPendingRemovals(prev => {
       const next = new Set(prev);
       for (const k of removedKeys) next.delete(k);
       return next;
     });
-    return count;
+    return { removed: removedRows.size, kept: ids.length - deleted.size };
   }
 
   // Skriver alla buffrade timändringar (`pending`) till databasen.
-  async function commitPendingHours(): Promise<number> {
+  async function commitPendingHours(): Promise<{ saved: number; kept: number }> {
     const keys = Object.keys(pending);
-    if (keys.length === 0) return 0;
+    if (keys.length === 0) return { saved: 0, kept: 0 };
+    let kept = 0;
     const inserts: any[] = [];
     const updates: { id: string; hours: number }[] = [];
     const deletes: string[] = [];
@@ -1756,10 +1753,10 @@ export default function TimePage() {
     }
     const cols = 'id, entry_date, hours, status, project_id, activity_id, absence_reason_id, is_absence, time_type, time_type_id';
     if (deletes.length > 0) {
-      const { error } = await supabase.from('time_entries').delete().in('id', deletes);
-      if (error) throw error;
-      setEntries(prev => prev.filter(e => !deletes.includes(e.id)));
-      changeCount += deletes.length;
+      const deleted = await deleteTimeEntries(deletes);
+      setEntries(prev => prev.filter(e => !deleted.has(e.id)));
+      changeCount += deleted.size;
+      kept = deletes.length - deleted.size;
     }
     for (const u of updates) {
       const { error } = await supabase.from('time_entries').update({ hours: u.hours }).eq('id', u.id);
@@ -1774,7 +1771,7 @@ export default function TimePage() {
       changeCount += inserts.length;
     }
     setPending({});
-    return changeCount;
+    return { saved: changeCount, kept };
   }
 
   async function saveAll() {
@@ -1784,18 +1781,29 @@ export default function TimePage() {
     await new Promise(r => setTimeout(r, 50));
     setSaving(true);
     try {
-      const hourCount = await commitPendingHours();
-      const removedCount = await commitPendingRemovals();
+      const { saved: hourCount, kept: keptHours } = await commitPendingHours();
+      const { removed: removedCount, kept: keptRows } = await commitPendingRemovals();
+      const keptCount = keptHours + keptRows;
       const tplCount = await saveTemplatesFromRows();
       const parts: string[] = [];
       if (hourCount > 0) parts.push(`${hourCount} timändring(ar) sparade`);
       if (removedCount > 0) parts.push(`${removedCount} rad(er) borttagna`);
       if (tplCount > 0) parts.push(`${tplCount} rad(er) sparade som mall`);
-      toast({
-        title: 'Sparat',
-        description: parts.length > 0 ? parts.join('. ') + '.' : 'Inga ändringar att spara.',
-      });
-      if (removedCount > 0) await load();
+      if (keptCount > 0) {
+        const saved = parts.length > 0 ? ` I övrigt: ${parts.join('. ')}.` : '';
+        toast({
+          title: 'Timmarna kunde inte tas bort',
+          description: `${keptCount} ${keptCount === 1 ? 'tidpost finns' : 'tidposter finns'} kvar, eftersom inskickade och godkända timmar inte går att ta bort. Be din chef skicka tillbaka veckan.${saved}`,
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Sparat',
+          description: parts.length > 0 ? parts.join('. ') + '.' : 'Inga ändringar att spara.',
+        });
+      }
+      // Reload also puts the stored hours back in cells whose entries were kept.
+      if (removedCount > 0 || keptCount > 0) await load();
       setDirty(false);
     } catch (e: any) {
       toast({ title: 'Fel', description: e.message, variant: 'destructive' });
@@ -1972,11 +1980,11 @@ export default function TimePage() {
                 <Clock className="h-5 w-5 text-primary" />
                 {dayView ? 'Dagsvy' : 'Veckotabell'}
               </CardTitle>
-              <CardDescription className="flex items-center gap-2 mt-1">
-                Totalt vecka: <span className={cn('mono font-semibold', totals.week < expectedWeekHours ? 'text-warning' : 'text-foreground')}>{formatNumber(totals.week, 2)} h</span>
-                <span className="text-xs text-muted-foreground">av {formatNumber(expectedWeekHours, Number.isInteger(expectedWeekHours) ? 0 : 1)} h</span>
-                {totals.week < expectedWeekHours && (
-                  <span className="text-xs text-warning">(under {formatNumber(expectedWeekHours, Number.isInteger(expectedWeekHours) ? 0 : 1)} h)</span>
+              <CardDescription className="flex flex-wrap items-center gap-2 mt-1">
+                Arbetad tid: <span className={cn('mono font-semibold', weekHours.isComplete ? 'text-foreground' : 'text-warning')}>{formatNumber(weekHours.worked, 2)} h</span>
+                <span className="text-xs text-muted-foreground">av {formatNumber(expectedWeekHours, 2)} h</span>
+                {weekHours.absence > 0 && (
+                  <span className="text-xs text-muted-foreground">(+ {formatNumber(weekHours.absence, 2)} h frånvaro)</span>
                 )}
                 {weekStatuses.size > 0 && (
                   <span className="flex gap-1 ml-2">
