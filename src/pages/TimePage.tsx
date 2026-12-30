@@ -8,7 +8,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { formatNumber } from '@/lib/format-number';
 import { projectHoverNumberLabel, projectTimeLabel } from '@/lib/project-cost-type';
 import { getProjectToday } from '@/lib/project-dates';
-import { matchesProjectPickerSearch } from '@/lib/project-picker-search';
+import { ProjectPicker } from '@/components/time/project-picker';
 import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 import { fetchTimeProjects } from '@/lib/time-projects-service';
 import { fetchObjectActivityIds, isActivityAllowedForProject } from '@/lib/object-activities-service';
@@ -36,7 +36,7 @@ import {
 } from '@/components/ui/hover-card';
 import { Calendar } from '@/components/ui/calendar';
 import {
-  Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -162,7 +162,6 @@ export default function TimePage() {
   const dayView = isMobile && searchParams.get('view') !== 'week';
   const [dayIndex, setDayIndex] = useState(() => weekdayIndex(new Date()));
   const [projects, setProjects] = useState<Project[]>([]);
-  const [projectSearches, setProjectSearches] = useState<Record<string, string>>({});
   const [projectMetadata, setProjectMetadata] = useState<Project[]>([]);
   const [projectTimeDetails, setProjectTimeDetails] = useState<Record<string, ProjectTimeDetails>>({});
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -746,44 +745,16 @@ export default function TimePage() {
   // --- Row controls shared by the week table and the mobile day view ---
   function renderProjectPicker(row: Row, canCollapse: boolean) {
     return (
-                                  <div className="flex-1">
-                                    <input
-                                      className="sk-form-input sk-form-input-sm"
-                                      type="search"
-                                      aria-label="Sök projekt eller objekt på namn, projektnummer, POB-, objekt- eller CI-nummer"
-                                      placeholder="Sök namn eller nummer på projekt, objekt eller CI"
-                                      value={projectSearches[row.key] ?? ''}
-                                      onChange={(event) => setProjectSearches((previous) => ({ ...previous, [row.key]: event.target.value }))}
-                                    />
-                                    <Select
-                                      value={row.is_absence ? ABSENCE_PROJECT_VALUE : (row.project_id ?? undefined)}
-                                      onValueChange={(v) => changeRowProject(row, v)}
-                                    >
-                                      <SelectTrigger aria-label="Välj projekt">
-                                        <SelectValue placeholder={canCollapse ? "Samma projekt" : "Välj projekt"} />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
-                                        {([['Projekt', false], ['Objekt och CI', true]] as const).map(([group, isObject]) => {
-                                          const options = projects.filter(p => p.is_object_project === isObject
-                                            && (p.id === row.project_id || matchesProjectPickerSearch(p, projectSearches[row.key] ?? '', projectTimeDetails[p.id]?.configurationItem)));
-                                          return options.length > 0 && (
-                                            <SelectGroup key={group}>
-                                              <SelectLabel>{group}</SelectLabel>
-                                              {options.map(p => (
-                                                <SelectItem key={p.id} value={p.id}>
-                                                  {p.name}{projectTimeLabel(p) ? ` — ${projectTimeLabel(p)}` : ''}{p.pob_number ? ` — POB# ${p.pob_number}` : ''}{p.customer ? ` — ${p.customer.name}` : ''}{!p.is_capex && p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
-                                                </SelectItem>
-                                              ))}
-                                            </SelectGroup>
-                                          );
-                                        })}
-                                      </SelectContent>
-                                    </Select>
-                                    {projectSearches[row.key]?.trim() && !projects.some(p => matchesProjectPickerSearch(p, projectSearches[row.key], projectTimeDetails[p.id]?.configurationItem)) && (
-                                      <p role="status">Inga projekt matchar sökningen.</p>
-                                    )}
-                                  </div>
+      <div className="min-w-0 flex-1">
+        <ProjectPicker
+          projects={projects}
+          value={row.is_absence ? ABSENCE_PROJECT_VALUE : row.project_id}
+          absenceValue={ABSENCE_PROJECT_VALUE}
+          placeholder={canCollapse ? 'Samma projekt' : 'Sök och välj projekt'}
+          configurationItemText={(projectId) => projectTimeDetails[projectId]?.configurationItem}
+          onSelect={(value) => changeRowProject(row, value)}
+        />
+      </div>
     );
   }
 
