@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog, DataTable } from '@/design-system/sundsvall-design-system-e0288b';
-import { OBJECT_IMPORT_MAX_ROWS, type ObjectImportOrganization, type ObjectImportPreview, type ObjectRow } from '@/lib/object-register';
+import { OBJECT_IMPORT_MAX_ROWS, type ObjectImportPreview, type ObjectRow } from '@/lib/object-register';
 import { downloadObjectImportTemplate, importObjects, readObjectImportFile, type ObjectImportResult } from '@/lib/object-register-service';
 
 interface ObjectImportPanelProps {
-  organizations: ObjectImportOrganization[];
   existing: ObjectRow[];
   onClose: () => void;
   onImported: () => void;
 }
 
-export function ObjectImportPanel({ organizations, existing, onClose, onImported }: ObjectImportPanelProps) {
+export function ObjectImportPanel({ existing, onClose, onImported }: ObjectImportPanelProps) {
   const [rows, setRows] = useState<ObjectImportPreview[]>([]);
   const [results, setResults] = useState<ObjectImportResult[]>([]);
   const [busy, setBusy] = useState(false);
@@ -23,7 +22,7 @@ export function ObjectImportPanel({ organizations, existing, onClose, onImported
 
   async function loadFile(file: File) {
     setRows([]); setResults([]); setError(''); setProgress(0); setBusy(true);
-    try { setRows(await readObjectImportFile(file, organizations, existing)); }
+    try { setRows(await readObjectImportFile(file, existing)); }
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Kunde inte läsa filen.'); }
     finally { setBusy(false); }
   }
@@ -38,7 +37,7 @@ export function ObjectImportPanel({ organizations, existing, onClose, onImported
   const displayRows = rows.map(row => {
     const result = results.find(item => item.rowNumber === row.rowNumber);
     return {
-      rowNumber: row.rowNumber, ciNumber: row.ciNumber || '–', name: row.name || '–', organizationName: row.organizationName || '–', objectNumber: row.objectNumber || '–',
+      rowNumber: row.rowNumber, ciNumber: row.ciNumber || '–', name: row.name || '–', objectNumber: row.objectNumber || '–',
       status: result ? (result.status === 'created' ? 'Importerad' : 'Fel') : row.issue ? 'Importeras inte' : imported ? 'Inte importerad' : 'Redo',
       message: result?.status === 'error' ? result.message : row.issue,
     };
@@ -59,8 +58,8 @@ export function ObjectImportPanel({ organizations, existing, onClose, onImported
           <button type="button" className={buttonClass} disabled={busy} onClick={onClose}>Stäng importen</button>
         </div>
         <p className="text-small text-dark-secondary">
-          Kolumner: CI nummer, Systemnamn, Systemägare, Systemförvaltare, Organisation och Objektnummer. Systemnamn är obligatoriskt, liksom minst ett av CI nummer och Objektnummer.
-          Objektnummer har exakt sju siffror, och organisationen anges med sitt exakta namn. Tjänstetyp och kund lägger du till på objektet efter importen.
+          Kolumner: CI nummer, Systemnamn och Objektnummer. Systemnamn är obligatoriskt, liksom minst ett av CI nummer och Objektnummer.
+          Objektnummer har exakt sju siffror. Tjänstetyp och kund lägger du till på objektet efter importen.
         </p>
         <label htmlFor="object-import-file" className="text-small">Välj Excel- eller CSV-fil</label>
         <input id="object-import-file" type="file" accept=".xlsx,.csv" className="sk-form-input sk-form-input-md" disabled={busy || imported}
@@ -75,7 +74,7 @@ export function ObjectImportPanel({ organizations, existing, onClose, onImported
           <div className="overflow-x-auto">
             <DataTable caption="Förhandsgranskning av objektimport" rows={displayRows} columns={[
               { key: 'rowNumber', label: 'Rad' }, { key: 'ciNumber', label: 'CI-nummer' }, { key: 'name', label: 'Systemnamn' },
-              { key: 'organizationName', label: 'Organisation' }, { key: 'objectNumber', label: 'Objektnummer' }, { key: 'status', label: 'Status' }, { key: 'message', label: 'Meddelande' },
+              { key: 'objectNumber', label: 'Objektnummer' }, { key: 'status', label: 'Status' }, { key: 'message', label: 'Meddelande' },
             ]} pageSize={10} />
           </div>
           <p className="text-small text-dark-secondary">Objekt som redan finns i registret ändras aldrig av importen.</p>

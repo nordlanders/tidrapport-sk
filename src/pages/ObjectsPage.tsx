@@ -18,8 +18,7 @@ import {
 import { fetchObjectRegister, saveObject, setObjectActive } from '@/lib/object-register-service';
 
 const COLUMNS: Array<{ key: ObjectSortKey; label: string }> = [
-  { key: 'ciNumber', label: 'CI-nummer' }, { key: 'name', label: 'Systemnamn' }, { key: 'systemOwner', label: 'Systemägare' },
-  { key: 'systemAdministrator', label: 'Systemförvaltare' }, { key: 'organizationName', label: 'Organisation' },
+  { key: 'ciNumber', label: 'CI-nummer' }, { key: 'name', label: 'Systemnamn' },
   { key: 'objectNumber', label: 'Objektnummer' }, { key: 'serviceType', label: 'Tjänstetyp' }, { key: 'isActive', label: 'Status' },
 ];
 const PAGE_STEP = 100;
@@ -69,7 +68,7 @@ export function ObjectsPage() {
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    const problem = validateObjectInput(form, { requireOrganization: true });
+    const problem = validateObjectInput(form);
     setFormError(problem ?? '');
     if (!problem) save.mutate();
   }
@@ -103,7 +102,7 @@ export function ObjectsPage() {
         </div>
 
         {importing && register.data && (
-          <ObjectImportPanel organizations={register.data.organizations} existing={objects} onClose={() => setImporting(false)} onImported={() => void refresh()} />
+          <ObjectImportPanel existing={objects} onClose={() => setImporting(false)} onImported={() => void refresh()} />
         )}
 
         {message && <p role="status">{message}</p>}
@@ -118,7 +117,7 @@ export function ObjectsPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <label className={labelClass} htmlFor="object-search">Sök objekt</label>
-              <input id="object-search" type="search" className={inputClass} placeholder="CI-nummer, systemnamn, ägare, organisation eller objektnummer" value={search}
+              <input id="object-search" type="search" className={inputClass} placeholder="CI-nummer, systemnamn, objektnummer, tjänstetyp eller kund" value={search}
                 onChange={(event) => updateParams(params => { if (event.target.value) params.set('q', event.target.value); else params.delete('q'); })} />
             </div>
 
@@ -160,9 +159,6 @@ export function ObjectsPage() {
                         <TableRow key={row.id}>
                           <TableCell className="whitespace-nowrap">{row.ciNumber ?? '–'}</TableCell>
                           <TableCell>{row.name}</TableCell>
-                          <TableCell>{row.systemOwner ?? '–'}</TableCell>
-                          <TableCell>{row.systemAdministrator ?? '–'}</TableCell>
-                          <TableCell>{row.organizationName || '–'}</TableCell>
                           <TableCell className="tabular-nums">{row.objectNumber ?? '–'}</TableCell>
                           <TableCell>{row.serviceType ? <>{row.serviceType}{row.customerName && <span className="block text-muted-foreground">{row.customerName}</span>}</> : '–'}</TableCell>
                           <TableCell><StatusBadge status={row.isActive ? 'success' : 'neutral'}>{row.isActive ? 'Aktiv' : 'Inaktiv'}</StatusBadge></TableCell>
@@ -209,14 +205,6 @@ export function ObjectsPage() {
               <input id="object-name" className={inputClass} required {...field('name')} />
             </div>
             <div className="space-y-2">
-              <label className={labelClass} htmlFor="object-owner">Systemägare</label>
-              <input id="object-owner" className={inputClass} {...field('systemOwner')} />
-            </div>
-            <div className="space-y-2">
-              <label className={labelClass} htmlFor="object-administrator">Systemförvaltare</label>
-              <input id="object-administrator" className={inputClass} {...field('systemAdministrator')} />
-            </div>
-            <div className="space-y-2">
               <label className={labelClass} htmlFor="object-service-type">Tjänstetyp</label>
               <Select value={form.serviceType || NO_SERVICE_TYPE} disabled={save.isPending}
                 onValueChange={(value) => setForm(current => ({ ...current, serviceType: value === NO_SERVICE_TYPE ? '' : value }))}>
@@ -224,15 +212,6 @@ export function ObjectsPage() {
                 <SelectContent>
                   <SelectItem value={NO_SERVICE_TYPE}>Ingen tjänstetyp</SelectItem>
                   {OBJECT_SERVICE_TYPES.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <label className={labelClass} htmlFor="object-organization">Ägande organisation (obligatoriskt)</label>
-              <Select value={form.organizationId} disabled={save.isPending} onValueChange={(value) => setForm(current => ({ ...current, organizationId: value }))}>
-                <SelectTrigger id="object-organization"><SelectValue placeholder="Välj ägande organisation" /></SelectTrigger>
-                <SelectContent>
-                  {(register.data?.organizations ?? []).map(org => <SelectItem key={org.id} value={org.id}>{org.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
