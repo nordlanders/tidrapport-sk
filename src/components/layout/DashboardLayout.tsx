@@ -47,7 +47,6 @@ const adminNavItems = [
   { href: '/admin/users', icon: Users, label: 'Användare' },
   { href: '/admin/billing-export', icon: FileSpreadsheet, label: 'Debiteringsexport' },
   { href: '/admin/history', icon: History, label: 'Historik' },
-  { href: '/admin/help', icon: HelpCircle, label: 'Manual (admin)' },
   { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' },
   { href: '/admin/audit-log', icon: ScrollText, label: 'Revisionslogg' },
 ];
@@ -58,6 +57,7 @@ const configurationNavItems = [
   { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
   { href: '/admin/customers', icon: Building2, label: 'Kunder' },
   { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },
+  { href: '/admin/help', icon: HelpCircle, label: 'Manual (admin)' },
   { href: '/admin/objects', icon: Server, label: 'Objekt och CI' },
   { href: '/admin/organizations', icon: Building2, label: 'Organisationer' },
   { href: '/admin/teams', icon: UsersRound, label: 'Team' },
