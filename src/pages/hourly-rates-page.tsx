@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ProtectedPage from '@/components/layout/ProtectedPage';
+import { Button } from '@/components/ui/button';
 import { ConfirmDialog, DataTable, PageHeader } from '@/design-system/sundsvall-design-system-e0288b';
 import { EMPLOYMENT_TYPES, formatKronor, parseHourlyRate, rateStatus, toEmploymentType, type EmploymentType } from '@/lib/hourly-rates';
 import { deleteHourlyRate, fetchHourlyRates, saveHourlyRate, type HourlyRate } from '@/lib/hourly-rates-service';
@@ -38,7 +39,7 @@ export function HourlyRatesPage() {
     <PageHeader title="Timpriser" description="Ange timpris i kronor för anställda och konsulter. Ett pris gäller från sitt datum tills ett nyare tar över. Vilken kategori en person tillhör väljer du under Användare." />
     <div className="flex flex-col gap-[var(--sk-spacing-16)]">
       <div>
-        <button type="button" className="sk-btn sk-btn-md sk-btn-primary" onClick={() => open({ id: null, employmentType: 'employee', validFrom: today, rate: '' })}>Lägg till timpris</button>
+        <Button type="button" onClick={() => open({ id: null, employmentType: 'employee', validFrom: today, rate: '' })}>Lägg till timpris</Button>
       </div>
       {message && <p role="status">{message}</p>}
       {rates.error ? <div role="alert">
