@@ -12,7 +12,7 @@ export type ObjectActivity = {
 /** The activities the database accepts on objects and CIs, including the fallback used until any is chosen. */
 export async function fetchObjectActivityIds(): Promise<Set<string>> {
   const { data, error } = await supabase.rpc('object_activity_ids');
-  if (error) throw new Error('Kunde inte hämta standardaktiviteterna för objekt och CI. Försök igen.');
+  if (error) throw new Error('Kunde inte hämta aktiviteterna för objekt och CI. Försök igen.');
   return new Set(data ?? []);
 }
 
@@ -35,7 +35,7 @@ export async function saveObjectActivities(before: string[], after: string[]): P
   for (const [ids, isDefault] of [[added, true], [removed, false]] as const) {
     if (ids.length === 0) continue;
     const { data, error } = await supabase.from('activities').update({ is_object_default: isDefault }).in('id', ids).select('id');
-    if (error || data?.length !== ids.length) throw new Error('Standardaktiviteterna kunde inte sparas. Ladda om sidan och försök igen.');
+    if (error || data?.length !== ids.length) throw new Error('Aktiviteterna kunde inte sparas. Ladda om sidan och försök igen.');
   }
 }
 

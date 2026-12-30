@@ -48,6 +48,6 @@ describe('maintaining standard activities', () => {
   });
   it('fails closed when the list cannot be read', async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: new Error('Denied') });
-    await expect(fetchObjectActivityIds()).rejects.toThrow('Kunde inte hämta standardaktiviteterna');
+    await expect(fetchObjectActivityIds()).rejects.toThrow('Kunde inte hämta aktiviteterna för objekt och CI');
   });
 });

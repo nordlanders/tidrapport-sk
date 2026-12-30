@@ -47,7 +47,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
               "items": [
                 "Klicka på <b>Lägg till rad</b> för att skapa en ny rad.",
                 "Välj <b>projekt</b>, eller ett <b>objekt eller CI</b> längre ner i samma lista. Du kan söka på namn, projektnummer, POB-nummer, objektnummer och CI-nummer. Alla aktiva objekt och CI-poster går alltid att rapportera tid på.",
-                "Välj <b>aktivitet</b>. Den är obligatorisk för projekttid. På objekt och CI visas bara standardaktiviteterna.",
+                "Välj <b>aktivitet</b>. Den är obligatorisk för projekttid. På objekt och CI visas bara de aktiviteter som är giltiga för objekt.",
                 "Välj <b>tidstyp</b> om projektet kräver det. En överstruken sedel visar att tidstypen inte är debiterbar.",
                 "Fyll i antal timmar per dag, med komma för decimaler. Du kan registrera högst 16 timmar per dag.",
                 "Klicka på <b>Spara</b>."
@@ -666,7 +666,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
         },
         {
           "id": "object-activities",
-          "title": "Standardaktiviteter",
+          "title": "Aktiviteter giltiga för objekt och CI",
           "icon": "ListChecks",
           "blocks": [
             {

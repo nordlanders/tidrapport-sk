@@ -345,7 +345,7 @@ export default function TimePage() {
         return [];
       }),
       fetchObjectActivityIds().catch((error: unknown) => {
-        toast({ title: 'Fel', description: error instanceof Error ? error.message : 'Kunde inte hämta standardaktiviteterna.', variant: 'destructive' });
+        toast({ title: 'Fel', description: error instanceof Error ? error.message : 'Kunde inte hämta aktiviteterna för objekt och CI.', variant: 'destructive' });
         return new Set<string>();
       }),
       supabase.from('activity_projects').select('activity_id, project_id'),

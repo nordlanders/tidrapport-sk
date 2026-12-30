@@ -51,7 +51,7 @@ const FIELD_LABELS: Record<string, string> = {
   object_number: 'Objektnummer', configuration_item_id: 'Objekt eller CI', budget_hours: 'Timbudget', project_id: 'Projekt', activity_id: 'Aktivitet', activity_type_id: 'Aktivitetstyp',
   contact_email: 'Kontakt, e-post', contact_phone: 'Kontakt, telefon', notes: 'Anteckningar', code: 'Kod',
   ci_number: 'CI-nummer', system_owner: 'Systemägare', system_administrator: 'Systemförvaltare', service_type: 'Tjänstetyp',
-  is_object_default: 'Standardaktivitet för objekt och CI', is_object_project: 'Hör till objektregistret',
+  is_object_default: 'Aktivitet giltig för objekt och CI', is_object_project: 'Hör till objektregistret',
   billable: 'Debiterbar', employment_type: 'Kategori', hourly_rate: 'Timpris (kr)', valid_from: 'Gäller från', sort_order: 'Sortering', factor: 'Faktor', day_date: 'Datum',
 };
 

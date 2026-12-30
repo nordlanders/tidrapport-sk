@@ -17,8 +17,8 @@ export function ObjectActivitiesPage() {
   const selected = draft ?? saved;
   const save = useMutation({
     mutationFn: () => saveObjectActivities(saved, selected),
-    onSuccess: () => setMessage('Standardaktiviteterna är sparade.'),
-    onError: (error) => setMessage(error instanceof Error ? error.message : 'Standardaktiviteterna kunde inte sparas.'),
+    onSuccess: () => setMessage('Aktiviteterna är sparade.'),
+    onError: (error) => setMessage(error instanceof Error ? error.message : 'Aktiviteterna kunde inte sparas.'),
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: ['object-activities'] });
       setDraft(null);
@@ -26,7 +26,7 @@ export function ObjectActivitiesPage() {
   });
 
   return <ProtectedPage requireAdmin>
-    <PageHeader title="Standardaktiviteter för objekt och CI" description="Välj vilka aktiviteter som ska kunna användas när någon rapporterar tid på ett objekt eller en CI-post. Valet gäller alla objekt och CI-poster." />
+    <PageHeader title="Aktiviteter giltiga för objekt och CI" description="Välj vilka aktiviteter som ska kunna användas när någon rapporterar tid på ett objekt eller en CI-post. Valet gäller alla objekt och CI-poster." />
     <div className="flex flex-col gap-[var(--sk-spacing-16)]">
       {activities.error ? <div role="alert">
         <p>Kunde inte läsa aktiviteterna.</p>
@@ -37,9 +37,9 @@ export function ObjectActivitiesPage() {
             ? 'Ingen aktivitet är vald. Då går det att använda alla aktiviteter som inte är låsta till specifika projekt.'
             : `${selected.length} av ${activities.data.length} aktiva aktiviteter är valda. Användargruppen på aktiviteten gäller fortfarande.`}
         </p>}
-        <DataTable caption="Standardaktiviteter för objekt och CI" rows={activities.data ?? []} pageSize={100} loading={activities.isPending} columns={[
+        <DataTable caption="Aktiviteter giltiga för objekt och CI" rows={activities.data ?? []} pageSize={100} loading={activities.isPending} columns={[
           { key: 'name', label: 'Aktivitet' },
-          { key: 'id', label: 'Standard', sortable: false, render: (row) => <Checkbox aria-label={`Standardaktivitet: ${row.name}`} checked={selected.includes(row.id)} disabled={save.isPending}
+          { key: 'id', label: 'Giltig för objekt', sortable: false, render: (row) => <Checkbox aria-label={`Aktivitet giltig för objekt: ${row.name}`} checked={selected.includes(row.id)} disabled={save.isPending}
             onCheckedChange={(checked) => { setMessage(''); setDraft(checked === true ? [...selected, row.id] : selected.filter(id => id !== row.id)); }} /> },
           { key: 'description', label: 'Beskrivning', render: (row) => <span>{row.description || '–'}</span> },
           { key: 'audience', label: 'Användargrupp', render: (row) => <span>{activityAudienceLabel(row.audience)}</span> },

@@ -53,6 +53,7 @@ const adminNavItems = [
 
 const configurationNavItems = [
   { href: '/admin/activities', icon: ListChecks, label: 'Aktiviteter' },
+  { href: '/admin/object-activities', icon: ListChecks, label: 'Aktiviteter giltiga för objekt och CI' },
   { href: '/admin/activity-types', icon: ListChecks, label: 'Aktivitetstyper' },
   { href: '/admin/service-type-mappings', icon: ListChecks, label: 'Tjänstetypskopplingar' },
   { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
@@ -61,7 +62,6 @@ const configurationNavItems = [
   { href: '/admin/help', icon: HelpCircle, label: 'Manual (admin)' },
   { href: '/admin/objects', icon: Server, label: 'Objekt och CI' },
   { href: '/admin/organizations', icon: Building2, label: 'Organisationer' },
-  { href: '/admin/object-activities', icon: ListChecks, label: 'Standardaktiviteter' },
   { href: '/admin/teams', icon: UsersRound, label: 'Team' },
   { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
   { href: '/admin/hourly-rates', icon: Banknote, label: 'Timpriser' },
