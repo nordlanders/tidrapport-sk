@@ -378,7 +378,7 @@ export default function ProjectsPage() {
                       {!isAdmin && activityTypes.data?.some((item) => item.id === activityTypeId && item.is_hidden) && <option value={activityTypeId} disabled>Nuvarande aktivitetstyp – endast administratörer</option>}
                       {selectableActivityTypes(activityTypes.data ?? [], isAdmin).map((item) => <option key={item.id} value={item.id}>{activityTypeLabel(item)}{item.is_hidden ? ' – dold' : ''}</option>)}
                     </select>
-                    <p id="p-activity-type-help" className="text-small text-dark-secondary">Obligatoriskt. Välj aktivitetstyp innan projektet sparas. Registret underhålls under Administration → Aktivitetstyper.</p>
+                    <p id="p-activity-type-help" className="text-small text-dark-secondary">Obligatoriskt. Välj aktivitetstyp innan projektet sparas. Registret underhålls av administratörer under Konfigurationsdata → Aktivitetstyper.</p>
                     {activityTypes.isSuccess && activityTypes.data.length === 0 && <p role="alert">Inga aktivitetstyper finns ännu. En administratör behöver skapa en aktivitetstyp innan projekt kan sparas.</p>}
                     {activityTypes.error && <p role="alert">Aktivitetstyperna kunde inte hämtas. <button type="button" className="sk-btn sk-btn-sm sk-btn-secondary" onClick={() => { void activityTypes.refetch(); }}>Försök igen</button></p>}
                   </div>

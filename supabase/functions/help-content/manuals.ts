@@ -17,19 +17,19 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Logga in med <b>Logga in med Microsoft</b> (ditt arbetskonto) eller med e-postadress och lösenord på inloggningssidan. Lösenord behöver vara minst 12 tecken."
+              "text": "Logga in med <b>Logga in med Microsoft</b> (ditt arbetskonto) eller med e-postadress och lösenord. Konton skapas av en administratör eller vid din första Microsoft-inloggning."
             },
             {
               "type": "p",
-              "text": "Loggar du in med Microsoft för första gången får du välja vilken organisation du tillhör och klicka på <b>Skicka och fortsätt</b>. En administratör bekräftar valet innan organisationens projekt och din godkännare kopplas till ditt konto."
+              "text": "Loggar du in med Microsoft för första gången får du välja vilken organisation du tillhör och klicka på <b>Skicka och fortsätt</b>. Valet görs en gång. En administratör bekräftar det innan organisationens projekt och din godkännare kopplas till ditt konto."
             },
             {
               "type": "p",
-              "text": "Om du loggar in med e-post och lösenord för första gången (eller efter att en administratör återställt lösenordet) behöver du välja ett nytt lösenord."
+              "text": "Loggar du in med e-post och lösenord för första gången, eller efter att en administratör satt ett nytt lösenord, måste du välja ett eget lösenord innan du kan fortsätta."
             },
             {
               "type": "p",
-              "text": "Du loggas ut automatiskt efter 30 minuters inaktivitet, eller efter 8 timmar.",
+              "text": "Du loggas ut efter 4 timmars inaktivitet och senast 8 timmar efter inloggningen. Markerar du <b>Kom ihåg mig</b> när du loggar in gäller inte de tidsgränserna. Använd inte det valet på en dator som du delar med andra.",
               "icon": "LogOut"
             }
           ]
@@ -40,24 +40,34 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Gå till <b>Tidregistrering</b>. Veckotabellen visar en rad per projekt/aktivitet med en kolumn per veckodag."
+              "text": "Gå till <b>Tidregistrering</b>. Veckotabellen visar raderna grupperade per projekt, med en kolumn per veckodag. Du kan fälla ihop och öppna projekten."
             },
             {
               "type": "ol",
               "items": [
                 "Klicka på <b>Lägg till rad</b> för att skapa en ny rad.",
-                "Välj <b>projekt</b> och eventuell <b>aktivitet</b>.",
-                "Välj <b>tidstyp</b> (t.ex. normaltid eller övertid) om det behövs.",
-                "Fyll i antal timmar för respektive dag. Decimaler skrivs med komma."
+                "Välj <b>projekt</b>. Du kan söka på namn, projektnummer, POB-nummer eller objektnummer.",
+                "Välj <b>aktivitet</b>. Den är obligatorisk för projekttid.",
+                "Välj <b>tidstyp</b> om projektet kräver det. En överstruken sedel visar att tidstypen inte är debiterbar.",
+                "Fyll i antal timmar per dag, med komma för decimaler. Du kan registrera högst 16 timmar per dag.",
+                "Klicka på <b>Spara</b>."
               ]
             },
             {
               "type": "p",
-              "text": "Veckans totala timmar visas i kortets rubrik och jämförs mot förväntad arbetstid. Är summan lägre markeras den i gult. På debiterade projekt med <b>POB-nummer</b> går det bara att välja debiterbara tidstyper."
+              "text": "Projektnummer visas i olika färger. Nummer för investeringar har förklaringen <b>investering</b>. På projekt med <b>POB-nummer</b> går det bara att välja debiterbara tidstyper."
             },
             {
               "type": "p",
-              "text": "På mobilen visas en dag i taget som standard så det är lättare att fylla i timmar. Du kan när som helst växla till hela veckotabellen."
+              "text": "Veckans totala timmar jämförs med förväntad arbetstid, minskad med din registrerade frånvaro. En vanlig arbetsdag räknas som 8 timmar, dagen före en helgdag som 5 och helgdagar och klämdagar som 0. Är summan lägre visas den i gult."
+            },
+            {
+              "type": "p",
+              "text": "Du kan bara välja projekt som är öppna för alla, som din organisation har tillgång till eller där du är medlem. Linjechefer kan dessutom välja projekt som är avsedda för chefer. Saknar du ett projekt kontaktar du din chef eller en administratör."
+            },
+            {
+              "type": "p",
+              "text": "På mobilen visas en dag i taget. Växla mellan <b>Dag</b> och <b>Vecka</b> högst upp. Skicka in veckan från <b>Vecka</b>."
             }
           ]
         },
@@ -67,11 +77,11 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Välj projektet <b>Frånvaro</b> på en rad. Välj sedan orsak (t.ex. semester, sjuk, VAB, föräldraledig) och fyll i timmar för aktuella dagar."
+              "text": "Lägg till en rad och välj <b>Frånvaro</b> i projektlistan. Välj sedan orsak, till exempel semester, sjukdom, VAB eller föräldraledig, och fyll i timmar för aktuella dagar."
             },
             {
               "type": "p",
-              "text": "När frånvaro är vald behövs ingen tidstyp. Under <b>Rapporter</b> ser du en sammanställning av årets frånvaro per orsak."
+              "text": "När frånvaro är vald behövs varken aktivitet eller tidstyp. Under <b>Rapporter → Översikt</b> ser du årets frånvaro per orsak, i timmar och dagar."
             }
           ]
         },
@@ -97,11 +107,15 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Ändringar sparas när du klickar på <b>Spara</b>. Knappen blir markerad så fort du har osparade ändringar."
+              "text": "Ändringar sparas när du klickar på <b>Spara</b>. Knappen blir markerad så fort du har osparade ändringar. På mobilen finns <b>Spara ändringar</b> även längst ned i dagsvyn."
             },
             {
               "type": "p",
-              "text": "Om du försöker byta vecka eller lämna sidan med osparade ändringar varnas du så du inte tappar arbete."
+              "text": "Försöker du lämna sidan med osparade ändringar får du en varning. Spara också innan du byter vecka."
+            },
+            {
+              "type": "p",
+              "text": "Du kan ändra timmar tills de är godkända. Nya timmar som du lägger till i en redan inskickad vecka måste skickas in på nytt."
             }
           ]
         },
@@ -112,11 +126,11 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Längst till höger på varje rad finns en pratbubbla. Klicka på den för att lägga till en kommentar som sparas på raden för den aktuella veckan – t.ex. en notering till granskaren eller en påminnelse till dig själv."
+              "text": "Klicka på pratbubblan på en rad för att skriva en egen anteckning för den aktuella veckan. Raden måste ha ett valt projekt eller en vald frånvaroorsak."
             },
             {
               "type": "p",
-              "text": "När en kommentar finns lyser pratbubblan ljusgult så att du tydligt ser vilka rader som har en notering."
+              "text": "När en anteckning finns lyser pratbubblan ljusgult."
             }
           ]
         },
@@ -127,34 +141,34 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Använd handtaget längst till vänster för att dra ett helt projekt uppåt eller nedåt. Aktivitetsraderna följer med projektet. Ordningen sparas per vecka och används även som standard på kommande veckor som du inte sorterat manuellt."
+              "text": "Dra i handtaget till vänster om projektnamnet i veckotabellen för att flytta hela projektet uppåt eller nedåt. Alla projektets aktiviteter följer med."
             },
             {
-              "type": "p",
-              "text": "Sorteringen bestäms i tre steg:"
-            },
-            {
-              "type": "ol",
+              "type": "ul",
               "items": [
-                "<b>Gruppering (alltid först):</b> projektrader visas före frånvarorader, och ofullständiga rader (utan valt projekt eller frånvaroorsak) hamnar alltid sist.",
-                "<b>Din egen ordning:</b> inom varje grupp gäller den ordning du satt med drag och släpp. Ordningen är knuten till radens innehåll (projekt, aktivitet, tidstyp eller frånvaroorsak), så den ligger kvar även efter att veckan sparats och laddats om.",
-                "<b>Automatisk ordning:</b> rader du inte dragit sorteras alfabetiskt på projekt-/frånvaronamn, därefter aktivitet och slutligen tidstyp."
+                "Projekt visas alltid före frånvaro, och ofullständiga rader hamnar sist.",
+                "Projekt som du inte har flyttat visas i bokstavsordning efter dem du har ordnat.",
+                "Aktiviteter inom ett projekt och frånvaroorsaker visas alltid i bokstavsordning."
               ]
             },
             {
               "type": "p",
-              "text": "Nya rader läggs sist i sin grupp tills du själv drar dem på plats."
+              "text": "Ordningen sparas per vecka i den webbläsare du använder och blir även standard för veckor du inte har ordnat själv."
             }
           ]
         },
         {
           "id": "copy",
-          "title": "Återanvänd sparade rader",
+          "title": "Återanvänd och ta bort rader",
           "icon": "Copy",
           "blocks": [
             {
               "type": "p",
-              "text": "När du har sparat följer dina rader med automatiskt till kommande veckor, utan timmar. Projekt, aktiviteter och tidstyper återanvänds – du fyller själv i timmar för innevarande vecka."
+              "text": "När du har sparat följer dina rader med till andra veckor, utan timmar. En administratör kan också ha valt projekt och frånvaroorsaker som visas som standardrader för alla."
+            },
+            {
+              "type": "p",
+              "text": "Ta bort en rad genom att först sätta timmarna till 0 och sedan klicka på papperskorgen och <b>Spara</b>. Du kan ångra borttagningen tills du har sparat. Raden följer då inte heller med till kommande veckor, om den inte är en standardrad."
             }
           ]
         },
@@ -165,11 +179,19 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "När veckan är klar klickar du på <b>Skicka in vecka</b>. Statusen ändras till <i>Inskickad</i> och en godkännare granskar."
+              "text": "När veckan är klar och sparad klickar du på <b>Skicka in vecka</b> under veckotabellen. Statusen ändras till <i>Inskickad</i> och den som godkänner din tid kan granska den."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "Osparade ändringar måste sparas först.",
+                "All projekttid måste ha en aktivitet.",
+                "Minst 75 % av veckans förväntade arbetstid måste vara registrerad. Ligger du mellan 75 och 100 % får du en fråga om du ändå vill skicka in."
+              ]
             },
             {
               "type": "p",
-              "text": "Spara alltid eventuella ändringar innan du skickar in – annars är knappen blockerad. Tidigare veckor som ännu inte skickats in visas som en påminnelse överst på sidan."
+              "text": "Tidigare veckor med timmar som inte har skickats in visas som en påminnelse överst på sidan, med en knapp till varje vecka."
             }
           ]
         },
@@ -180,7 +202,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Om en godkännare återsänder en vecka visas en gul varningsruta överst på sidan med snabblänkar till veckorna som behöver åtgärdas. I veckan visas också granskarens kommentar."
+              "text": "När en vecka har skickats tillbaka visas en gul ruta överst på sidan med en knapp till veckan. Har granskaren skrivit en kommentar visas den när du öppnar veckan."
             },
             {
               "type": "p",
@@ -194,19 +216,19 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "<b>Utkast</b> – du arbetar fortfarande med veckan."
+              "text": "<b>Utkast</b> – timmarna är sparade men inte inskickade."
             },
             {
               "type": "p",
-              "text": "<b>Inskickad</b> – väntar på godkännande."
+              "text": "<b>Inskickad</b> – väntar på godkännande. Du kan fortfarande ändra timmarna."
             },
             {
               "type": "p",
-              "text": "<b>Godkänd</b> – tiden är klar och låst för redigering."
+              "text": "<b>Godkänd</b> – timmarna är låsta. Behöver något ändras kontaktar du din chef eller en administratör."
             },
             {
               "type": "p",
-              "text": "<b>Återsänd</b> – granskaren vill att du justerar något innan godkännande."
+              "text": "<b>Återsänd</b> – granskaren vill att du justerar något och skickar in veckan igen."
             }
           ]
         },
@@ -217,11 +239,19 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Under <b>Rapporter</b> kan du se din egen registrerade tid i vecko- och dagvy och filtrera på datumintervall."
+              "text": "Under <b>Rapporter</b> finns <b>Min rapport</b> med din egen tid och <b>Projektrapport</b> för ett valt projekt. I projektrapporten ser du bara den tid du har rätt att se."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "Välj mellan <b>Översikt</b>, <b>Veckotabell</b>, <b>Dagtabell</b> och <b>Export</b>. Projektrapporten har även <b>Per aktivitet & användare</b>.",
+                "Filtrera på period och status, och välj om frånvaro ska visas i Min rapport.",
+                "Från början visas bara <b>Godkända</b> timmar för innevarande månad. Välj <b>Alla statusar</b> för att även se timmar som inte är godkända."
+              ]
             },
             {
               "type": "p",
-              "text": "Du kan även exportera data till Excel.",
+              "text": "Under <b>Export</b> laddar du ner urvalet till Excel eller PDF.",
               "icon": "FileSpreadsheet"
             }
           ]
@@ -233,11 +263,25 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Du kan när som helst byta lösenord via användarmenyn uppe till höger (välj <i>Byt lösenord</i>). Loggar du in med Microsoft hanterar du ditt lösenord via ditt Microsoft-konto."
+              "text": "Loggar du in med e-post och lösenord byter du lösenord i användarmenyn uppe till höger, under <b>Byt lösenord</b>. Lösenordet ska ha 12–72 tecken och innehålla versal, gemen, siffra och specialtecken."
             },
             {
               "type": "p",
-              "text": "Har du glömt ditt lösenord behöver en administratör återställa det åt dig."
+              "text": "Loggar du bara in med Microsoft visas inte valet, eftersom lösenordet hanteras i ditt Microsoft-konto."
+            },
+            {
+              "type": "p",
+              "text": "Har du glömt lösenordet till ditt e-postkonto behöver en administratör sätta ett nytt åt dig."
+            }
+          ]
+        },
+        {
+          "id": "theme",
+          "title": "Ljust eller mörkt tema",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Välj <b>Tema</b> i användarmenyn uppe till höger och sedan <b>Ljust</b>, <b>Mörkt</b> eller <b>System</b>, som följer datorns inställning."
             }
           ]
         }
@@ -255,15 +299,24 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Öppna <b>Chef → Godkännanden</b> (eller <b>Godkännanden</b> i huvudmenyn om du är godkännare eller vikarie). En gul siffra visar direkt hur många inskickade veckor som väntar."
+              "text": "Öppna <b>Chef → Godkännanden</b>, eller <b>Godkännanden</b> i huvudmenyn om du är godkännare eller vikarie. En gul siffra visar hur många inskickade veckor som väntar."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "<b>Godkänn vecka</b> låser timmarna för medarbetaren.",
+                "<b>Skicka tillbaka</b> återsänder veckan. Skriv gärna en kommentar om vad som behöver rättas.",
+                "Markera flera veckor och välj <b>Godkänn valda</b> för att godkänna dem samtidigt. Sökfältet hjälper dig att hitta en medarbetare.",
+                "Under fliken <b>Godkända</b> kan du välja <b>Återkalla godkännande</b>, så att veckan väntar på granskning igen, eller skicka tillbaka den."
+              ]
             },
             {
               "type": "p",
-              "text": "Du kan godkänna en vecka i taget, markera flera och <b>godkänna flera veckor samtidigt</b>, eller <b>återsända</b> en vecka med kommentar."
+              "text": "Linjechefer kan också rätta timmar direkt i listan, inom sitt eget ansvarsområde. Godkännare och vikarier kan bara granska."
             },
             {
               "type": "p",
-              "text": "Linjechefer godkänner för sin egen organisation – inklusive underliggande organisationer i hierarkin – samt eventuella extra tilldelade organisationer. Godkännare ser enbart sina tilldelade organisationer. Ingen kan godkänna sin egen tid."
+              "text": "Linjechefer godkänner för sin egen organisation och extra tilldelade organisationer, inklusive allt som ligger under dem. Godkännare ser bara de organisationer de har tilldelats. Linjechefer, godkännare och vikarier kan aldrig godkänna sin egen tid."
             }
           ]
         },
@@ -274,11 +327,19 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Linjechefer kan under <b>Chef → Justera tidrapport</b> lägga till, ändra eller ta bort tidposter för medarbetare i sitt eget ansvarsområde – även om veckan är godkänd."
+              "text": "Under <b>Chef → Justera tidrapport</b> kan linjechefer lägga till, ändra och ta bort tid för medarbetare i sitt eget ansvarsområde."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "Är timmarna godkända väljer du först <b>Lås upp godkända</b>. De blir då utkast.",
+                "<b>Skicka tillbaka till användaren</b> återsänder inskickad tid.",
+                "Tid som du lägger till eller låser upp blir utkast. Medarbetaren behöver skicka in veckan igen innan den kan godkännas."
+              ]
             },
             {
               "type": "p",
-              "text": "Du kan aldrig justera din egen tidrapport, och inte heller tidrapporter för organisationer där du bara är vikarie."
+              "text": "Du kan inte justera din egen tid här, och inte heller tid för organisationer där du bara är vikarie."
             }
           ]
         },
@@ -289,7 +350,11 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Under <b>Chef → Mina anställda</b> ser du medarbetare i dina organisationer med deras <b>team</b>, <b>senaste inloggning</b> och <b>senaste tidregistrering</b>. Använd sökfältet för att filtrera på namn, e-post eller team."
+              "text": "Under <b>Chef → Mina anställda</b> ser du medarbetarna i dina organisationer med <b>team</b>, <b>senaste inloggning</b> och <b>senaste tidregistrering</b>. Sök på namn, e-post, organisation eller team."
+            },
+            {
+              "type": "p",
+              "text": "Godkännare öppnar sidan med knappen <b>Mina anställda</b> på Godkännanden."
             }
           ]
         },
@@ -300,11 +365,15 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Under <b>Chef → Vikarier</b> kan du utse en tidsbegränsad vikarie när du är frånvarande. Vikarien får tillfälligt din godkännanderätt under den valda perioden."
+              "text": "Linjechefer öppnar <b>Chef → Vikarier</b>. Godkännare klickar på <b>Hantera vikarier</b> på sidan Godkännanden."
             },
             {
               "type": "p",
-              "text": "En vikarie kan aldrig godkänna sin egen tid, aldrig vidaredelegera uppdraget och inte justera andras tidrapporter."
+              "text": "Välj vem som ska vara vikarie samt från- och tilldatum. Under perioden får vikarien granska och godkänna samma veckor som du, och du behåller din egen rätt. Du kan pausa, aktivera och ta bort uppdraget."
+            },
+            {
+              "type": "p",
+              "text": "En vikarie kan aldrig godkänna sin egen tid, lämna uppdraget vidare eller ändra andras timmar."
             }
           ]
         },
@@ -315,11 +384,19 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Linjechefer kan under <b>Chef → Projekt</b> skapa och underhålla alla projekttyper utom <b>Gemensamt</b>, som bara administratörer får ändra. Medlemmar, organisationer och projektledare kan en linjechef bara ändra på projekt som hen själv har skapat eller är projektledare för – på övriga projekt gör en administratör tilldelningarna."
+              "text": "Under <b>Chef → Projekt</b> kan linjechefer skapa, ändra, inaktivera och ta bort projekt. Äldre projekt av typen <b>Gemensamt</b> underhålls bara av administratörer."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "<b>Aktivitetstyp</b> är obligatorisk när du skapar eller ändrar ett projekt. Dolda aktivitetstyper kan bara väljas av administratörer.",
+                "<b>Medlemmar</b>, <b>organisationer</b> och <b>projektledare</b> kan du bara ändra på projekt som du själv har skapat eller är projektledare för. På övriga projekt gör en administratör det.",
+                "Projekt som har tidrapporter kan inte tas bort. Du får i stället frågan om du vill inaktivera projektet."
+              ]
             },
             {
               "type": "p",
-              "text": "Om du är utsedd som <b>projektledare</b> på ett projekt kan du följa upp all rapporterad tid på det projektet i rapporterna (endast läsrätt)."
+              "text": "Är du utsedd till <b>projektledare</b> ser du all tid på projektet, budget och status under <b>Rapporter → Projektrapport</b>. Du kan inte ändra eller godkänna andras tid genom uppdraget."
             }
           ]
         },
@@ -330,11 +407,11 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Under <b>Rapporter → Projektportfölj</b> ser administratörer, linjechefer och projektportföljansvariga en samlad överblick över utvecklingsprojekt, timmar och budgetuppföljning."
+              "text": "Under <b>Rapporter → Projektportfölj</b> ser linjechefer, projektportföljansvariga och administratörer projekt av typen Utvecklingsprojekt, med timbudget, nedlagd tid och projektledare."
             },
             {
               "type": "p",
-              "text": "Vyn visar bara utvecklingsprojekt och bara totalsummor per projekt – inga enskilda tidrader eller frånvarouppgifter."
+              "text": "Filtrera på status, kostnadstyp, budgetstatus och projektledare, och exportera till Excel. Vyn visar bara summor per projekt, inga enskilda tidrader eller frånvarouppgifter."
             }
           ]
         }
@@ -345,223 +422,29 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
       "blocks": [
         {
           "type": "p",
-          "text": "• Helgdagar och klämdagar markeras automatiskt i veckovyn."
+          "text": "• Spara ofta, så slipper du tappa ändringar om du blir avbruten."
         },
         {
           "type": "p",
-          "text": "• Dra rader i handtaget för att ordna dem i den följd som passar dig bäst."
+          "text": "• Håll muspekaren över ett projekt- eller aktivitetsnamn med prickad understrykning för att läsa beskrivningen."
         },
         {
           "type": "p",
-          "text": "• Spara ofta – då slipper du tappa ändringar om du blir avbruten."
+          "text": "• Fäll ihop projekt som du inte använder just nu. Appen kommer ihåg valet."
         },
         {
           "type": "p",
-          "text": "• En ljusgul pratbubbla i raden betyder att det finns en kommentar för veckan."
+          "text": "• Saknas timmar i din rapport? Kontrollera statusfiltret, som från början bara visar godkända timmar."
         }
       ]
     }
   ],
   "admin": [
     {
-      "title": "Administrationssidor",
-      "description": "Vad varje sida används till.",
+      "title": "Administration",
+      "icon": "Users",
+      "description": "Användare, projekt, debitering och loggar.",
       "items": [
-        {
-          "id": "approvals",
-          "title": "Godkännanden",
-          "icon": "FileCheck",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Här ser du veckor som anställda skickat in. Antalet väntande veckor visas och uppdateras direkt som en gul siffra på menyn <i>Chef</i>."
-            },
-            {
-              "type": "ul",
-              "items": [
-                "<b>Godkänn</b> – låser perioden för användaren. Du kan även markera flera veckor och godkänna dem samtidigt.",
-                "<b>Återsänd</b> – skickar tillbaka veckan med en kommentar så användaren kan rätta till. Kommentaren visas både i listan över återsända veckor och på själva veckan."
-              ]
-            },
-            {
-              "type": "p",
-              "text": "Linjechefer godkänner sin egen organisation inklusive underliggande organisationer samt extra tilldelade organisationer. Godkännare ser enbart sina tilldelade organisationer, och tidsbegränsade vikarier får tillfälligt den ersatta chefens godkännanderätt."
-            }
-          ]
-        },
-        {
-          "id": "adjust",
-          "title": "Justera tidrapport",
-          "icon": "Wrench",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Administratörer (och linjechefer inom sitt eget ansvarsområde) kan gå in och lägga till, ändra eller ta bort tidposter på en användares vecka – även om den är godkänd."
-            },
-            {
-              "type": "p",
-              "text": "Ingen kan justera sin egen tidrapport, och vikarier saknar justeringsrätt. Alla justeringar loggas under <i>Historik</i> så det går att spåra vad som ändrats och av vem."
-            }
-          ]
-        },
-        {
-          "id": "employees",
-          "title": "Mina anställda",
-          "icon": "Users",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Under <b>Chef → Mina anställda</b> ser administratörer och linjechefer sina medarbetare tillsammans med <b>teamtillhörighet</b>, <b>senaste inloggning</b> och <b>senaste tidregistrering</b>."
-            }
-          ]
-        },
-        {
-          "id": "deputies",
-          "title": "Vikarier",
-          "icon": "UserCheck",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Under <b>Chef → Vikarier</b> registreras tidsbegränsade vikarier för linjechefer. Under perioden får vikarien godkännanderätt för chefens eget område, utan rätt att godkänna sin egen tid, vidaredelegera eller justera tidrapporter."
-            }
-          ]
-        },
-        {
-          "id": "history",
-          "title": "Historik",
-          "icon": "History",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Granskningslogg över ändringar på tidposter: vem som skapade, ändrade eller tog bort en rad och när. Filtrera på datumintervall och användare."
-            }
-          ]
-        },
-        {
-          "id": "projects",
-          "title": "Projekt",
-          "icon": "FolderKanban",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Skapa, redigera eller inaktivera projekt. Som standard visas aktiva projekt. Skapandedatum och projektskapare sätts automatiskt och kan inte ändras."
-            },
-            {
-              "type": "ul",
-              "items": [
-                "<b>Projekttyp:</b> typen <i>Gemensamt</i> får bara administratörer skapa och underhålla; övriga typer kan även linjechefer hantera. Projekt av typen <i>Chef</i> kan linjechefer alltid rapportera tid på; andra måste läggas till som medlemmar eller via sin organisation. Typen <i>System, tjänst eller objekt</i> kräver ett sjusiffrigt objektnummer och kan inte ha OPEX eller CAPEX.",
-                "<b>Kostnads- och debiteringsnummer:</b> OPEX- och CAPEX-nummer utesluter varandra. Ett projekt med <b>POB-nummer</b> (minst 7 siffror) är debiterat och tillåter bara debiterbara tidstyper. Alla nummer är sökbara.",
-                "<b>Åtkomst:</b> välj vilka organisationer som får rapportera tid på projektet (gemensamma projekt och direkt inlagda medlemmar kan alltid rapportera, och linjechefer på projekt av typen Chef).",
-                "<b>Budget och projektledare:</b> ange timbudget (varning vid 80 % av alla registrerade timmar) och utse en eller flera projektledare med läsrätt i rapporterna.",
-                "<b>Avslutsdatum:</b> ett framtida avslutsdatum håller projektet aktivt till och med datumet och stänger det sedan automatiskt vid midnatt."
-              ]
-            },
-            {
-              "type": "p",
-              "text": "Inaktivera ett projekt istället för att ta bort det om det redan finns inrapporterad tid på det."
-            }
-          ]
-        },
-        {
-          "id": "organizations",
-          "title": "Organisationer",
-          "icon": "Building2",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Hantera organisationsträdet med <b>överordnad organisation</b> och <b>ansvarig chef</b> (en linjechef). Nivåerna visualiseras när du väljer organisation för användare, team och projekt."
-            },
-            {
-              "type": "p",
-              "text": "Linjechefer når automatiskt underliggande organisationer i hierarkin vid godkännande och justering. Godkännare ser enbart exakt de organisationer som lagts till på deras konto."
-            }
-          ]
-        },
-        {
-          "id": "teams",
-          "title": "Team",
-          "icon": "UsersRound",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Skapa, ändra och ta bort team. Varje team kopplas till en organisation."
-            },
-            {
-              "type": "p",
-              "text": "Medarbetares teamtillhörighet sätts under <b>Användare</b> och visas bland annat i <i>Mina anställda</i>. Linjechefer tillhör aldrig ett team – om en medarbetare får rollen linjechef tas en eventuell teamkoppling bort automatiskt."
-            }
-          ]
-        },
-        {
-          "id": "objects",
-          "title": "Objekt och CI",
-          "icon": "Server",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Underhåll registret över objekt och CI-poster. Sjusiffriga objektnummer härifrån används på projekt av typen <i>System, tjänst eller objekt</i>."
-            }
-          ]
-        },
-        {
-          "id": "customers",
-          "title": "Kunder",
-          "icon": "Building2",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Hantera kundregistret. Kunder kopplas till projekt och används i rapporter och fakturaunderlag."
-            }
-          ]
-        },
-        {
-          "id": "activities",
-          "title": "Aktiviteter",
-          "icon": "ListChecks",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Aktiviteter är generiska och tillgängliga för alla projekt och användare som standard."
-            },
-            {
-              "type": "p",
-              "text": "I aktivitetsdialogen kan du både välja <b>användargrupp</b> (alla, endast medarbetare eller endast chefer) och aktivera <b>Lås till specifika projekt</b> så att aktiviteten bara visas där den hör hemma."
-            }
-          ]
-        },
-        {
-          "id": "absence",
-          "title": "Frånvaro",
-          "icon": "CalendarOff",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Hantera frånvaroorsaker (t.ex. semester, sjuk, VAB, föräldraledig). Dessa visas i tidregistreringen när användaren väljer projektet <i>Frånvaro</i>."
-            }
-          ]
-        },
-        {
-          "id": "time-types",
-          "title": "Tidstyper",
-          "icon": "Timer",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Konfigurera vilka tidstyper som finns (normaltid, enkel övertid, kvalificerad övertid m.fl.) samt om de är debiterbara."
-            }
-          ]
-        },
-        {
-          "id": "bridge-days",
-          "title": "Klämdagar",
-          "icon": "CalendarX",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Markera klämdagar för året. Dessa markeras i veckovyn som arbetsfria dagar tillsammans med svenska helgdagar."
-            }
-          ]
-        },
         {
           "id": "users",
           "title": "Användare",
@@ -569,21 +452,23 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Lista över alla användare, deras organisation, team och roller. Använd sökfältet för att söka på <b>namn</b>, <b>e-post</b>, <b>team</b>, <b>organisation</b>, <b>roll</b> eller <i>väntar</i> (för väntande organisationsval)."
+              "text": "Lista över alla användare med organisation, team, roller och senaste inloggning. Sök på <b>namn</b>, <b>e-post</b>, <b>team</b>, <b>organisation</b> eller <b>roll</b>, eller skriv <i>väntar</i> för att hitta organisationsval som ska bekräftas."
             },
             {
               "type": "ul",
               "items": [
-                "Tilldela eller ta bort rollerna <b>Admin</b>, <b>Linjechef</b>, <b>Godkännare</b> och <b>Projektportföljansvarig</b>.",
-                "Välj användarens <b>organisation</b> och <b>team</b> (teamvalet är låst för linjechefer).",
-                "<b>Bekräfta organisation</b> för nya Microsoft SSO-användare som markerats med <i>Väntar på bekräftelse</i>.",
-                "<b>Importera användare</b> via Excel/CSV med nedladdningsbar mall, förhandsgranskning och automatiska startlösenord som måste bytas vid första inloggningen.",
-                "Återställa lösenord för e-postkonton (användaren tvingas välja nytt vid nästa inloggning)."
+                "<b>Skapa användare</b> med ett temporärt lösenord som måste bytas vid första inloggningen.",
+                "<b>Importera användare</b> från Excel eller CSV, högst 100 åt gången. Ladda ner mallen, kontrollera raderna och bekräfta. Ladda också ner resultatfilen med startlösenorden innan du stänger – de går inte att hämta igen. Inga mejl skickas, och befintliga användare ändras aldrig.",
+                "Ge eller ta bort rollerna <b>Admin</b>, <b>Linjechef</b>, <b>Godkännare</b> och <b>Projektportföljansvarig</b>. En användare kan ha flera roller.",
+                "Välj <b>organisation</b> och <b>team</b>. Linjechefer kan inte ha ett team.",
+                "Välj <b>Godkänner för organisationer</b> för linjechefer och godkännare. En linjechefs egen organisation ingår alltid.",
+                "<b>Bekräfta organisation</b> för nya Microsoft-användare med texten <i>Väntar på bekräftelse</i>.",
+                "<b>Sätt lösenord</b> för konton med e-postinloggning. Det går inte för konton som bara använder Microsoft."
               ]
             },
             {
               "type": "p",
-              "text": "Nya konton får alltid enbart rollen medarbetare. Administratörs- och chefsroller delas alltid ut manuellt av en administratör."
+              "text": "Nya konton är medarbetare tills en administratör ger dem en annan roll. Vid import kan även rollerna Linjechef och Godkännare anges i filen, men aldrig Admin."
             }
           ]
         },
@@ -594,18 +479,55 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Skapa och ladda ned faktureringsunderlag för godkänd debiterbar tid under vald period. Tidigare skapade exporter sparas med sitt ursprungliga innehåll."
+              "text": "Välj år och månad och skapa en CSV-fil med godkända debiterbara timmar per projekt, aktivitet och tidstyp. Alla filer sparas i listan och kan laddas ner igen eller tas bort. En sparad fil ändras inte om timmar justeras senare."
+            },
+            {
+              "type": "p",
+              "text": "Bara projekt som har en <b>kund</b> eller ett <b>CAPEX-nummer</b> kommer med. Ett POB-nummer eller OPEX-nummer räcker inte, så välj kund på projekt som ska debiteras."
             }
           ]
         },
         {
-          "id": "portfolio",
-          "title": "Projektportfölj",
-          "icon": "Briefcase",
+          "id": "history",
+          "title": "Historik",
+          "icon": "History",
           "blocks": [
             {
               "type": "p",
-              "text": "Öppnas under <b>Rapporter → Projektportfölj</b> av administratörer, linjechefer och projektportföljansvariga. Visar enbart utvecklingsprojekt med totalsummor och budgetläge – aldrig enskilda tidrader eller frånvaro."
+              "text": "Visar ändringar av tidposter: vem som skapade, ändrade eller tog bort en post och när. Filtrera på användare och händelse. De 500 senaste händelserna i urvalet visas."
+            }
+          ]
+        },
+        {
+          "id": "projects",
+          "title": "Projekt",
+          "icon": "FolderKanban",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Skapa, ändra, inaktivera eller ta bort projekt. Aktiva projekt visas från början. Sök på namn, kund, nummer eller skapare, och filtrera på projekttyp, status och organisation."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "<b>Aktivitetstyp</b> är obligatorisk. Äldre projekt som saknar aktivitetstyp måste få en innan de kan ändras eller inaktiveras. Dolda aktivitetstyper kan bara väljas av administratörer.",
+                "<b>Projekttyp</b> väljs inte längre på projekt. Projekt som redan har en typ behåller den och dess regler: <i>Gemensamt</i> underhålls bara av administratörer, <i>Chef</i> kan alltid väljas av linjechefer och <i>System, tjänst eller objekt</i> kräver ett sjusiffrigt objektnummer. Nya projekt får ingen projekttyp.",
+                "<b>OPEX eller CAPEX:</b> fem siffror, OPEX börjar på 1 och CAPEX på 9. Ett projekt kan bara ha ett av dem. I tidregistreringen visas båda som projektnummer, och CAPEX med förklaringen investering.",
+                "<b>POB-nummer:</b> minst sju siffror, för projekt som ska debiteras. Då kan bara debiterbara tidstyper väljas.",
+                "<b>Åtkomst:</b> öppna projektet för alla användare, eller välj organisationer och medlemmar som får rapportera tid.",
+                "<b>Aktiviteter och tidstyp:</b> <i>Endast egna aktiviteter</i> visar bara aktiviteter som är kopplade till projektet. Stänger du av <i>Kräv val av tidstyp</i> sparas all tid som normaltid.",
+                "<b>Visa som standardrad för alla</b> lägger projektet som en rad i tidregistreringen varje vecka.",
+                "<b>Timbudget och projektledare:</b> alla registrerade timmar räknas, med varning vid 80 % och när budgeten överskrids. Projektledare kan läsa all tid på projektet.",
+                "<b>Avslutsdatum:</b> med ett framtida datum är projektet aktivt fram till datumet och avslutas automatiskt när det infaller."
+              ]
+            },
+            {
+              "type": "p",
+              "text": "Linjechefer kan underhålla alla projekt utom av typen Gemensamt, men medlemmar, organisationer och projektledare bara på projekt de har skapat eller leder. Skapandedatum och skapare sätts automatiskt."
+            },
+            {
+              "type": "p",
+              "text": "Ett projekt med tidrapporter kan inte tas bort. Systemet erbjuder då att inaktivera det."
             }
           ]
         },
@@ -616,27 +538,307 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Oföränderlig logg över administrativa ändringar i systemet (t.ex. roller, användare, organisationer, team och projekt) med vem som gjorde ändringen och när. Endast läsbar för administratörer."
+              "text": "Visar vem som har ändrat användare, roller, vikarier, projekt och konfigurationsdata, med tidigare och nytt värde. Filtrera på datum och typ, och sök på person eller objekt. Loggen kan inte ändras eller rensas och är bara synlig för administratörer."
+            },
+            {
+              "type": "p",
+              "text": "Ändringar av registrerad tid visas i stället under <i>Historik</i>."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Konfigurationsdata",
+      "icon": "ListChecks",
+      "description": "Register som styr vilka val som finns i systemet. Menyn visas bara för administratörer.",
+      "items": [
+        {
+          "id": "activities",
+          "title": "Aktiviteter",
+          "icon": "ListChecks",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Aktiviteter väljs i tidregistreringen och beskriver vad man har arbetat med. De gäller alla projekt och alla användare om du inte begränsar dem."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "<b>Användargrupp:</b> alla, medarbetare eller chefer. Med chefer menas linjechefer. Administratörer kan välja alla aktiviteter.",
+                "<b>Lås till specifika projekt:</b> aktiviteten visas bara på de projekt du väljer.",
+                "<b>Aktiv:</b> stäng av aktiviteter som inte längre ska kunna väljas. Tidigare registreringar finns kvar."
+              ]
             }
           ]
         },
         {
+          "id": "activity-types",
+          "title": "Aktivitetstyper",
+          "icon": "ListChecks",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Aktivitetstyper kategoriserar projekt, till exempel <i>1160 – Overhead kostnader</i>. De är inte samma sak som aktiviteterna i tidregistreringen."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "Ange ett unikt nummer med fyra siffror och en beskrivning. Inledande nollor behålls.",
+                "Markera <b>Dold</b> om bara administratörer ska kunna välja aktivitetstypen på projekt. Projekt som redan har den påverkas inte.",
+                "En aktivitetstyp som används på ett projekt kan inte tas bort."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "absence",
+          "title": "Frånvaro",
+          "icon": "CalendarOff",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Hantera frånvaroorsaker, till exempel semester, sjukdom, VAB och föräldraledig. De visas när användaren väljer <i>Frånvaro</i> i tidregistreringen."
+            },
+            {
+              "type": "p",
+              "text": "Med <b>Visa som standardrad för alla</b> läggs orsaken som en rad i tidregistreringen varje vecka."
+            }
+          ]
+        },
+        {
+          "id": "customers",
+          "title": "Kunder",
+          "icon": "Building2",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Hantera kunder med kontaktuppgifter och anteckningar. Kunden väljs på projektet och visas i tidregistrering, rapporter och debiteringsexport."
+            }
+          ]
+        },
+        {
+          "id": "bridge-days",
+          "title": "Klämdagar",
+          "icon": "CalendarX",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Lägg till klämdagar med datum och namn. De visas som lediga dagar i tidregistreringen, med 0 förväntade timmar. Svenska helgdagar finns redan och behöver inte läggas till."
+            }
+          ]
+        },
+        {
+          "id": "admin-help",
+          "title": "Manual (admin)",
+          "icon": "ScrollText",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Den här manualen. Den kan bara läsas av administratörer. Användarmanualen finns under <b>Manual</b> i huvudmenyn."
+            }
+          ]
+        },
+        {
+          "id": "objects",
+          "title": "Objekt och CI",
+          "icon": "Server",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Underhåll registret över objekt och CI-poster. Systemnamn och ägande organisation är obligatoriska, liksom minst ett av CI-nummer och objektnummer. Objektnumret har sju siffror. Tjänstetyperna Anpassad drift och Anpassad förvaltning kräver en kund."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "Sök och sortera i listan, och lägg till eller ändra poster.",
+                "Importera från Excel eller CSV med hjälp av mallen. Befintliga objekt ändras aldrig av importen.",
+                "Objekt tas inte bort, utan inaktiveras."
+              ]
+            },
+            {
+              "type": "p",
+              "text": "Registret är fristående. Objektnummer på projekt skrivs in för sig och hämtas inte härifrån."
+            }
+          ]
+        },
+        {
+          "id": "organizations",
+          "title": "Organisationer",
+          "icon": "Building2",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Hantera organisationsträdet. Varje organisation kan ha en <b>överordnad organisation</b> och en <b>ansvarig chef</b>, som måste ha rollen linjechef."
+            },
+            {
+              "type": "p",
+              "text": "Linjechefer når alla organisationer under sin egen. Uppgiften om ansvarig chef är information och ändrar inga behörigheter – de styrs av rollen och organisationen under <i>Användare</i>."
+            },
+            {
+              "type": "p",
+              "text": "Tar du bort en organisation mister dess användare kopplingen, och underliggande organisationer flyttas till högsta nivån. Flytta eller ta bort kopplade team först."
+            }
+          ]
+        },
+        {
+          "id": "teams",
+          "title": "Team",
+          "icon": "UsersRound",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Skapa, ändra och ta bort team. Varje team tillhör en organisation."
+            },
+            {
+              "type": "p",
+              "text": "Vilka som ingår väljer du under <i>Administration → Användare</i>. Linjechefer tillhör aldrig ett team, så när någon får den rollen tas teamet bort automatiskt. Team påverkar inga behörigheter."
+            }
+          ]
+        },
+        {
+          "id": "time-types",
+          "title": "Tidstyper",
+          "icon": "Timer",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Hantera tidstyper som normaltid och övertid. Ange namn, faktor, sorteringsordning och om tiden är <b>debiterbar</b>."
+            },
+            {
+              "type": "p",
+              "text": "Debiterbara tidstyper är de enda som kan väljas på projekt med POB-nummer, och de enda som kommer med i debiteringsexporten. Bara aktiva tidstyper visas i tidregistreringen."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Chef",
+      "icon": "FileCheck",
+      "description": "Visas för administratörer och linjechefer.",
+      "items": [
+        {
+          "id": "approvals",
+          "title": "Godkännanden",
+          "icon": "FileCheck",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Här granskas inskickade veckor. Antalet väntande veckor visas som en gul siffra på menyn <i>Chef</i>. Administratörer ser alla medarbetares veckor."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "<b>Godkänn vecka</b> låser timmarna. Markera flera veckor och välj <b>Godkänn valda</b> för att godkänna dem samtidigt.",
+                "<b>Skicka tillbaka</b> återsänder veckan, med en valfri kommentar som medarbetaren ser på veckan.",
+                "Under fliken <b>Godkända</b> kan du välja <b>Återkalla godkännande</b> eller skicka tillbaka veckan.",
+                "Administratörer och linjechefer kan rätta timmar direkt i listan. Godkännare och vikarier kan bara granska."
+              ]
+            },
+            {
+              "type": "p",
+              "text": "Linjechefer når sin egen organisation och extra tilldelade organisationer, inklusive allt som ligger under dem. Godkännare når bara tilldelade organisationer, och vikarier samma veckor som den de ersätter. Ingen av dem kan godkänna sin egen tid."
+            },
+            {
+              "type": "p",
+              "text": "En administratör ser även sin egen vecka i listan, och systemet hindrar inte att den godkänns. Låt någon annan godkänna din tid."
+            }
+          ]
+        },
+        {
+          "id": "adjust",
+          "title": "Justera tidrapport",
+          "icon": "Wrench",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Administratörer kan lägga till, ändra och ta bort tid för alla användare, linjechefer inom sitt eget ansvarsområde."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "Godkänd tid är låst. Välj <b>Lås upp godkända</b> först, så blir timmarna utkast.",
+                "<b>Skicka tillbaka till användaren</b> återsänder inskickad tid.",
+                "Tid som läggs till eller låses upp blir utkast och måste skickas in av användaren innan den kan godkännas.",
+                "Ny tid läggs till med normaltid. Tidstypen kan inte väljas här."
+              ]
+            },
+            {
+              "type": "p",
+              "text": "Linjechefer kan inte justera sin egen tid, och vikarier och godkännare saknar justeringsrätt. Alla ändringar visas under <i>Administration → Historik</i>."
+            }
+          ]
+        },
+        {
+          "id": "employees",
+          "title": "Mina anställda",
+          "icon": "Users",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Administratörer ser alla användare, chefer och godkännare dem de ansvarar för. Sidan visar <b>organisation</b>, <b>team</b>, <b>senaste inloggning</b> och <b>senaste tidregistrering</b> och går att söka i."
+            }
+          ]
+        },
+        {
+          "id": "deputies",
+          "title": "Vikarier",
+          "icon": "UserCheck",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Lägg upp en tidsbegränsad vikarie för en linjechef eller godkännare. Administratörer kan göra det för alla, chefer och godkännare bara för sig själva. Uppdrag kan pausas, aktiveras och tas bort."
+            },
+            {
+              "type": "p",
+              "text": "Vikarien får granska och godkänna samma veckor som den ersatta personen, men aldrig sin egen tid. Rätten att justera tid ingår inte, och uppdraget kan inte lämnas vidare."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Rapporter",
+      "icon": "BarChart3",
+      "description": "Uppföljning av tid och projekt.",
+      "items": [
+        {
           "id": "reports",
-          "title": "Rapporter & export",
+          "title": "Rapporter och export",
           "icon": "BarChart3",
           "blocks": [
             {
               "type": "p",
-              "text": "Under <i>Rapporter</i> finns vyer för <b>Översikt</b>, <b>Per kund</b>, <b>Per projekt</b>, <b>Per användare</b> och <b>Export</b>."
+              "text": "Rapportsidan har <b>Min rapport</b>, där administratörer kan välja vilken användare som visas, och <b>Projektrapport</b>, som visar all tid på ett valt projekt och hur timbudgeten används."
             },
             {
               "type": "p",
-              "text": "Filtrera på datumintervall, användare, projekt eller kund."
+              "text": "Välj mellan <b>Översikt</b>, <b>Veckotabell</b>, <b>Dagtabell</b> och <b>Export</b>. Projektrapporten har även <b>Per aktivitet & användare</b>."
             },
             {
               "type": "p",
-              "text": "Exportera vecko- och dagrapporter samt aktivitet per användare till Excel, eller skapa en sammanfattning som PDF.",
+              "text": "Filtrera på period och status. Från början visas bara godkända timmar för innevarande månad."
+            },
+            {
+              "type": "p",
+              "text": "Exportera urvalet till Excel eller PDF.",
               "icon": "FileSpreadsheet"
+            }
+          ]
+        },
+        {
+          "id": "portfolio",
+          "title": "Projektportfölj",
+          "icon": "Briefcase",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Visar projekt med projekttypen Utvecklingsprojekt, med timbudget, nedlagd tid och projektledare. Filtrera och exportera till Excel. Bara summor per projekt visas, aldrig enskilda tidrader eller frånvaro."
+            },
+            {
+              "type": "p",
+              "text": "Öppnas av administratörer, linjechefer och användare med rollen projektportföljansvarig. Eftersom projekttyp inte längre kan väljas kommer nya projekt inte med i portföljen."
             }
           ]
         }
@@ -647,43 +849,23 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
       "blocks": [
         {
           "type": "p",
-          "text": "• Endast administratörer ser administrationsmenyn och de fullständiga rapporterna."
+          "text": "• Menyerna <i>Administration</i> och <i>Konfigurationsdata</i> visas bara för administratörer. Linjechefer hittar <i>Projekt</i> under <i>Chef</i>."
         },
         {
           "type": "p",
-          "text": "• Godkännare har bara åtkomst till sidan <i>Godkännanden</i>, inte resten av administrationen."
+          "text": "• Godkännare når <i>Godkännanden</i> i huvudmenyn och därifrån <i>Mina anställda</i> och <i>Hantera vikarier</i>. Vikarier når bara <i>Godkännanden</i>."
         },
         {
           "type": "p",
-          "text": "• Linjechefer godkänner tidrapporter för sin egen organisation (inklusive underliggande organisationer) och för de organisationer som lagts till under <i>Användare</i>. En linjechef kan inte godkänna sin egen tid."
+          "text": "• Nya Microsoft-användare väljer själva organisation vid första inloggningen, men valet ger ingen åtkomst förrän du har bekräftat det under <i>Användare</i>."
         },
         {
           "type": "p",
-          "text": "• Linjechefer kan under menyn <i>Chef</i> även justera tidrapporter för medarbetare i de organisationer de själva ansvarar för, aldrig sin egen eller i rollen som vikarie."
+          "text": "• Introduktionsfilmen visas en gång för nya användare och finns sedan kvar under <i>Manual</i>."
         },
         {
           "type": "p",
-          "text": "• Nya Microsoft SSO-användare väljer själva organisation vid första inloggningen, men valet ger ingen åtkomst förrän en administratör har bekräftat det under <i>Användare</i>."
-        },
-        {
-          "type": "p",
-          "text": "• Nya konton blir alltid vanliga medarbetare; ingen blir administratör automatiskt."
-        },
-        {
-          "type": "p",
-          "text": "• <i>Projektportfölj</i> visas för administratörer, linjechefer och användare med rollen projektportföljansvarig, som delas ut under <i>Användare</i>. Där visas bara utvecklingsprojekt, och bara summor per projekt, inga enskilda tidrader."
-        },
-        {
-          "type": "p",
-          "text": "• Återställning av lösenord görs via <i>Användare</i> – användaren tvingas välja ett nytt vid nästa inloggning."
-        },
-        {
-          "type": "p",
-          "text": "• Återsända veckor får en kommentar så användaren förstår vad som behöver justeras."
-        },
-        {
-          "type": "p",
-          "text": "• Justeringar på en användares vecka loggas i <i>Historik</i>, och administrativa ändringar loggas i <i>Revisionslogg</i>."
+          "text": "• Skapa aktivitetstyper innan ni lägger upp projekt. Utan aktivitetstyp kan projekt inte sparas."
         }
       ]
     }
