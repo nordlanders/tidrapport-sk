@@ -43,8 +43,9 @@ export function ProjectPicker<T extends PickerProject>({
   const showAbsence = ABSENCE_LABEL.toLocaleLowerCase('sv-SE').includes(search.trim().toLocaleLowerCase('sv-SE'));
 
   function changeOpen(next: boolean) {
+    // Cleared on opening, so the full list does not flash while the closing animation runs.
+    if (next) setSearch('');
     setOpen(next);
-    if (!next) setSearch('');
   }
 
   function choose(next: string) {
@@ -53,6 +54,14 @@ export function ProjectPicker<T extends PickerProject>({
   }
 
   const mark = (id: string) => <Check aria-hidden className={cn('mr-2 h-4 w-4 shrink-0', id !== value && 'invisible')} />;
+
+  const absence = showAbsence && (
+    <CommandGroup>
+      <CommandItem value={absenceValue} onSelect={() => choose(absenceValue)}>
+        {mark(absenceValue)}{ABSENCE_LABEL}
+      </CommandItem>
+    </CommandGroup>
+  );
 
   return (
     <Popover open={open} onOpenChange={changeOpen}>
@@ -65,7 +74,7 @@ export function ProjectPicker<T extends PickerProject>({
           aria-label={selectedName ? `Välj projekt, valt: ${selectedName}` : 'Välj projekt'}
           className="w-full min-w-0 justify-between font-normal"
         >
-          <span className={cn('truncate', !selectedName && 'text-muted-foreground')}>{selectedName ?? placeholder}</span>
+          <span className="truncate">{selectedName ?? placeholder}</span>
           <ChevronsUpDown aria-hidden className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -79,13 +88,7 @@ export function ProjectPicker<T extends PickerProject>({
           />
           <CommandList>
             <CommandEmpty>Inga projekt matchar sökningen.</CommandEmpty>
-            {showAbsence && (
-              <CommandGroup>
-                <CommandItem value={absenceValue} onSelect={() => choose(absenceValue)}>
-                  {mark(absenceValue)}{ABSENCE_LABEL}
-                </CommandItem>
-              </CommandGroup>
-            )}
+            {!search.trim() && absence}
             {GROUPS.map(([heading, isObject]) => {
               const options = matches.filter((project) => project.is_object_project === isObject);
               return options.length > 0 && (
@@ -97,7 +100,7 @@ export function ProjectPicker<T extends PickerProject>({
                         {mark(project.id)}
                         <span className="min-w-0">
                           <span className="block break-words">{project.name}</span>
-                          {details && <span className="block break-words text-xs text-muted-foreground">{details}</span>}
+                          {details && <span className="block break-words text-xs opacity-80">{details}</span>}
                         </span>
                       </CommandItem>
                     );
@@ -105,6 +108,8 @@ export function ProjectPicker<T extends PickerProject>({
                 </CommandGroup>
               );
             })}
+            {/* After the projects when searching, so Enter picks the best project match. */}
+            {search.trim() && absence}
           </CommandList>
         </Command>
       </PopoverContent>

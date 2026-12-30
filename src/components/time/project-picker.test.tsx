@@ -36,6 +36,8 @@ describe('ProjectPicker', () => {
     expect(names()).toEqual(['Heroma']);
     search('frånv');
     expect(names()).toEqual(['Frånvaro']);
+    search('a');
+    expect(names().at(-1)).toBe('Frånvaro');
     search('finns inte');
     expect(screen.getByText('Inga projekt matchar sökningen.')).toBeTruthy();
   });
