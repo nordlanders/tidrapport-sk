@@ -386,6 +386,13 @@
       "when": 1798582901374,
       "tag": "0054_limit_line_manager_activity_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798613916952,
+      "tag": "0055_limit_project_members_to_own_membership",
+      "breakpoints": true
     }
   ]
 }
