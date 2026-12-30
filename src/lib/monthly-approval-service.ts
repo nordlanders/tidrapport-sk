@@ -21,10 +21,10 @@ interface MonthlyApprovalRpcRow {
 }
 
 /** Reads every page so the report never silently stops at the API's row cap. */
-export async function fetchMonthlyApprovalReport(month: string): Promise<MonthlyApprovalPerson[]> {
+async function readPeople(source: 'monthly_approval_report' | 'monthly_week_statuses', month: string): Promise<MonthlyApprovalPerson[]> {
   const rows: MonthlyApprovalRow[] = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
-    const { data, error } = await supabase.rpc('monthly_approval_report', { _month: `${month}-01` })
+    const { data, error } = await supabase.rpc(source, { _month: `${month}-01` })
       .order('user_id')
       .order('week_start')
       .range(offset, offset + PAGE_SIZE - 1);
@@ -47,3 +47,11 @@ export async function fetchMonthlyApprovalReport(month: string): Promise<Monthly
   }
   return groupMonthlyApprovalRows(rows);
 }
+
+/** People with at least one week that is not fully approved. */
+export const fetchMonthlyApprovalReport = (month: string): Promise<MonthlyApprovalPerson[]> =>
+  readPeople('monthly_approval_report', month);
+
+/** Everyone the caller may follow up, fully approved people included. */
+export const fetchMonthlyWeekStatuses = (month: string): Promise<MonthlyApprovalPerson[]> =>
+  readPeople('monthly_week_statuses', month);

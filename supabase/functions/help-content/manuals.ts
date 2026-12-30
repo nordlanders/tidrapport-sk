@@ -772,11 +772,20 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Välj år och månad och skapa en CSV-fil med alla godkända projekttimmar per projekt, aktivitet och tidstyp. Kolumnen <b>Debiterbar</b> visar om timmarna är debiterbara, och längst ned finns summan av alla timmar och av de debiterbara. Varje rad har kategori, faktor, timpris och belopp i kronor. Timmar utan timpris får inget belopp. Alla filer sparas i listan och kan laddas ner igen eller tas bort. En sparad fil ändras inte om timmar justeras senare."
+              "text": "Välj år och månad och skapa en Excel-fil med fyra flikar. Alla filer sparas i listan och kan laddas ner igen eller tas bort. En sparad fil ändras inte om timmar justeras senare. Äldre filer är i CSV-format."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "<b>Debiteringsunderlag:</b> godkända projekttimmar per projekt, aktivitet och tidstyp, med aktivitetsnummer och projektets övriga uppgifter. Kolumnen <b>Debiterbar</b> visar vad som ska debiteras. Timmar utan timpris får inget belopp.",
+                "<b>Summering:</b> all inrapporterad tid per projekt, uppdelad på godkänd, inskickad, återsänd och utkast. Frånvaro har en egen rad.",
+                "<b>Helt godkända:</b> användare som har rapporterat in alla veckor och fått dem godkända.",
+                "<b>Ej helt godkända:</b> användare med veckor kvar, vilka veckor det gäller och deras status."
+              ]
             },
             {
               "type": "p",
-              "text": "Alla projekt kommer med, även de som saknar kund eller projektnummer. Frånvaro ingår inte."
+              "text": "Alla projekt kommer med, även de som saknar kund eller projektnummer. En vecka är godkänd först när alla dess tidrader är godkända. En vecka över ett månadsskifte räknas i sin helhet, och framtida veckor räknas inte."
             }
           ]
         },

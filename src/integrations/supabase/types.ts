@@ -278,18 +278,20 @@ export type Database = {
           period_year: number
           row_count: number
           total_hours: number
+          xlsx_base64: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
-          csv_content: string
+          csv_content?: string
           filename: string
           id?: string
           period_month: number
           period_year: number
           row_count?: number
           total_hours?: number
+          xlsx_base64?: string | null
         }
         Update: {
           created_at?: string
@@ -301,6 +303,7 @@ export type Database = {
           period_year?: number
           row_count?: number
           total_hours?: number
+          xlsx_base64?: string | null
         }
         Relationships: []
       }
@@ -1485,6 +1488,20 @@ export type Database = {
         Returns: boolean
       }
       monthly_approval_report: {
+        Args: { _month: string }
+        Returns: {
+          email: string
+          full_name: string
+          organization_id: string
+          organization_name: string
+          total_hours: number
+          user_id: string
+          week_end: string
+          week_start: string
+          week_status: string
+        }[]
+      }
+      monthly_week_statuses: {
         Args: { _month: string }
         Returns: {
           email: string

@@ -9,10 +9,11 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
-import { supabase } from '@/integrations/supabase/client';
-import { buildBillingCsv, buildBillingRows, formatBillingHours } from '@/lib/billing-export';
+import { formatBillingHours } from '@/lib/billing-export';
+import {
+  createBillingExport, deleteBillingExport, downloadBillingExport, fetchBillingExports, type BillingExport,
+} from '@/lib/billing-export-service';
 import { formatKronor } from '@/lib/hourly-rates';
-import { fetchBillingBasis } from '@/lib/time-entries-service';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { Download, FileSpreadsheet, Loader2, Trash2 } from 'lucide-react';
@@ -23,17 +24,6 @@ const MONTHS = [
   'Januari', 'Februari', 'Mars', 'April', 'Maj', 'Juni',
   'Juli', 'Augusti', 'September', 'Oktober', 'November', 'December',
 ];
-
-interface BillingExport {
-  id: string;
-  period_year: number;
-  period_month: number;
-  filename: string;
-  row_count: number;
-  total_hours: number;
-  created_at: string;
-  created_by: string | null;
-}
 
 function pad(n: number) {
   return String(n).padStart(2, '0');
@@ -46,19 +36,6 @@ function monthRange(year: number, month: number): { from: string; to: string } {
   const lastDay = new Date(nextYear, nextMonth - 1, 0).getDate();
   const to = `${year}-${pad(month)}-${pad(lastDay)}`;
   return { from, to };
-}
-
-function downloadCsv(filename: string, content: string) {
-  // Add BOM so Excel opens as UTF-8
-  const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
 }
 
 export default function AdminBillingExportPage() {
@@ -76,20 +53,17 @@ export default function AdminBillingExportPage() {
     return [y - 2, y - 1, y, y + 1];
   }, [now]);
 
+  const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Okänt fel');
+
   async function loadExports() {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('billing_exports')
-      .select('id, period_year, period_month, filename, row_count, total_hours, created_at, created_by')
-      .order('period_year', { ascending: false })
-      .order('period_month', { ascending: false })
-      .order('created_at', { ascending: false });
-    if (error) {
-      toast({ title: 'Kunde inte läsa in exporter', description: error.message, variant: 'destructive' });
-    } else {
-      setExports((data ?? []) as BillingExport[]);
+    try {
+      setExports(await fetchBillingExports());
+    } catch (err) {
+      toast({ title: 'Kunde inte läsa in exporter', description: errorText(err), variant: 'destructive' });
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   useEffect(() => {
@@ -100,73 +74,41 @@ export default function AdminBillingExportPage() {
     if (!user) return;
     setGenerating(true);
     try {
-      const { from, to } = monthRange(year, month);
-
-      const { entries, timeTypes, projects, activityNames } = await fetchBillingBasis(from, to);
-      const rows = buildBillingRows(entries, timeTypes, projects, activityNames);
-      if (rows.length === 0) {
-        toast({
-          title: 'Inga godkända timmar',
-          description: `Inga godkända projekttimmar hittades för ${MONTHS[month - 1]} ${year}.`,
-        });
+      const result = await createBillingExport({ year, month, ...monthRange(year, month) }, format(new Date(), 'yyyyMMdd-HHmmss'), user.id);
+      if (!result) {
+        toast({ title: 'Ingen inrapporterad tid', description: `Ingen tid är registrerad för ${MONTHS[month - 1]} ${year}.` });
         return;
       }
-
-      const { csv, totalHours, billableHours, totalAmount, unpricedHours } = buildBillingCsv(rows);
-      const stamp = format(new Date(), 'yyyyMMdd-HHmmss');
-      const filename = `debitering_${year}-${pad(month)}_${stamp}.csv`;
-
-      const { data: inserted, error: insErr } = await supabase
-        .from('billing_exports')
-        .insert({
-          period_year: year,
-          period_month: month,
-          filename,
-          csv_content: csv,
-          row_count: rows.length,
-          total_hours: Number(totalHours.toFixed(2)),
-          created_by: user.id,
-        })
-        .select('id, period_year, period_month, filename, row_count, total_hours, created_at, created_by')
-        .single();
-      if (insErr) throw insErr;
-
-      downloadCsv(filename, csv);
+      const { saved, rowCount, totalHours, billableHours, totalAmount, unpricedHours } = result;
       toast({
         title: 'Debiteringsfil skapad',
-        description: `${rows.length} rader, ${formatBillingHours(totalHours)} timmar, varav ${formatBillingHours(billableHours)} debiterbara. Belopp: ${formatKronor(totalAmount)}.${unpricedHours > 0 ? ` ${formatBillingHours(unpricedHours)} timmar saknar timpris och ingår inte i beloppet.` : ''}`,
+        description: `${rowCount} rader, ${formatBillingHours(totalHours)} godkända timmar, varav ${formatBillingHours(billableHours)} debiterbara. Belopp: ${formatKronor(totalAmount)}.${unpricedHours > 0 ? ` ${formatBillingHours(unpricedHours)} timmar saknar timpris och ingår inte i beloppet.` : ''}`,
       });
-      setExports((prev) => [inserted as BillingExport, ...prev]);
+      setExports((prev) => [saved, ...prev]);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Okänt fel';
-      toast({ title: 'Kunde inte skapa fil', description: message, variant: 'destructive' });
+      toast({ title: 'Kunde inte skapa fil', description: errorText(err), variant: 'destructive' });
     } finally {
       setGenerating(false);
     }
   }
 
   async function handleDownload(id: string, filename: string) {
-    const { data, error } = await supabase
-      .from('billing_exports')
-      .select('csv_content')
-      .eq('id', id)
-      .single();
-    if (error || !data) {
-      toast({ title: 'Kunde inte hämta fil', description: error?.message ?? '', variant: 'destructive' });
-      return;
+    try {
+      await downloadBillingExport(id, filename);
+    } catch (err) {
+      toast({ title: 'Kunde inte hämta fil', description: errorText(err), variant: 'destructive' });
     }
-    downloadCsv(filename, data.csv_content);
   }
 
   async function handleDelete(id: string) {
     if (!confirm('Ta bort denna debiteringsfil?')) return;
-    const { error } = await supabase.from('billing_exports').delete().eq('id', id);
-    if (error) {
-      toast({ title: 'Kunde inte ta bort', description: error.message, variant: 'destructive' });
-      return;
+    try {
+      await deleteBillingExport(id);
+      setExports((prev) => prev.filter((e) => e.id !== id));
+      toast({ title: 'Fil borttagen' });
+    } catch (err) {
+      toast({ title: 'Kunde inte ta bort', description: errorText(err), variant: 'destructive' });
     }
-    setExports((prev) => prev.filter((e) => e.id !== id));
-    toast({ title: 'Fil borttagen' });
   }
 
   return (
@@ -175,9 +117,14 @@ export default function AdminBillingExportPage() {
         <div>
           <h1 className="text-2xl font-semibold">Debiteringsexport</h1>
           <p className="text-sm text-muted-foreground">
-            Skapa en CSV-fil med alla godkända projekttimmar för en vald månad. Kolumnen Debiterbar
-            visar vilka timmar som ska debiteras, och varje rad får timpris och belopp. Alla genererade filer sparas här, även om samma period exporteras flera gånger.
+            Skapa en Excel-fil för en vald månad. Alla genererade filer sparas här, även om samma period exporteras flera gånger.
           </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            <li>Debiteringsunderlag: godkända projekttimmar med aktivitetsnummer och projektets övriga uppgifter, timpris och belopp.</li>
+            <li>Summering: all inrapporterad tid per projekt, uppdelad på status.</li>
+            <li>Helt godkända: användare med alla veckor inrapporterade och godkända.</li>
+            <li>Ej helt godkända: användare med veckor kvar, och vilka veckor det gäller.</li>
+          </ul>
         </div>
 
         <Card>
@@ -210,7 +157,7 @@ export default function AdminBillingExportPage() {
             </div>
             <Button onClick={handleGenerate} disabled={generating} className="gap-2">
               {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
-              Skapa och ladda ner CSV
+              Skapa och ladda ner Excel
             </Button>
           </CardContent>
         </Card>

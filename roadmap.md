@@ -127,3 +127,6 @@
 - [x] Egna manualer för chef, ekonomi, projektportfölj och administratör, bara synliga för rollen.
 - [x] Användarmanualen uppdaterad.
 - [ ] Rollfilmer: användaren valde att inte göra dem nu. Manus finns i .lovable/reviews/rollfilmer-manus.md; lägg färdiga filmer i manualFilms.
+
+# Debiteringsexport med flikar
+- [x] Projektets attribut (aktivitetsnummer m.m.), Summering, Helt godkända och Ej helt godkända i Excel-filen.

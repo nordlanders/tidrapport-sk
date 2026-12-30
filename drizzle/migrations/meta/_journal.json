@@ -484,6 +484,13 @@
       "when": 1798666354144,
       "tag": "0068_add_economy_monthly_approval_report",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798667489274,
+      "tag": "0069_billing_export_workbooks_and_week_statuses",
+      "breakpoints": true
     }
   ]
 }

@@ -1,8 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { Database } from '@/integrations/supabase/types';
 import { chunk } from '@/lib/bulk-approval';
-
-type EntryStatus = Database['public']['Enums']['entry_status'];
 
 const PAGE_SIZE = 500;
 const BEFORE_FIRST_ID = '00000000-0000-0000-0000-000000000000';
@@ -54,12 +51,18 @@ export async function fetchReportEntries(from: string, to: string, scope: { user
   return rows.sort(byDate);
 }
 
-/** All approved project time in the period with rate and amount, as the basis for a billing file. */
-async function fetchApprovedWorkEntries(from: string, to: string) {
-  const status: EntryStatus = 'approved';
+/** All project time in the period with status, rate and amount, as the basis for a billing file. */
+async function fetchPricedWorkEntries(from: string, to: string) {
   return readAllById((afterId, limit) => supabase.from('priced_time_entries')
-    .select('id, project_id, activity_id, hours, time_type, time_type_id, employment_type, factor, hourly_rate, amount')
-    .eq('status', status)
+    .select('id, status, project_id, activity_id, hours, time_type, time_type_id, employment_type, factor, hourly_rate, amount')
+    .gte('entry_date', from).lte('entry_date', to)
+    .gt('id', afterId).order('id').limit(limit));
+}
+
+async function fetchAbsenceEntries(from: string, to: string) {
+  return readAllById((afterId, limit) => supabase.from('time_entries')
+    .select('id, status, hours')
+    .eq('is_absence', true)
     .gte('entry_date', from).lte('entry_date', to)
     .gt('id', afterId).order('id').limit(limit));
 }
@@ -80,8 +83,9 @@ export async function deleteTimeEntries(ids: readonly string[]): Promise<Set<str
 
 /** Everything a billing file for the period is built from. */
 export async function fetchBillingBasis(from: string, to: string) {
-  const [entries, timeTypes] = await Promise.all([
-    fetchApprovedWorkEntries(from, to),
+  const [entries, absences, timeTypes] = await Promise.all([
+    fetchPricedWorkEntries(from, to),
+    fetchAbsenceEntries(from, to),
     supabase.from('time_types').select('id, code, billable'),
   ]);
   if (timeTypes.error) throw new Error(timeTypes.error.message);
@@ -89,7 +93,7 @@ export async function fetchBillingBasis(from: string, to: string) {
   const [projects, activities] = await Promise.all([
     Promise.all(unique(entries.map((entry) => entry.project_id)).map(async (ids) => {
       const { data, error } = await supabase.from('projects')
-        .select('id, name, is_capex, economic_project_number, opex_project_number, pob_number, object_number, customer:customers(name)')
+        .select('id, name, is_capex, economic_project_number, opex_project_number, pob_number, object_number, budget_hours, created_at, ended_on, customer:customers(name), activity_type:activity_types(code, name), item:configuration_items(ci_number), managers:project_managers(profile:profiles(full_name, email))')
         .in('id', ids);
       if (error) throw new Error(error.message);
       return data;
@@ -102,6 +106,7 @@ export async function fetchBillingBasis(from: string, to: string) {
   ]);
   return {
     entries,
+    absences,
     timeTypes: timeTypes.data,
     projects: projects.flat(),
     activityNames: new Map(activities.flat().map((activity) => [activity.id, activity.name])),
