@@ -15,6 +15,7 @@ import { fetchObjectActivityIds, isActivityAllowedForProject } from '@/lib/objec
 import { fetchSelectableActivities } from '@/lib/activity-groups-service';
 import { shouldSeedDefaultProject, withoutRedundantProjectPlaceholders } from '@/lib/time-default-rows';
 import { deleteTimeEntries } from '@/lib/time-entries-service';
+import { withSavedNote } from '@/lib/row-notes';
 import { expectedAfterAbsence, summarizeWeekHours } from '@/lib/week-hours';
 import { deleteProjectPlaceholderTemplates, projectsRemovedFromTimesheet } from '@/lib/timesheet-removal-service';
 import { allowedTimeTypeId, timeTypesForProject } from '@/lib/project-billing';
@@ -1486,12 +1487,7 @@ export default function TimePage() {
         toast({ title: 'Fel', description: error.message, variant: 'destructive' });
         return;
       }
-      setRowNotes(p => {
-        const c = { ...p };
-        delete c[sk];
-        delete c[legacySk];
-        return c;
-      });
+      setRowNotes(p => withSavedNote(p, sk, legacySk, next));
     } else {
       const { error } = await supabase
         .from('time_row_notes')
@@ -1503,11 +1499,7 @@ export default function TimePage() {
         toast({ title: 'Fel', description: error.message, variant: 'destructive' });
         return;
       }
-      setRowNotes(p => {
-        const c = { ...p, [sk]: next };
-        delete c[legacySk];
-        return c;
-      });
+      setRowNotes(p => withSavedNote(p, sk, legacySk, next));
     }
   }
 
