@@ -21,7 +21,7 @@ import {
   DropdownMenuRadioItem,
 } from '@/components/ui/dropdown-menu';
 import {
-  Clock, Settings, Users, UsersRound, LogOut, Menu, X, BarChart3,
+  Banknote, Clock, Settings, Users, UsersRound, LogOut, Menu, X, BarChart3,
   ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon, Sun, Moon, Monitor, Briefcase, UserCog, UserCheck, ScrollText, Server
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -64,6 +64,7 @@ const configurationNavItems = [
   { href: '/admin/object-activities', icon: ListChecks, label: 'Standardaktiviteter' },
   { href: '/admin/teams', icon: UsersRound, label: 'Team' },
   { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
+  { href: '/admin/hourly-rates', icon: Banknote, label: 'Timpriser' },
 ];
 
 // Approval and adjustment belong to managers; the administration menu holds system maintenance only.

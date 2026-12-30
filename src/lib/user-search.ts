@@ -1,3 +1,5 @@
+import { employmentTypeLabel } from './hourly-rates';
+
 export interface UserSearchRow {
   full_name: string | null;
   email: string;
@@ -5,6 +7,7 @@ export interface UserSearchRow {
   /** Organization the user asked for and an administrator has not confirmed yet. */
   requested_organization_id?: string | null;
   team_id: string | null;
+  employment_type?: string | null;
   roles: readonly string[];
 }
 
@@ -58,6 +61,7 @@ export function filterUsers<T extends UserSearchRow>(
       ...(user.requested_organization_id
         ? [PENDING_ORGANIZATION_LABEL, organizationNames.get(user.requested_organization_id) ?? '']
         : []),
+      employmentTypeLabel(user.employment_type),
       ...roleSearchValues(user.roles),
     ].map(normalizeSearchValue);
 

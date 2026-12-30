@@ -424,6 +424,34 @@ export type Database = {
         }
         Relationships: []
       }
+      hourly_rates: {
+        Row: {
+          created_at: string
+          employment_type: string
+          hourly_rate: number | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          employment_type: string
+          hourly_rate?: number | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          employment_type?: string
+          hourly_rate?: number | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       organizations: {
         Row: {
           created_at: string
@@ -471,6 +499,7 @@ export type Database = {
         Row: {
           created_at: string
           email: string
+          employment_type: string
           full_name: string | null
           id: string
           must_change_password: boolean
@@ -483,6 +512,7 @@ export type Database = {
         Insert: {
           created_at?: string
           email: string
+          employment_type?: string
           full_name?: string | null
           id: string
           must_change_password?: boolean
@@ -494,6 +524,7 @@ export type Database = {
         Update: {
           created_at?: string
           email?: string
+          employment_type?: string
           full_name?: string | null
           id?: string
           must_change_password?: boolean

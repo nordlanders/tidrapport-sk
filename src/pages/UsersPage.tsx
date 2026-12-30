@@ -20,6 +20,8 @@ import { organizationChoiceLabel, organizationOptions } from '@/lib/organization
 import { LINE_MANAGER_REMOVED_MESSAGE } from '@/lib/organization-manager';
 import { canAssignTeam, lineManagerAssignedMessage, NO_TEAM } from '@/lib/team-membership';
 import { fetchTeams, setUserTeam, type Team } from '@/lib/teams-service';
+import { EMPLOYMENT_TYPES, employmentTypeLabel, toEmploymentType } from '@/lib/hourly-rates';
+import { setUserEmploymentType } from '@/lib/hourly-rates-service';
 import { formatLastLogin } from '@/lib/format-last-login';
 import { filterUsers, PENDING_ORGANIZATION_LABEL } from '@/lib/user-search';
 import { fetchUserLastSignIns } from '@/lib/user-activity-service';
@@ -31,6 +33,7 @@ interface UserRow {
   organization_id: string | null;
   requested_organization_id: string | null;
   team_id: string | null;
+  employment_type: string;
   last_sign_in_at: string | null;
   roles: string[];
 }
@@ -133,7 +136,7 @@ export default function UsersPage() {
   async function load() {
     setLoading(true);
     const [{ data: profiles }, { data: roles }, { data: orgRows }, { data: ao }, lastSignIns, teamRows] = await Promise.all([
-      supabase.from('profiles').select('id, email, full_name, organization_id, requested_organization_id, team_id').order('full_name'),
+      supabase.from('profiles').select('id, email, full_name, organization_id, requested_organization_id, team_id, employment_type').order('full_name'),
       supabase.from('user_roles').select('user_id, role'),
       supabase.from('organizations').select('id, name, parent_id').order('name'),
       supabase.from('approver_organizations').select('approver_id, organization_id'),
@@ -178,6 +181,17 @@ export default function UsersPage() {
       load();
     } catch (error) {
       toast({ title: 'Kunde inte uppdatera team', description: error instanceof Error ? error.message : 'Försök igen.', variant: 'destructive' });
+    }
+  }
+
+  async function handleSetEmploymentType(u: UserRow, value: string) {
+    try {
+      const employmentType = toEmploymentType(value);
+      await setUserEmploymentType(u.id, employmentType);
+      toast({ title: `${u.full_name || u.email} är nu ${employmentTypeLabel(employmentType).toLocaleLowerCase('sv-SE')}` });
+      load();
+    } catch (error) {
+      toast({ title: 'Kunde inte uppdatera kategori', description: error instanceof Error ? error.message : 'Försök igen.', variant: 'destructive' });
     }
   }
 
@@ -306,7 +320,7 @@ export default function UsersPage() {
           </CardHeader>
           <CardContent className="flex flex-col gap-[var(--sk-spacing-16)]">
             <div className="flex flex-col gap-[var(--sk-spacing-8)]">
-              <Label htmlFor="user-search">Sök användare, team, organisation eller roll</Label>
+              <Label htmlFor="user-search">Sök användare, team, organisation, roll eller kategori</Label>
               <Input
                 id="user-search"
                 type="search"
@@ -352,6 +366,7 @@ export default function UsersPage() {
                             {isLineManager && <Badge className="bg-primary/15 text-primary">Linjechef</Badge>}
                             {isPortfolioManager && <Badge className="bg-primary/15 text-primary">Projektportföljansvarig</Badge>}
                             {!isAdmin && !isApprover && !isLineManager && !isPortfolioManager && <Badge variant="secondary">Medarbetare</Badge>}
+                            {u.employment_type === 'consultant' && <Badge variant="outline">Konsult</Badge>}
                             {u.id === currentUser?.id && <Badge variant="outline">Du</Badge>}
                             {orgName && (
                               <Badge variant="outline" className="gap-1">
@@ -435,6 +450,17 @@ export default function UsersPage() {
                           {!canAssignTeam(u.roles) && (
                             <p className="text-xs text-muted-foreground">Linjechefer tillhör aldrig ett team.</p>
                           )}
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs" htmlFor={`user-employment-${u.id}`}>Kategori</Label>
+                          <Select value={toEmploymentType(u.employment_type)} onValueChange={(value) => handleSetEmploymentType(u, value)}>
+                            <SelectTrigger id={`user-employment-${u.id}`}><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {EMPLOYMENT_TYPES.map((type) => (
+                                <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
                         {hasScopedApprovalRole(u.roles) && (
                           <div className="space-y-1">

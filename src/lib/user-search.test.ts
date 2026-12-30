@@ -60,6 +60,13 @@ describe('filterUsers', () => {
     expect(search('anna nätverk')).toEqual([]);
   });
 
+  it('finds consultants by category and treats everyone else as employed', () => {
+    const [anna, ...others] = users;
+    const names = (query: string) => filterUsers([{ ...anna, employment_type: 'consultant' }, ...others], query, organizations, teams).map((user) => user.full_name ?? user.email);
+    expect(names('konsult')).toEqual(['Anna Andersson']);
+    expect(names('anställd')).toEqual(['Björn Berg', 'cecilia.carlsson@sundsvall.se', 'David Dahl']);
+  });
+
   it('finds users whose requested organization awaits confirmation', () => {
     const pending: UserSearchRow[] = [
       ...users,

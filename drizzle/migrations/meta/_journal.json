@@ -456,6 +456,13 @@
       "when": 1798664919328,
       "tag": "0064_owners_delete_returned_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798665186701,
+      "tag": "0065_hourly_rates_and_employment_type",
+      "breakpoints": true
     }
   ]
 }

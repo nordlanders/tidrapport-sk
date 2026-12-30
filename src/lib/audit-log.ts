@@ -1,5 +1,6 @@
 // Display rules for the audit log of administrative changes. Rows are written by database triggers only.
 import { formatNumber } from './format-number';
+import { employmentTypeLabel } from './hourly-rates';
 import { projectTypeLabel } from './project-filter';
 import { activityAudienceLabel } from './activity-groups';
 
@@ -25,6 +26,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   bridge_day: 'Klämdag',
   object: 'Objekt',
   team: 'Team',
+  hourly_rate: 'Timpris',
 };
 
 /** Entities that only link two things together are added and removed rather than created. */
@@ -50,7 +52,7 @@ const FIELD_LABELS: Record<string, string> = {
   contact_email: 'Kontakt, e-post', contact_phone: 'Kontakt, telefon', notes: 'Anteckningar', code: 'Kod',
   ci_number: 'CI-nummer', system_owner: 'Systemägare', system_administrator: 'Systemförvaltare', service_type: 'Tjänstetyp',
   is_object_default: 'Standardaktivitet för objekt och CI', is_object_project: 'Hör till objektregistret',
-  billable: 'Debiterbar', sort_order: 'Sortering', factor: 'Faktor', day_date: 'Datum',
+  billable: 'Debiterbar', employment_type: 'Kategori', hourly_rate: 'Timpris (kr)', sort_order: 'Sortering', factor: 'Faktor', day_date: 'Datum',
 };
 
 const ROLE_LABELS: Record<string, string> = {
@@ -67,6 +69,7 @@ export function formatAuditValue(field: string, value: unknown): string {
   if (typeof value === 'number') return formatNumber(value, Number.isInteger(value) ? 0 : 2);
   if (typeof value === 'string') {
     if (field === 'role') return ROLE_LABELS[value] ?? value;
+    if (field === 'employment_type') return employmentTypeLabel(value);
     if (field === 'audience') return activityAudienceLabel(value);
     if (field === 'project_type') return projectTypeLabel(value) ?? value;
     return value;

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  BarChart3, Briefcase, Building2, CalendarDays, CalendarOff, CalendarX, Clock, Copy, FileCheck, FileSpreadsheet,
+  Banknote, BarChart3, Briefcase, Building2, CalendarDays, CalendarOff, CalendarX, Clock, Copy, FileCheck, FileSpreadsheet,
   FolderKanban, GripVertical, History, KeyRound, ListChecks, Loader2, LogOut, MessageCircle, Save, ScrollText,
   Send, Server, Timer, Undo2, UserCheck, Users, UsersRound, Wrench, type LucideIcon,
 } from 'lucide-react';
@@ -10,7 +10,7 @@ import { parseHelpMarkup } from '@/lib/help-markup';
 import { fetchManual, type ManualBlock, type ManualKind } from '@/lib/help-service';
 
 const ICONS: Record<string, LucideIcon> = {
-  BarChart3, Briefcase, Building2, CalendarDays, CalendarOff, CalendarX, Clock, Copy, FileCheck, FileSpreadsheet,
+  Banknote, BarChart3, Briefcase, Building2, CalendarDays, CalendarOff, CalendarX, Clock, Copy, FileCheck, FileSpreadsheet,
   FolderKanban, GripVertical, History, KeyRound, ListChecks, LogOut, MessageCircle, Save, ScrollText,
   Send, Server, Timer, Undo2, UserCheck, Users, UsersRound, Wrench,
 };

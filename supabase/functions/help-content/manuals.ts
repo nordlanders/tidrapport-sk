@@ -452,7 +452,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Lista över alla användare med organisation, team, roller och senaste inloggning. Sök på <b>namn</b>, <b>e-post</b>, <b>team</b>, <b>organisation</b> eller <b>roll</b>, eller skriv <i>väntar</i> för att hitta organisationsval som ska bekräftas."
+              "text": "Lista över alla användare med organisation, team, roller och senaste inloggning. Sök på <b>namn</b>, <b>e-post</b>, <b>team</b>, <b>organisation</b>, <b>roll</b> eller <b>kategori</b>, eller skriv <i>väntar</i> för att hitta organisationsval som ska bekräftas."
             },
             {
               "type": "ul",
@@ -461,6 +461,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
                 "<b>Importera användare</b> från Excel eller CSV, högst 100 åt gången. Ladda ner mallen, kontrollera raderna och bekräfta. Ladda också ner resultatfilen med startlösenorden innan du stänger – de går inte att hämta igen. Inga mejl skickas, och befintliga användare ändras aldrig.",
                 "Ge eller ta bort rollerna <b>Admin</b>, <b>Linjechef</b>, <b>Godkännare</b> och <b>Projektportföljansvarig</b>. En användare kan ha flera roller.",
                 "Välj <b>organisation</b> och <b>team</b>. Linjechefer kan inte ha ett team.",
+                "Välj <b>kategori</b>: anställd eller konsult. Alla är anställda tills du väljer något annat. Kategorin avgör vilket timpris som gäller.",
                 "Välj <b>Godkänner för organisationer</b> för linjechefer och godkännare. En linjechefs egen organisation ingår alltid.",
                 "<b>Bekräfta organisation</b> för nya Microsoft-användare med texten <i>Väntar på bekräftelse</i>.",
                 "<b>Sätt lösenord</b> för konton med e-postinloggning. Det går inte för konton som bara använder Microsoft."
@@ -719,7 +720,18 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "Debiterbara tidstyper är de enda som kan väljas på projekt med POB-nummer, och de enda som kommer med i debiteringsexporten. Bara aktiva tidstyper visas i tidregistreringen."
+              "text": "Debiterbara tidstyper är de enda som kan väljas på projekt med POB-nummer. I debiteringsexporten är de märkta med Ja i kolumnen <b>Debiterbar</b>. Bara aktiva tidstyper visas i tidregistreringen."
+            }
+          ]
+        },
+        {
+          "id": "hourly-rates",
+          "title": "Timpriser",
+          "icon": "Banknote",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Ange ett timpris i kronor för <b>anställda</b> och ett för <b>konsulter</b>. Bara administratörer ser priserna. Vilken kategori en person tillhör väljer du under <b>Användare</b>. Priserna används ännu inte i rapporter eller i debiteringsexporten."
             }
           ]
         }

@@ -110,3 +110,9 @@
 - [x] Medarbetare får ta bort egna timmar i utkast och återsända veckor; misslyckad borttagning visas tydligt.
 - [x] Debiteringsexporten tar med alla godkända projekttimmar, märkta debiterbara eller inte.
 - [x] Kontroll i appen med tillfällig testanvändare; provposterna borttagna.
+
+# Timpriser
+- [x] Kategori på användare (anställd som standard, eller konsult), sökbar i användarlistan.
+- [x] Timpris för anställda och konsulter under Konfigurationsdata, bara för administratörer.
+- [x] Tester och kontroll i appen.
+- [ ] Väntar på besked: var timpriset ska användas i beräkningar.
