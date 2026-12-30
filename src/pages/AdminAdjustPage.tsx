@@ -19,6 +19,8 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useQuery } from '@tanstack/react-query';
+import { fetchObjectActivityIds } from '@/lib/object-activities-service';
 import { fetchSelectableActivities, mergeActivityOptions, type ActivityOption } from '@/lib/activity-groups-service';
 import { useToast } from '@/hooks/use-toast';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -47,7 +49,7 @@ interface Entry {
   time_type: string;
 }
 
-interface ProjectOption { id: string; name: string }
+interface ProjectOption { id: string; name: string; is_object_project: boolean | null }
 interface AbsenceOption { id: string; name: string }
 interface TimeTypeOption { id: string; code: string; billable: boolean }
 
@@ -72,6 +74,9 @@ export default function AdminAdjustPage() {
   const [selectableActivities, setSelectableActivities] = useState<ActivityOption[]>([]);
   const activities = useMemo(() => mergeActivityOptions(visibleActivities, selectableActivities), [visibleActivities, selectableActivities]);
   const allowedActivityIds = useMemo(() => new Set(selectableActivities.map(a => a.id)), [selectableActivities]);
+  const { data: objectActivityIds } = useQuery({ queryKey: ['object-activity-ids'], queryFn: fetchObjectActivityIds });
+  const canUseActivity = (activityId: string, projectId: string | null) => allowedActivityIds.has(activityId)
+    && (!projectMetadata.find(p => p.id === projectId)?.is_object_project || Boolean(objectActivityIds?.has(activityId)));
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceOption[]>([]);
   const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
   const [loading, setLoading] = useState(false);
@@ -90,8 +95,8 @@ export default function AdminAdjustPage() {
     (async () => {
       const [{ data: profs }, { data: projData }, { data: metadata }, { data: actData }, { data: absData }, { data: ttData }] = await Promise.all([
         supabase.from('profiles').select('id, full_name, email').order('full_name'),
-        supabase.from('active_projects').select('id, name').order('name'),
-        supabase.from('projects').select('id, name').order('name'),
+        supabase.from('active_projects').select('id, name, is_object_project').order('name'),
+        supabase.from('projects').select('id, name, is_object_project').order('name'),
         supabase.from('activities').select('id, name').order('name'),
         supabase.from('absence_reasons').select('id, name').eq('active', true).order('name'),
         supabase.from('time_types').select('id, code, billable').eq('active', true),
@@ -431,8 +436,8 @@ export default function AdminAdjustPage() {
                                       <SelectValue placeholder="Välj aktivitet" />
                                     </SelectTrigger>
                                     <SelectContent className="bg-popover z-50">
-                                      {activities.filter(a => allowedActivityIds.has(a.id) || a.id === e.activity_id).map(a => (
-                                        <SelectItem key={a.id} value={a.id} disabled={!allowedActivityIds.has(a.id)}>{a.name}</SelectItem>
+                                      {activities.filter(a => canUseActivity(a.id, e.project_id) || a.id === e.activity_id).map(a => (
+                                        <SelectItem key={a.id} value={a.id} disabled={!canUseActivity(a.id, e.project_id)}>{a.name}</SelectItem>
                                       ))}
                                     </SelectContent>
                                   </Select>
@@ -513,7 +518,7 @@ export default function AdminAdjustPage() {
                 <>
                   <div>
                     <Label className="mb-2 block">Projekt</Label>
-                    <Select value={addProjectId} onValueChange={setAddProjectId}>
+                    <Select value={addProjectId} onValueChange={value => { setAddProjectId(value); if (!canUseActivity(addActivityId, value)) setAddActivityId(''); }}>
                       <SelectTrigger><SelectValue placeholder="Välj projekt" /></SelectTrigger>
                       <SelectContent className="bg-popover z-50">
                         {projects.map(p => (
@@ -527,7 +532,7 @@ export default function AdminAdjustPage() {
                     <Select value={addActivityId} onValueChange={setAddActivityId}>
                       <SelectTrigger><SelectValue placeholder="Välj aktivitet" /></SelectTrigger>
                       <SelectContent className="bg-popover z-50">
-                        {activities.filter(a => allowedActivityIds.has(a.id)).map(a => (
+                        {activities.filter(a => canUseActivity(a.id, addProjectId)).map(a => (
                           <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
                         ))}
                       </SelectContent>

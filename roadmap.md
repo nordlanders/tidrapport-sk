@@ -96,3 +96,10 @@
 - [x] Tester, kodgranskning och kontroll i appen. Kopplingens effekt provad med simulerad koppling; inga riktiga kopplingar eller projekt ändrades.
 
 - [ ] Koppla båda anpassade tjänsterna till 1918 och verifiera de fyra tjänstetypskopplingarna.
+
+# Tid på objekt och CI
+- [x] Alla aktiva objekt och CI valbara i tidregistreringen, styrda från registret.
+- [x] Standardaktiviteter under Konfigurationsdata, med skydd i databasen.
+- [x] Objektnummer och objektkoppling borttagna från vanliga projekt.
+- [x] Tester och kontroll i appen på dator och mobil; databasreglerna provade med återställda provskrivningar.
+- [ ] Väntar på administratören: välj vilka standardaktiviteter som ska gälla (tills dess gäller alla allmänna).

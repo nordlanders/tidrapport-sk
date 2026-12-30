@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mappedActivityType, saveServiceTypeMapping } from './service-type-mappings-service';
+import { saveServiceTypeMapping } from './service-type-mappings-service';
 const mocks = vi.hoisted(() => ({ from: vi.fn(), update: vi.fn(), eq: vi.fn(), select: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: mocks.from } }));
 beforeEach(() => {
@@ -9,17 +9,6 @@ beforeEach(() => {
   mocks.select.mockResolvedValue({ data: [{ id: 'mapping' }], error: null });
 });
 describe('service type mappings', () => {
-  it('uses the mapped activity type when an object is selected', () => {
-    expect(mappedActivityType({ activityTypeId: 'type-1914', activityTypeHidden: false }, false)).toBe('type-1914');
-  });
-  it('does not invent an activity type for an unmapped object', () => {
-    expect(mappedActivityType({ activityTypeId: null }, true)).toBeNull();
-    expect(mappedActivityType(undefined, false)).toBeNull();
-  });
-  it('allows hidden mappings only for administrators', () => {
-    expect(mappedActivityType({ activityTypeId: 'hidden', activityTypeHidden: true }, false)).toBeNull();
-    expect(mappedActivityType({ activityTypeId: 'hidden', activityTypeHidden: true }, true)).toBe('hidden');
-  });
   it('saves the chosen mapping only', async () => {
     await saveServiceTypeMapping({ id: 'mapping', activityTypeId: 'type-1914' });
     expect(mocks.from).toHaveBeenCalledWith('service_type_activity_mappings');

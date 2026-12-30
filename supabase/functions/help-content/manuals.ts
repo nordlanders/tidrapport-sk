@@ -46,8 +46,8 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
               "type": "ol",
               "items": [
                 "Klicka på <b>Lägg till rad</b> för att skapa en ny rad.",
-                "Välj <b>projekt</b>. Du kan söka på namn, projektnummer, POB-nummer eller objektnummer.",
-                "Välj <b>aktivitet</b>. Den är obligatorisk för projekttid.",
+                "Välj <b>projekt</b>, eller ett <b>objekt eller CI</b> längre ner i samma lista. Du kan söka på namn, projektnummer, POB-nummer, objektnummer och CI-nummer. Alla aktiva objekt och CI-poster går alltid att rapportera tid på.",
+                "Välj <b>aktivitet</b>. Den är obligatorisk för projekttid. På objekt och CI visas bara standardaktiviteterna.",
                 "Välj <b>tidstyp</b> om projektet kräver det. En överstruken sedel visar att tidstypen inte är debiterbar.",
                 "Fyll i antal timmar per dag, med komma för decimaler. Du kan registrera högst 16 timmar per dag.",
                 "Klicka på <b>Spara</b>."
@@ -511,7 +511,8 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
               "type": "ul",
               "items": [
                 "<b>Aktivitetstyp</b> är obligatorisk. Äldre projekt som saknar aktivitetstyp måste få en innan de kan ändras eller inaktiveras. Dolda aktivitetstyper kan bara väljas av administratörer.",
-                "<b>Projekttyp</b> väljs inte längre på projekt. Projekt som redan har en typ behåller den och dess regler: <i>Gemensamt</i> underhålls bara av administratörer, <i>Chef</i> kan alltid väljas av linjechefer och <i>System, tjänst eller objekt</i> kräver ett sjusiffrigt objektnummer. Nya projekt får ingen projekttyp.",
+                "<b>Projekttyp</b> väljs inte längre på projekt. Projekt som redan har en typ behåller den och dess regler: <i>Gemensamt</i> underhålls bara av administratörer och <i>Chef</i> kan alltid väljas av linjechefer. Nya projekt får ingen projekttyp.",
+                "<b>Objekt och CI</b> läggs inte upp som projekt. De underhålls under <b>Konfigurationsdata → Objekt och CI</b> och visas inte i projektlistan. Projekt har därför inget objektnummer.",
                 "<b>OPEX eller CAPEX:</b> fem siffror, OPEX börjar på 1 och CAPEX på 9. Ett projekt kan bara ha ett av dem. I tidregistreringen visas båda som projektnummer, och CAPEX med förklaringen investering.",
                 "<b>POB-nummer:</b> minst sju siffror, för projekt som ska debiteras. Då kan bara debiterbara tidstyper väljas.",
                 "<b>Åtkomst:</b> öppna projektet för alla användare, eller välj organisationer och medlemmar som får rapportera tid.",
@@ -646,19 +647,30 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Underhåll registret över objekt och CI-poster. Systemnamn och ägande organisation är obligatoriska, liksom minst ett av CI-nummer och objektnummer. Objektnumret har sju siffror. Tjänstetyperna Anpassad drift och Anpassad förvaltning kräver en kund."
+              "text": "Underhåll registret över objekt och CI-poster. Systemnamn är obligatoriskt, liksom minst ett av CI-nummer och objektnummer. Objektnumret har sju siffror. Tjänstetyperna Anpassad drift och Anpassad förvaltning kräver en kund."
             },
             {
               "type": "ul",
               "items": [
                 "Sök och sortera i listan, och lägg till eller ändra poster.",
                 "Importera från Excel eller CSV med hjälp av mallen. Befintliga objekt ändras aldrig av importen.",
-                "Objekt tas inte bort, utan inaktiveras."
+                "Objekt tas inte bort, utan inaktiveras. Då går det inte att välja dem för ny tid, men tidigare tid finns kvar."
               ]
             },
             {
               "type": "p",
-              "text": "Registret är fristående. Objektnummer på projekt skrivs in för sig och hämtas inte härifrån."
+              "text": "Alla aktiva poster kan väljas i tidregistreringen av alla användare, utan att något projekt behöver skapas. Namn, nummer, kund och status hämtas härifrån. Aktivitetstypen hämtas från <b>Tjänstetypskopplingar</b>."
+            }
+          ]
+        },
+        {
+          "id": "object-activities",
+          "title": "Standardaktiviteter",
+          "icon": "ListChecks",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Välj vilka aktiviteter som ska kunna användas när någon rapporterar tid på ett objekt eller en CI-post. Valet gäller alla objekt och CI-poster, och aktivitetens användargrupp gäller fortfarande. Är ingen aktivitet vald går det att använda alla aktiviteter som inte är låsta till specifika projekt."
             }
           ]
         },

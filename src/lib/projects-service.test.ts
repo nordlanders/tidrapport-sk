@@ -53,6 +53,7 @@ describe('project creator catalogue', () => {
       .mockResolvedValueOnce({ data: [], error: null });
     expect(await fetchProjects()).toEqual([project, { id: 'b', created_by: null, created_by_name: null }]);
     expect(mocks.select).toHaveBeenCalledWith(expect.stringContaining('created_by, created_by_name'));
+    expect(mocks.eq).toHaveBeenCalledWith('is_object_project', false);
     expect(mocks.range).toHaveBeenNthCalledWith(2, 1, 500);
     expect(mocks.range).toHaveBeenNthCalledWith(3, 2, 501);
     expect(mocks.order).toHaveBeenCalledWith('id');

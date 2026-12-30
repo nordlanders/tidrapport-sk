@@ -11,6 +11,7 @@ import { getProjectToday } from '@/lib/project-dates';
 import { matchesProjectPickerSearch } from '@/lib/project-picker-search';
 import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 import { fetchTimeProjects } from '@/lib/time-projects-service';
+import { fetchObjectActivityIds, isActivityAllowedForProject } from '@/lib/object-activities-service';
 import { fetchSelectableActivities } from '@/lib/activity-groups-service';
 import { shouldSeedDefaultProject, withoutRedundantProjectPlaceholders } from '@/lib/time-default-rows';
 import { deleteProjectPlaceholderTemplates, projectsRemovedFromTimesheet } from '@/lib/timesheet-removal-service';
@@ -33,7 +34,7 @@ import {
 } from '@/components/ui/hover-card';
 import { Calendar } from '@/components/ui/calendar';
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
+  Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -63,7 +64,7 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; opex_project_number: string | null; linked_entity_type: string | null; object_number: string | null; pob_number: string | null; created_at: string; ended_on: string | null; customer: { name: string } | null; }
+interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; opex_project_number: string | null; linked_entity_type: string | null; object_number: string | null; is_object_project: boolean; pob_number: string | null; created_at: string; ended_on: string | null; customer: { name: string } | null; }
 interface Activity { id: string; name: string; description: string | null; }
 interface AbsenceReason { id: string; name: string; is_default: boolean; }
 interface TimeTypeOption { id: string; code: TimeType; name: string; billable: boolean; sort_order: number; }
@@ -165,6 +166,7 @@ export default function TimePage() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [allowedActivityIds, setAllowedActivityIds] = useState<Set<string>>(new Set());
   // activityId -> set of projectIds it's locked to (empty/missing = all projects)
+  const [objectActivityIds, setObjectActivityIds] = useState<Set<string>>(new Set());
   const [activityProjectMap, setActivityProjectMap] = useState<Record<string, Set<string>>>({});
   const [absenceReasons, setAbsenceReasons] = useState<AbsenceReason[]>([]);
   const [timeTypes, setTimeTypes] = useState<TimeTypeOption[]>([]);
@@ -323,6 +325,7 @@ export default function TimePage() {
       { data: metadata },
       { data: actData },
       allowedActivities,
+      objectActivities,
       { data: actProjData },
       { data: absData },
       { data: ttData },
@@ -333,11 +336,15 @@ export default function TimePage() {
         toast({ title: 'Kunde inte hämta projekt', description: 'Försök igen genom att ladda om sidan.', variant: 'destructive' });
         return { data: [] };
       }),
-      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, opex_project_number, linked_entity_type, object_number, pob_number, created_at, ended_on, customer:customers(name)').order('name'),
+      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, opex_project_number, linked_entity_type, object_number, is_object_project, pob_number, created_at, ended_on, customer:customers(name)').order('name'),
       supabase.from('activities').select('id, name, description').order('name'),
       fetchSelectableActivities(user!.id).catch((error: unknown) => {
         toast({ title: 'Fel', description: error instanceof Error ? error.message : 'Kunde inte hämta tillåtna aktiviteter.', variant: 'destructive' });
         return [];
+      }),
+      fetchObjectActivityIds().catch((error: unknown) => {
+        toast({ title: 'Fel', description: error instanceof Error ? error.message : 'Kunde inte hämta standardaktiviteterna.', variant: 'destructive' });
+        return new Set<string>();
       }),
       supabase.from('activity_projects').select('activity_id, project_id'),
       supabase.from('absence_reasons').select('id, name, is_default').eq('active', true).order('name'),
@@ -361,6 +368,7 @@ export default function TimePage() {
     setProjectMetadata((metadata ?? []) as Project[]);
     setActivities((actData ?? []) as any);
     setAllowedActivityIds(new Set(allowedActivities.map(a => a.id)));
+    setObjectActivityIds(objectActivities);
     const apMap: Record<string, Set<string>> = {};
     (actProjData ?? []).forEach((r: any) => {
       if (!apMap[r.activity_id]) apMap[r.activity_id] = new Set();
@@ -655,7 +663,8 @@ export default function TimePage() {
     const label = proj.customer ? `${proj.name} · ${proj.customer.name}` : proj.name;
     const details = projectId ? projectTimeDetails[projectId] : undefined;
     const managerNames = details?.managerNames ?? [];
-    const projectNumber = projectHoverNumberLabel(proj);
+    // The object section below already shows the object number.
+    const projectNumber = proj.is_object_project ? null : projectHoverNumberLabel(proj);
     const hasHoverInformation = Boolean(
       proj.description?.trim() || details || projectNumber || proj.pob_number || proj.created_at || proj.ended_on,
     );
@@ -685,10 +694,12 @@ export default function TimePage() {
                 <p className="text-sm text-muted-foreground">{details.configurationItem}</p>
               </div>
             )}
-            <div className="space-y-1">
-              <p className="text-sm font-semibold">Startdatum</p>
-              <p className="text-sm text-muted-foreground">{getProjectToday(new Date(proj.created_at))}</p>
-            </div>
+            {!proj.is_object_project && (
+              <div className="space-y-1">
+                <p className="text-sm font-semibold">Startdatum</p>
+                <p className="text-sm text-muted-foreground">{getProjectToday(new Date(proj.created_at))}</p>
+              </div>
+            )}
             {proj.ended_on && (
               <div className="space-y-1">
                 <p className="text-sm font-semibold">Slutdatum</p>
@@ -739,8 +750,8 @@ export default function TimePage() {
                                     <input
                                       className="sk-form-input sk-form-input-sm"
                                       type="search"
-                                      aria-label="Sök projekt på namn, projektnummer, POB- eller objektnummer"
-                                      placeholder="Sök namn eller projektnummer, POB# eller objektnummer"
+                                      aria-label="Sök projekt eller objekt på namn, projektnummer, POB-, objekt- eller CI-nummer"
+                                      placeholder="Sök namn eller nummer på projekt, objekt eller CI"
                                       value={projectSearches[row.key] ?? ''}
                                       onChange={(event) => setProjectSearches((previous) => ({ ...previous, [row.key]: event.target.value }))}
                                     />
@@ -753,14 +764,23 @@ export default function TimePage() {
                                       </SelectTrigger>
                                       <SelectContent>
                                         <SelectItem value={ABSENCE_PROJECT_VALUE}>Frånvaro</SelectItem>
-                                        {projects.filter(p => p.id === row.project_id || matchesProjectPickerSearch(p, projectSearches[row.key] ?? '')).map(p => (
-                                          <SelectItem key={p.id} value={p.id}>
-                                            {p.name}{projectTimeLabel(p) ? ` — ${projectTimeLabel(p)}` : ''}{p.pob_number ? ` — POB# ${p.pob_number}` : ''}{p.customer ? ` — ${p.customer.name}` : ''}{!p.is_capex && p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
-                                          </SelectItem>
-                                        ))}
+                                        {([['Projekt', false], ['Objekt och CI', true]] as const).map(([group, isObject]) => {
+                                          const options = projects.filter(p => p.is_object_project === isObject
+                                            && (p.id === row.project_id || matchesProjectPickerSearch(p, projectSearches[row.key] ?? '', projectTimeDetails[p.id]?.configurationItem)));
+                                          return options.length > 0 && (
+                                            <SelectGroup key={group}>
+                                              <SelectLabel>{group}</SelectLabel>
+                                              {options.map(p => (
+                                                <SelectItem key={p.id} value={p.id}>
+                                                  {p.name}{projectTimeLabel(p) ? ` — ${projectTimeLabel(p)}` : ''}{p.pob_number ? ` — POB# ${p.pob_number}` : ''}{p.customer ? ` — ${p.customer.name}` : ''}{!p.is_capex && p.economic_project_number ? ` (#${p.economic_project_number})` : ''}
+                                                </SelectItem>
+                                              ))}
+                                            </SelectGroup>
+                                          );
+                                        })}
                                       </SelectContent>
                                     </Select>
-                                    {projectSearches[row.key]?.trim() && !projects.some(p => matchesProjectPickerSearch(p, projectSearches[row.key])) && (
+                                    {projectSearches[row.key]?.trim() && !projects.some(p => matchesProjectPickerSearch(p, projectSearches[row.key], projectTimeDetails[p.id]?.configurationItem)) && (
                                       <p role="status">Inga projekt matchar sökningen.</p>
                                     )}
                                   </div>
@@ -1402,19 +1422,8 @@ export default function TimePage() {
   }
 
   function activityAllowedForProject(activityId: string, projectId: string | null): boolean {
-    if (!allowedActivityIds.has(activityId)) return false;
-    const linked = activityProjectMap[activityId];
-    const isGeneric = !linked || linked.size === 0;
-    if (projectId) {
-      const project = projectMetadata.find(p => p.id === projectId);
-      // If project only allows its own activities, exclude generic ones
-      if (project?.restrict_activities) {
-        return !isGeneric && linked!.has(projectId);
-      }
-    }
-    if (isGeneric) return true;
-    if (!projectId) return false;
-    return linked!.has(projectId);
+    const project = projectId ? projectMetadata.find(p => p.id === projectId) ?? null : null;
+    return isActivityAllowedForProject(activityId, project, { allowedIds: allowedActivityIds, objectActivityIds, linkedProjects: activityProjectMap });
   }
 
   function activitiesForProject(projectId: string | null): Activity[] {
@@ -1619,6 +1628,8 @@ export default function TimePage() {
     for (const r of rows) {
       if (pendingRemovals.has(r.key)) continue;
       if (!r.is_absence && r.activity_id && !allowedActivityIds.has(r.activity_id)) continue;
+      // The database refuses templates with an activity that is no longer standard on objects.
+      if (!r.is_absence && r.activity_id && !objectActivityIds.has(r.activity_id) && projectMetadata.find(p => p.id === r.project_id)?.is_object_project) continue;
       const fullySelected = r.is_absence ? !!r.absence_reason_id : !!r.project_id;
       if (!fullySelected) continue;
       const k = rowKey(r.is_absence, r.project_id, r.activity_id, r.absence_reason_id, ttDisc(r.time_type, r.time_type_id));

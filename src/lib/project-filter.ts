@@ -47,9 +47,6 @@ export const MANAGER_PROJECT_TYPE: ProjectType = 'manager';
 export const selectableProjectTypes = (isAdmin: boolean): ProjectType[] =>
   PROJECT_TYPES.filter((type) => canManageProjectType(type, isAdmin));
 
-export const isObjectProjectType = (value: string | null | undefined): value is 'object' =>
-  value === 'object';
-
 export type ProjectTypeFilter = 'all' | 'unset' | ProjectType;
 export type ProjectStatusFilter = 'all' | 'active' | 'ended';
 

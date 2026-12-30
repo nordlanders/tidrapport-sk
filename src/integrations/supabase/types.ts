@@ -52,6 +52,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          is_object_default: boolean
           name: string
           updated_at: string
         }
@@ -62,6 +63,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_object_default?: boolean
           name: string
           updated_at?: string
         }
@@ -71,6 +73,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_object_default?: boolean
           name?: string
           updated_at?: string
         }
@@ -658,6 +661,7 @@ export type Database = {
           id: string
           is_capex: boolean
           is_default: boolean
+          is_object_project: boolean
           is_public: boolean
           linked_entity_type: string | null
           name: string
@@ -685,6 +689,7 @@ export type Database = {
           id?: string
           is_capex?: boolean
           is_default?: boolean
+          is_object_project?: boolean
           is_public?: boolean
           linked_entity_type?: string | null
           name: string
@@ -711,6 +716,7 @@ export type Database = {
           id?: string
           is_capex?: boolean
           is_default?: boolean
+          is_object_project?: boolean
           is_public?: boolean
           linked_entity_type?: string | null
           name?: string
@@ -1218,6 +1224,7 @@ export type Database = {
           id: string | null
           is_capex: boolean | null
           is_default: boolean | null
+          is_object_project: boolean | null
           is_public: boolean | null
           linked_entity_type: string | null
           name: string | null
@@ -1242,6 +1249,7 @@ export type Database = {
           id?: string | null
           is_capex?: boolean | null
           is_default?: boolean | null
+          is_object_project?: boolean | null
           is_public?: boolean | null
           linked_entity_type?: string | null
           name?: string | null
@@ -1265,6 +1273,7 @@ export type Database = {
           id?: string | null
           is_capex?: boolean | null
           is_default?: boolean | null
+          is_object_project?: boolean | null
           is_public?: boolean | null
           linked_entity_type?: string | null
           name?: string | null
@@ -1417,6 +1426,10 @@ export type Database = {
           week_start: string
         }[]
       }
+      object_activity_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       organization_in_subtree: {
         Args: { _org: string; _root: string }
         Returns: boolean
@@ -1553,6 +1566,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          is_object_default: boolean
           name: string
           updated_at: string
         }[]
@@ -1563,6 +1577,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      sync_object_project: { Args: { _item_id: string }; Returns: undefined }
     }
     Enums: {
       app_role:

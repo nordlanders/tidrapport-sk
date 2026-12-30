@@ -15,13 +15,13 @@ export function ServiceTypeMappingsPage() {
   const save = useMutation({
     mutationFn: saveServiceTypeMapping,
     onSuccess: async () => {
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ['service-type-mappings'] }), queryClient.invalidateQueries({ queryKey: ['project-configuration-items'] })]);
-      setEditing(null); setMessage('Kopplingen är sparad. Befintliga projekt är oförändrade.');
+      await queryClient.invalidateQueries({ queryKey: ['service-type-mappings'] });
+      setEditing(null); setMessage('Kopplingen är sparad och gäller alla objekt med tjänstetypen.');
     },
     onError: (error) => setMessage(error instanceof Error ? error.message : 'Kunde inte spara kopplingen.'),
   });
   return <ProtectedPage requireAdmin>
-    <PageHeader title="Tjänstetypskopplingar" description="Koppla objektens tjänstetyper till aktivitetstyper. Kopplingen används när ett objekt väljs på ett nytt projekt eller när projektets objekt byts. Befintliga projekt ändras inte automatiskt." />
+    <PageHeader title="Tjänstetypskopplingar" description="Koppla objektens tjänstetyper till aktivitetstyper. Alla objekt och CI-poster med tjänstetypen får aktivitetstypen, även i tidregistreringens information." />
     <div className="flex flex-col gap-[var(--sk-spacing-16)]">
       {message && <p role="status">{message}</p>}
       {mappings.error || types.error ? <div role="alert">
@@ -35,7 +35,7 @@ export function ServiceTypeMappingsPage() {
         } },
         { key: 'id', label: 'Åtgärder', sortable: false, render: (row) => <button type="button" className="sk-btn sk-btn-sm sk-btn-secondary" aria-label={`Ändra koppling för ${row.name}`} onClick={() => { setEditing(row); setSelected(row.activity_type_id ?? 'none'); setMessage(''); }}>Ändra</button> },
       ]} />}
-      <p className="text-small text-dark-secondary">Utan koppling väljer projektskaparen aktivitetstyp själv. En koppling till en dold aktivitetstyp kan bara användas av administratörer.</p>
+      <p className="text-small text-dark-secondary">Utan koppling saknar objekten aktivitetstyp. Det går ändå att rapportera tid på dem.</p>
     </div>
     <ConfirmDialog show={editing !== null} title="Ändra tjänstetypskoppling" confirmLabel="Spara koppling" loading={save.isPending}
       onCancel={() => { if (!save.isPending) setEditing(null); }}

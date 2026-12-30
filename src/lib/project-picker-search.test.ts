@@ -13,6 +13,10 @@ describe('project picker search', () => {
     expect(matchesProjectPickerSearch(linked, '23456')).toBe(true);
     expect(matchesProjectPickerSearch(linked, '9999999')).toBe(false);
   });
+  it('finds an object by its CI number', () => {
+    expect(matchesProjectPickerSearch(project, 'ci-42', 'CI-nummer CI-42')).toBe(true);
+    expect(matchesProjectPickerSearch(project, 'ci-42')).toBe(false);
+  });
   it('matches full and partial OPEX numbers', () => {
     expect(matchesProjectPickerSearch(project, '12345')).toBe(true);
     expect(matchesProjectPickerSearch(project, '234')).toBe(true);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROJECT_TYPES, assignmentChanges, canAssignProject, canManageProjectType, filterProjects, selectableProjectTypes, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel } from "./project-filter";
+import { PROJECT_TYPES, assignmentChanges, canAssignProject, canManageProjectType, filterProjects, selectableProjectTypes, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel } from "./project-filter";
 import type { FilterableProject, ProjectFilters } from "./project-filter";
 
 const base: FilterableProject = {
@@ -39,13 +39,11 @@ describe("filterProjects", () => {
     expect(filterProjects(items, { ...all, type: 'unset' })).toEqual([]);
     expect(parseProjectTypeFilter(type)).toBe(type);
     expect(projectTypeLabel(type)).toBe(label);
-    expect(isObjectProjectType(type)).toBe(true);
     for (const search of ['system', 'tjänst', 'objekt']) {
       expect(filterProjects(items, { ...all, search })).toEqual([items[0]]);
     }
     for (const retiredType of ['system', 'service']) {
       expect(parseProjectTypeFilter(retiredType)).toBe('all');
-      expect(isObjectProjectType(retiredType)).toBe(false);
     }
   });
   it('finds object-linked projects by type and number', () => {
@@ -64,7 +62,6 @@ describe("filterProjects", () => {
     expect(filterProjects(items, { ...all, search: 'GEMENSAMT' })).toEqual([items[0]]);
     expect(filterProjects(items, { ...all, type: 'unset' })).toEqual([]);
     expect(filterProjects(items, { ...all, type: 'shared', organizationId: 'org-b' })).toEqual([]);
-    expect(isObjectProjectType('shared')).toBe(false);
   });
   it("returns every project without filters", () => {
     expect(names({})).toHaveLength(4);
@@ -135,11 +132,6 @@ describe("filter parsing", () => {
 });
 
 describe("projectTypeLabel", () => {
-  it('does not require object numbering for line, development or unspecified types', () => {
-    for (const type of ['line', 'development', 'shared', 'none', null, 'unknown']) {
-      expect(isObjectProjectType(type)).toBe(false);
-    }
-  });
   it("labels known types in Swedish and nothing else", () => {
     expect(projectTypeLabel("line")).toBe("Linje");
     expect(projectTypeLabel("development")).toBe("Utvecklingsprojekt");

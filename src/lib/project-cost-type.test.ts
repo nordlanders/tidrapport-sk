@@ -26,6 +26,9 @@ describe('project cost type', () => {
       expect(projectCostLabel({ ...base, linked_entity_type, object_number: '0123456' })).toBe(`${label} 0123456`);
     }
   });
+  it('names the object number plainly in time reporting', () => {
+    expect(projectHoverNumberLabel({ ...base, linked_entity_type: 'object', object_number: '0123456' })).toBe('Objektnummer 0123456');
+  });
   it('locks CAPEX as soon as OPEX contains a digit', () => {
     expect(projectNumberFieldState('1', '')).toEqual({ opexDisabled: false, capexDisabled: true });
   });

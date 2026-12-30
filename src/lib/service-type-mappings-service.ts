@@ -13,8 +13,3 @@ export async function saveServiceTypeMapping(input: { id: string; activityTypeId
   if (error) throw error;
   if (data?.length !== 1) throw new Error('Kopplingen kunde inte sparas. Du kan sakna behörighet.');
 }
-
-/** Hidden mappings cannot be selected by non-administrators, including through object selection. */
-export function mappedActivityType(item: { activityTypeId?: string | null; activityTypeHidden?: boolean } | undefined, isAdmin: boolean): string | null {
-  return item?.activityTypeId && (isAdmin || !item.activityTypeHidden) ? item.activityTypeId : null;
-}

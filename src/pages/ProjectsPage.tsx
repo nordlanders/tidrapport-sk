@@ -1,4 +1,3 @@
-import { mappedActivityType } from '@/lib/service-type-mappings-service';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,7 +14,7 @@ import { Loader2, Plus, Pencil, Trash2, FolderKanban } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { isValidPobNumber } from '@/lib/project-billing';
 import {
-  PROJECT_TYPES, PROJECT_TYPE_LABELS, assignmentChanges, canAssignProject, canManageProjectType, filterProjects, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel,
+  PROJECT_TYPES, PROJECT_TYPE_LABELS, assignmentChanges, canAssignProject, canManageProjectType, filterProjects, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel,
 } from '@/lib/project-filter';
 import type { ProjectFilters } from '@/lib/project-filter';
 import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectEndDate } from '@/lib/project-dates';
@@ -27,7 +26,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { parseBudgetInput } from '@/lib/project-budget';
 import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
 import { activityTypeLabel, fetchActivityTypes, selectableActivityTypes, validateProjectActivityType } from '@/lib/activity-types-service';
-import { configurationItemLabel, fetchProjectConfigurationItems } from '@/lib/project-configuration-items-service';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
@@ -46,7 +44,6 @@ interface Project {
   pob_number: string | null;
   project_type: string | null;
   activity_type_id: string | null;
-  configuration_item_id: string | null;
   created_at: string;
   created_by: string | null;
   created_by_name: string | null;
@@ -88,15 +85,11 @@ export default function ProjectsPage() {
   const [isCapex, setIsCapex] = useState(false);
   const [economicNumber, setEconomicNumber] = useState('');
   const [opexNumber, setOpexNumber] = useState('');
-  const [objectNumber, setObjectNumber] = useState('');
   const [pobNumber, setPobNumber] = useState('');
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [projectType, setProjectType] = useState<string>(NO_TYPE);
   const [activityTypeId, setActivityTypeId] = useState('none');
-  const [configurationItemId, setConfigurationItemId] = useState('none');
   const activityTypes = useQuery({ queryKey: ['activity-types'], queryFn: fetchActivityTypes });
-  const configurationItems = useQuery({ queryKey: ['project-configuration-items'], queryFn: fetchProjectConfigurationItems });
-  const linkedEntityType = isObjectProjectType(projectType) ? projectType : '';
   const [organizationIds, setOrganizationIds] = useState<string[]>([]);
   const [managerIds, setManagerIds] = useState<string[]>([]);
   const [budgetInput, setBudgetInput] = useState('');
@@ -108,7 +101,7 @@ export default function ProjectsPage() {
     enabled: budgetProjectIds.length > 0,
   });
   const userNames = useMemo(() => new Map(users.map((u) => [u.id, u.full_name || u.email])), [users]);
-  const numberFields = projectNumberFieldState(opexNumber, economicNumber, linkedEntityType);
+  const numberFields = projectNumberFieldState(opexNumber, economicNumber);
 
   const filters: ProjectFilters = useMemo(() => ({
     search: searchParams.get('q') ?? '',
@@ -175,8 +168,6 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setActivityTypeId('none');
-    setConfigurationItemId('none');
-    setObjectNumber('');
     setOpexNumber('');
     setEditing(null);
     setEndDate('');
@@ -186,8 +177,6 @@ export default function ProjectsPage() {
 
   function openEdit(p: Project) {
     setActivityTypeId(p.activity_type_id ?? 'none');
-    setConfigurationItemId(p.configuration_item_id ?? 'none');
-    setObjectNumber(p.object_number ?? '');
     setEditing(p);
     setName(p.name);
     setDescription(p.description ?? '');
@@ -223,7 +212,7 @@ export default function ProjectsPage() {
       return;
     }
     const econ = economicNumber.trim();
-    const costError = validateProjectCost({ is_capex: isCapex, economic_project_number: econ || null, opex_project_number: opexNumber.trim() || null, linked_entity_type: linkedEntityType || null, object_number: objectNumber || null });
+    const costError = validateProjectCost({ is_capex: isCapex, economic_project_number: econ || null, opex_project_number: opexNumber.trim() || null });
     if (costError) { toast({ title: 'Kontrollera projektnumren', description: costError, variant: 'destructive' }); return; }
     if (econ && !/^[0-9]{5}$/.test(econ)) {
       toast({ title: 'Ogiltigt projektnummer', description: 'Projektnumret måste bestå av exakt 5 siffror.', variant: 'destructive' });
@@ -259,12 +248,9 @@ export default function ProjectsPage() {
         is_capex: isCapex,
         economic_project_number: econ || null,
         opex_project_number: opexNumber.trim() || null,
-        linked_entity_type: linkedEntityType || null,
-        object_number: linkedEntityType ? objectNumber : null,
         pob_number: pob || null,
         project_type: projectType === NO_TYPE ? null : projectType,
         activity_type_id: activityTypeId === 'none' ? null : activityTypeId,
-        configuration_item_id: configurationItemId === 'none' ? null : configurationItemId,
       };
       let projectId: string;
       if (editing) {
@@ -335,7 +321,7 @@ export default function ProjectsPage() {
       <div className="space-y-6 fade-in">
         <div>
           <h1 className="text-h1-sm">Projekt</h1>
-          <p className="text-muted-foreground mt-1">Hantera projekt och medlemmar</p>
+          <p className="text-muted-foreground mt-1">Hantera projekt och medlemmar. Objekt och CI läggs upp av administratörer i ett eget register och kan alltid väljas i tidregistreringen.</p>
           {!isAdmin && <p className="text-small text-dark-secondary mt-1">Gemensamma projekt underhålls av administratörer och kan inte ändras här.</p>}
         </div>
 
@@ -450,14 +436,7 @@ export default function ProjectsPage() {
                   </div>
                   <fieldset className="flex flex-col gap-[var(--sk-spacing-12)]" aria-describedby="p-number-help">
                     <legend className="sk-form-label font-normal">Projektnummer</legend>
-                    {linkedEntityType && <div className="flex flex-col gap-[var(--sk-spacing-6)]">
-                      <label className="sk-form-label text-small font-normal" htmlFor="p-object">Objektnummer</label>
-                      <input id="p-object" className="sk-form-input sk-form-input-md w-full" inputMode="numeric" maxLength={7}
-                        required value={objectNumber} aria-describedby="p-object-help"
-                        onChange={(event) => setObjectNumber(event.target.value.replace(/\D/g, '').slice(0, 7))} />
-                      <p id="p-object-help" className="text-small text-dark-secondary">Obligatoriskt. Exakt sju siffror, även inledande nollor behålls.</p>
-                    </div>}
-                    <p id="p-number-help" className="text-small text-dark-secondary">{linkedEntityType ? 'Detta befintliga projekt använder objektnummer. OPEX och CAPEX kan inte anges för projektet.' : 'Ange OPEX eller CAPEX. När du skriver i ett fält låses det andra. Töm numret för att byta typ. Behövs båda typerna ska du skapa två olika projekt.'}</p>
+                    <p id="p-number-help" className="text-small text-dark-secondary">Ange OPEX eller CAPEX. När du skriver i ett fält låses det andra. Töm numret för att byta typ. Behövs båda typerna ska du skapa två olika projekt.</p>
                     <div className="grid md:grid-cols-2 gap-[var(--sk-spacing-16)]">
                       <div className="flex flex-col gap-[var(--sk-spacing-6)]">
                         <label className="sk-form-label text-small font-normal" htmlFor="p-opex">OPEX-projektnummer</label>
@@ -468,7 +447,7 @@ export default function ProjectsPage() {
                             setIsCapex(false);
                           }}
                           aria-describedby="p-opex-help" />
-                        <p id="p-opex-help" className="text-small text-dark-secondary">Valfritt. Fem siffror, börjar på 1.{linkedEntityType ? ' Låst för denna projekttyp.' : numberFields.opexDisabled ? ' Låst eftersom CAPEX-numret är ifyllt.' : ''}</p>
+                        <p id="p-opex-help" className="text-small text-dark-secondary">Valfritt. Fem siffror, börjar på 1.{numberFields.opexDisabled ? ' Låst eftersom CAPEX-numret är ifyllt.' : ''}</p>
                       </div>
                       <div className="flex flex-col gap-[var(--sk-spacing-6)]">
                         <label className="sk-form-label text-small font-normal" htmlFor="p-econ">CAPEX-projektnummer</label>
@@ -480,32 +459,10 @@ export default function ProjectsPage() {
                             setIsCapex(Boolean(number));
                           }}
                           aria-describedby="p-capex-help" />
-                        <p id="p-capex-help" className="text-small text-dark-secondary">Valfritt. Fem siffror, börjar på 9.{linkedEntityType ? ' Låst för denna projekttyp.' : numberFields.capexDisabled ? ' Låst eftersom OPEX-numret är ifyllt.' : ''}</p>
+                        <p id="p-capex-help" className="text-small text-dark-secondary">Valfritt. Fem siffror, börjar på 9.{numberFields.capexDisabled ? ' Låst eftersom OPEX-numret är ifyllt.' : ''}</p>
                       </div>
                     </div>
                   </fieldset>
-                  <div className="flex flex-col gap-[var(--sk-spacing-6)]">
-                    <label className="sk-form-label font-normal" htmlFor="p-configuration-item">Objekt eller CI</label>
-                    <select id="p-configuration-item" className="sk-form-select sk-form-select-md font-normal w-full" value={configurationItemId}
-                      disabled={configurationItems.isPending || Boolean(configurationItems.error)} aria-describedby="p-configuration-item-help"
-                      onChange={(event) => {
-                        const id = event.target.value;
-                        setConfigurationItemId(id);
-                        const mapped = mappedActivityType(configurationItems.data?.find(item => item.id === id), isAdmin);
-                        if (mapped) setActivityTypeId(mapped);
-                      }}>
-                      <option value="none">Ingen koppling</option>
-                      {configurationItemId !== 'none' && !configurationItems.data?.some((item) => item.id === configurationItemId) && <option value={configurationItemId}>Nuvarande objekt eller CI</option>}
-                      {configurationItems.data?.map((item) => (
-                        <option key={item.id} value={item.id} disabled={(!item.isActive || (!isAdmin && item.activityTypeHidden)) && item.id !== configurationItemId}>
-                          {configurationItemLabel(item)}{!item.isActive ? ' – inaktiv' : ''}{!isAdmin && item.activityTypeHidden ? ' – endast administratörer' : ''}
-                        </option>
-                      ))}
-                    </select>
-                    <p id="p-configuration-item-help" className="text-small text-dark-secondary">Valfritt. Välj ett aktivt objekt eller CI från registret. Kopplingen visas i tidregistreringens projektinformation. Om tjänstetypen har en kopplad aktivitetstyp väljs den automatiskt när du väljer eller byter objekt.</p>
-                    {configurationItems.isSuccess && configurationItems.data.length === 0 && <p className="text-small text-dark-secondary">Inga objekt eller CI finns ännu.</p>}
-                    {configurationItems.error && <p role="alert">Objekt och CI kunde inte hämtas. <button type="button" className="sk-btn sk-btn-sm sk-btn-secondary" onClick={() => { void configurationItems.refetch(); }}>Försök igen</button></p>}
-                  </div>
                   <div className="space-y-2">
                     <label className="sk-form-label font-normal" htmlFor="p-pob">POB-nummer</label>
                     <input className="sk-form-input sk-form-input-md w-full"
@@ -624,7 +581,7 @@ export default function ProjectsPage() {
                 <label className="sk-form-label font-normal" htmlFor="pf-type">Projekttyp</label>
                 <select id="pf-type" className="sk-form-select sk-form-select-md font-normal w-full" value={filters.type} onChange={(event) => setFilter('type', event.target.value)}>
                   <option value="all">Alla typer</option>
-                  {PROJECT_TYPES.map((t) => <option key={t} value={t}>{PROJECT_TYPE_LABELS[t]}</option>)}
+                  {PROJECT_TYPES.filter((t) => t !== 'object').map((t) => <option key={t} value={t}>{PROJECT_TYPE_LABELS[t]}</option>)}
                   <option value="unset">Ej angiven</option>
                 </select>
               </div>

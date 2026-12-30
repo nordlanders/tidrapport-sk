@@ -89,7 +89,7 @@ export function ObjectsPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-h1-sm">Objekt och CI</h1>
-            <p className="text-muted-foreground mt-1">Underhåll registret över objekt och configuration items: skapa, ändra, inaktivera och importera.</p>
+            <p className="text-muted-foreground mt-1">Underhåll registret över objekt och configuration items: skapa, ändra, inaktivera och importera. Aktiva poster kan alla rapportera tid på.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" className="gap-2" onClick={() => { setMessage(''); setImporting(true); }} disabled={importing || !register.data}>
