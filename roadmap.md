@@ -94,3 +94,5 @@
 - [x] Administratörsstyrd kopplingstabell under Konfigurationsdata.
 - [x] Använd kopplingen vid objektval på projekt, med fortsatt skydd för dolda typer.
 - [x] Tester, kodgranskning och kontroll i appen. Kopplingens effekt provad med simulerad koppling; inga riktiga kopplingar eller projekt ändrades.
+
+- [ ] Koppla båda anpassade tjänsterna till 1918 och verifiera de fyra tjänstetypskopplingarna.
