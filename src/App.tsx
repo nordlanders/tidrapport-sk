@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -21,7 +21,6 @@ import AbsencePage from "./pages/AbsencePage";
 import TimeTypesPage from "./pages/TimeTypesPage";
 import BridgeDaysPage from "./pages/BridgeDaysPage";
 import HelpPage from "./pages/HelpPage";
-import AdminHelpPage from "./pages/AdminHelpPage";
 import AdminAdjustPage from "./pages/AdminAdjustPage";
 import AdminHistoryPage from "./pages/AdminHistoryPage";
 import AdminBillingExportPage from "./pages/AdminBillingExportPage";
@@ -74,7 +73,7 @@ const App = () => (
             <Route path="/admin/time-types" element={<TimeTypesPage />} />
             <Route path="/admin/bridge-days" element={<BridgeDaysPage />} />
             <Route path="/help" element={<HelpPage />} />
-            <Route path="/admin/help" element={<AdminHelpPage />} />
+            <Route path="/admin/help" element={<Navigate to="/help?manual=admin" replace />} />
             <Route path="/admin/adjust" element={<AdminAdjustPage />} />
             <Route path="/admin/history" element={<AdminHistoryPage />} />
             <Route path="/admin/billing-export" element={<AdminBillingExportPage />} />

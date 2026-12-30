@@ -7,7 +7,8 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { parseHelpMarkup } from '@/lib/help-markup';
-import { fetchManual, type ManualBlock, type ManualKind } from '@/lib/help-service';
+import { fetchManual, type ManualBlock } from '@/lib/help-service';
+import type { ManualKind } from '@/lib/manual-access';
 
 const ICONS: Record<string, LucideIcon> = {
   Banknote, BarChart3, Briefcase, Building2, CalendarDays, CalendarOff, CalendarX, Clock, Copy, FileCheck, FileSpreadsheet,

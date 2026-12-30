@@ -1,10 +1,13 @@
-// Manual texts are served only to signed-in users (the admin manual only to administrators),
-// so they must stay out of the browser bundle. Inline markup: <b>bold</b> and <i>emphasis</i>.
+// Manual texts are served only to signed-in users, and each role manual only to that role (see
+// _shared/manual-access.ts), so they must stay out of the browser bundle.
+// Inline markup: <b>bold</b> and <i>emphasis</i>.
+import type { ManualKind } from '../_shared/manual-access.ts';
+
 export interface ManualBlock { type: 'p' | 'ol' | 'ul'; text?: string; icon?: string; items?: string[] }
 export interface ManualItem { id: string; title: string; icon?: string; blocks: ManualBlock[] }
 export interface ManualCard { title: string; icon?: string; description?: string; items?: ManualItem[]; blocks?: ManualBlock[] }
 
-export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
+export const MANUALS: Record<ManualKind, ManualCard[]> = {
   "user": [
     {
       "title": "Kom igång",
@@ -29,10 +32,10 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "Du loggas ut efter 4 timmars inaktivitet och senast 8 timmar efter inloggningen. Markerar du <b>Kom ihåg mig</b> när du loggar in gäller inte de tidsgränserna. Använd inte det valet på en dator som du delar med andra.",
-              "icon": "LogOut"
+              "text": "Du loggas ut efter 4 timmars inaktivitet och senast 8 timmar efter inloggningen. Markerar du <b>Kom ihåg mig</b> när du loggar in gäller inte de tidsgränserna. Använd inte det valet på en dator som du delar med andra."
             }
-          ]
+          ],
+          "icon": "LogOut"
         },
         {
           "id": "register",
@@ -115,7 +118,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "Du kan ändra timmar tills de är godkända. Nya timmar som du lägger till i en redan inskickad vecka måste skickas in på nytt. Timmar i en inskickad eller återsänd vecka kan ändras men inte tas bort helt – be din chef eller en administratör om hjälp med det."
+              "text": "Du kan ändra timmar tills de är godkända, och ta bort dem i utkast och återsända veckor. I en inskickad vecka kan timmar ändras men inte tas bort – be den som godkänner att skicka tillbaka veckan. Nya timmar som du lägger till i en redan inskickad vecka måste skickas in på nytt."
             }
           ]
         },
@@ -253,6 +256,32 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
               "type": "p",
               "text": "Under <b>Export</b> laddar du ner urvalet till Excel eller PDF.",
               "icon": "FileSpreadsheet"
+            },
+            {
+              "type": "p",
+              "text": "Har du en särskild roll visas fler val under <b>Rapporter</b>. De beskrivs i manualen för din roll."
+            }
+          ]
+        },
+        {
+          "id": "project-manager",
+          "title": "Om du är projektledare",
+          "icon": "FolderKanban",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Är du utsedd till projektledare för ett projekt ser du all tid på projektet under <b>Rapporter → Projektrapport</b>, även vem som har rapporterat den."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "<b>Timbudget:</b> alla registrerade timmar räknas. Du får en varning vid 80 % och när budgeten överskrids.",
+                "<b>Kostnad:</b> timmar gånger timpris och tidstypens faktor, för den period och status du har valt."
+              ]
+            },
+            {
+              "type": "p",
+              "text": "Du kan inte ändra eller godkänna andras tid som projektledare."
             }
           ]
         },
@@ -288,9 +317,55 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
       ]
     },
     {
-      "title": "För chefer, godkännare och projektledare",
-      "icon": "Users",
-      "description": "Funktioner som visas utifrån din roll i systemet.",
+      "title": "Tips",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "• Spara ofta, så slipper du tappa ändringar om du blir avbruten."
+        },
+        {
+          "type": "p",
+          "text": "• Håll muspekaren över ett projekt- eller aktivitetsnamn med prickad understrykning för att läsa beskrivningen."
+        },
+        {
+          "type": "p",
+          "text": "• Fäll ihop projekt som du inte använder just nu. Appen kommer ihåg valet."
+        },
+        {
+          "type": "p",
+          "text": "• Saknas timmar i din rapport? Kontrollera statusfiltret, som från början bara visar godkända timmar."
+        },
+        {
+          "type": "p",
+          "text": "• Har du en särskild roll, till exempel chef eller ekonomi, finns en egen manual för rollen högst upp på sidan."
+        }
+      ]
+    }
+  ],
+  "manager": [
+    {
+      "title": "Månaden i korthet",
+      "icon": "CalendarDays",
+      "description": "Så arbetar du som chef, godkännare eller vikarie.",
+      "blocks": [
+        {
+          "type": "ol",
+          "items": [
+            "Granska inskickade veckor under <b>Godkännanden</b>, gärna varje vecka.",
+            "Skicka tillbaka det som inte stämmer, med en kommentar.",
+            "Se efter i <b>Mina anställda</b> vem som inte har registrerat tid på länge.",
+            "Stäm av månaden under <b>Rapporter → Månadsuppföljning</b>. När listan är tom är allt godkänt."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Linjechefer har tillgång till allt i den här manualen. Godkännare kan granska veckor, se <b>Mina anställda</b> och lägga upp vikarier. Vikarier kan bara granska veckor."
+        }
+      ]
+    },
+    {
+      "title": "Granska och rätta tid",
+      "icon": "FileCheck",
       "items": [
         {
           "id": "manager-approvals",
@@ -342,7 +417,13 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
               "text": "Du kan inte justera din egen tid här, och inte heller tid för organisationer där du bara är vikarie."
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "title": "Medarbetare och vikarier",
+      "icon": "Users",
+      "items": [
         {
           "id": "manager-employees",
           "title": "Mina anställda",
@@ -355,21 +436,6 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
             {
               "type": "p",
               "text": "Godkännare öppnar sidan med knappen <b>Mina anställda</b> på Godkännanden."
-            }
-          ]
-        },
-        {
-          "id": "manager-monthly-approval",
-          "title": "Månadsuppföljning",
-          "icon": "FileCheck",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Under <b>Rapporter → Månadsuppföljning</b> ser du personer vars månad ännu inte är helt godkänd. Linjechefer ser sina organisationer. Ekonomi och administratörer ser samtliga organisationer."
-            },
-            {
-              "type": "p",
-              "text": "Välj månad och organisation och sök på namn eller e-post. Även en person utan registrerad tid visas. En vecka är godkänd först när alla tidrader i hela veckan är godkända; veckor som delar månad räknas i sin helhet och framtida veckor räknas inte."
             }
           ]
         },
@@ -391,10 +457,17 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
               "text": "En vikarie kan aldrig godkänna sin egen tid, lämna uppdraget vidare eller ändra andras timmar."
             }
           ]
-        },
+        }
+      ]
+    },
+    {
+      "title": "Projekt och uppföljning",
+      "icon": "FolderKanban",
+      "description": "För linjechefer.",
+      "items": [
         {
           "id": "manager-projects",
-          "title": "Projekt och projektledare",
+          "title": "Projekt",
           "icon": "FolderKanban",
           "blocks": [
             {
@@ -408,10 +481,21 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
                 "<b>Medlemmar</b>, <b>organisationer</b> och <b>projektledare</b> kan du bara ändra på projekt som du själv har skapat eller är projektledare för. På övriga projekt gör en administratör det.",
                 "Projekt som har tidrapporter kan inte tas bort. Du får i stället frågan om du vill inaktivera projektet."
               ]
+            }
+          ]
+        },
+        {
+          "id": "manager-monthly-approval",
+          "title": "Månadsuppföljning",
+          "icon": "CalendarDays",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Under <b>Rapporter → Månadsuppföljning</b> ser du personer i dina organisationer vars månad ännu inte är helt godkänd. Du själv visas inte."
             },
             {
               "type": "p",
-              "text": "Är du utsedd till <b>projektledare</b> ser du all tid på projektet, budget och status under <b>Rapporter → Projektrapport</b>. Du kan inte ändra eller godkänna andras tid genom uppdraget."
+              "text": "Välj månad och organisation, eller sök på namn eller e-post. Även den som inte har registrerat någon tid visas. En vecka är godkänd först när alla dess tidrader är godkända. En vecka över ett månadsskifte räknas i sin helhet, och framtida veckor räknas inte."
             }
           ]
         },
@@ -422,39 +506,232 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Under <b>Rapporter → Projektportfölj</b> ser linjechefer, projektportföljansvariga och administratörer projekt av typen Utvecklingsprojekt, med timbudget, nedlagd tid, kostnad och projektledare."
+              "text": "Du kan också öppna <b>Rapporter → Projektportfölj</b>. Den beskrivs i manualen <b>Projektportfölj</b> högst upp på sidan."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "economy": [
+    {
+      "title": "Stäm av månaden",
+      "icon": "Banknote",
+      "description": "Rollen Ekonomi ser vilka tidrapporter som saknas i samtliga organisationer.",
+      "blocks": [
+        {
+          "type": "ol",
+          "items": [
+            "Öppna <b>Rapporter → Månadsuppföljning</b>.",
+            "Välj månad. Innevarande månad visas från början.",
+            "Se vilka veckor som väntar och kontakta den ansvariga chefen, eller medarbetaren om veckan inte är inskickad.",
+            "Månaden är klar när sidan visar <i>Inga ej godkända rapporter</i>. Kontrollera innevarande månad igen när den är slut, eftersom framtida veckor inte räknas."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Månadsuppföljning",
+      "icon": "FileCheck",
+      "items": [
+        {
+          "id": "economy-filter",
+          "title": "Hitta rätt personer",
+          "icon": "Users",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Välj <b>organisation</b>, eller sök på namn eller e-post under <b>Sök person</b>. Listan visar bara personer med minst en vecka som inte är helt godkänd. Siffrorna överst följer ditt urval."
             },
             {
               "type": "p",
-              "text": "Filtrera på status, kostnadstyp, budgetstatus och projektledare, och exportera till Excel. Vyn visar bara summor per projekt, inga enskilda tidrader eller frånvarouppgifter."
+              "text": "Även personer som inte har registrerat någon tid alls visas."
+            }
+          ]
+        },
+        {
+          "id": "economy-figures",
+          "title": "Siffrorna överst",
+          "icon": "BarChart3",
+          "blocks": [
+            {
+              "type": "ul",
+              "items": [
+                "<b>Personer i urvalet</b> har minst en vecka kvar.",
+                "<b>Väntar på godkännande</b> är veckor som chefen behöver granska.",
+                "<b>Ej inskickade veckor</b> är utkast och veckor utan tid. Där är det medarbetaren som behöver göra något.",
+                "<b>Återsända veckor</b> behöver rättas och skickas in igen."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "economy-status",
+          "title": "Veckornas status",
+          "icon": "ListChecks",
+          "blocks": [
+            {
+              "type": "ul",
+              "items": [
+                "<b>Inskickad</b> – väntar på godkännande.",
+                "<b>Utkast</b> – sparad men inte inskickad.",
+                "<b>Återsänd</b> – medarbetaren behöver rätta veckan.",
+                "<b>Ingen tid</b> – inget är registrerat under veckan.",
+                "<b>Blandade statusar</b> – en del av veckan är till exempel godkänd och en del inskickad."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "economy-weeks",
+          "title": "Veckor över ett månadsskifte",
+          "icon": "CalendarDays",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "En vecka räknas som godkänd först när alla dess tidrader är godkända. Går den över ett månadsskifte räknas hela veckan i båda månaderna. Framtida veckor räknas inte."
             }
           ]
         }
       ]
     },
     {
-      "title": "Tips",
+      "title": "Vad rollen inte omfattar",
+      "icon": "KeyRound",
       "blocks": [
         {
           "type": "p",
-          "text": "• Spara ofta, så slipper du tappa ändringar om du blir avbruten."
+          "text": "Du kan läsa uppföljningen men inte ändra eller godkänna andras tid. Det gör cheferna."
         },
         {
           "type": "p",
-          "text": "• Håll muspekaren över ett projekt- eller aktivitetsnamn med prickad understrykning för att läsa beskrivningen."
+          "text": "<b>Debiteringsexport</b> och <b>Timpriser</b> kan bara öppnas av administratörer. Be en administratör skapa månadens fil när allt är godkänt."
+        }
+      ]
+    }
+  ],
+  "portfolio": [
+    {
+      "title": "Följ upp projekten",
+      "icon": "Briefcase",
+      "description": "Timbudget, nedlagd tid och kostnad för utvecklingsprojekten.",
+      "blocks": [
+        {
+          "type": "ol",
+          "items": [
+            "Öppna <b>Rapporter → Projektportfölj</b>. Aktiva projekt visas från början.",
+            "Välj <b>Nära taket</b> eller <b>Budget överskriden</b> under <b>Budgetstatus</b> för att hitta projekten som behöver följas upp.",
+            "Kontakta projektledaren, som ser tiden i detalj i Projektrapporten.",
+            "Välj <b>Exportera till Excel</b> för att ta med urvalet till ett möte."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Så läser du portföljen",
+      "icon": "BarChart3",
+      "items": [
+        {
+          "id": "portfolio-figures",
+          "title": "Siffrorna överst",
+          "icon": "BarChart3",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Siffrorna följer dina filter: antal projekt, total timbudget, nedlagd tid med kostnad och antal projekt som har överskridit budgeten."
+            }
+          ]
+        },
+        {
+          "id": "portfolio-budget",
+          "title": "Timbudget och förbrukning",
+          "icon": "Clock",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "All registrerad tid sedan projektstart räknas, även tid som inte är godkänd. Kolumnen <b>Denna månad</b> visar månadens del."
+            },
+            {
+              "type": "ul",
+              "items": [
+                "<b>Inom budget</b> – under 80 % av timbudgeten.",
+                "<b>Nära taket</b> – från 80 %.",
+                "<b>Budget överskriden</b> – mer tid än budgeten.",
+                "<b>Saknar timbudget</b> – ingen budget är angiven på projektet."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "portfolio-cost",
+          "title": "Kostnad",
+          "icon": "Banknote",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Kostnaden är timmar gånger timpris och tidstypens faktor. Priset beror på om personen är anställd eller konsult. Timmar utan timpris räknas inte in, men antalet visas."
+            }
+          ]
+        },
+        {
+          "id": "portfolio-filter",
+          "title": "Sök och filtrera",
+          "icon": "ListChecks",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Sök på projektnamn, kund, nummer eller projektledare, och filtrera på status, kostnadstyp, budgetstatus och projektledare."
+            }
+          ]
+        },
+        {
+          "id": "portfolio-export",
+          "title": "Exportera till Excel",
+          "icon": "FileSpreadsheet",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Filen innehåller de projekt som visas med dina filter."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Bra att veta",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "• Portföljen visar bara summor per projekt, aldrig enskilda personers tid eller frånvaro."
         },
         {
           "type": "p",
-          "text": "• Fäll ihop projekt som du inte använder just nu. Appen kommer ihåg valet."
+          "text": "• Bara projekt av typen Utvecklingsprojekt ingår. Projekttyp kan inte längre väljas, så nya projekt kommer inte med."
         },
         {
           "type": "p",
-          "text": "• Saknas timmar i din rapport? Kontrollera statusfiltret, som från början bara visar godkända timmar."
+          "text": "• Saknar ett projekt timbudget eller projektledare? En administratör eller linjechef lägger in det på projektet."
         }
       ]
     }
   ],
   "admin": [
+    {
+      "title": "Vanliga uppgifter",
+      "icon": "Clock",
+      "description": "Det du oftast gör som administratör.",
+      "blocks": [
+        {
+          "type": "ul",
+          "items": [
+            "<b>Ny medarbetare:</b> bekräfta organisationen eller skapa kontot under <b>Administration → Användare</b>, och välj roll, team och kategori.",
+            "<b>Nytt projekt:</b> skapa det under <b>Administration → Projekt</b> med aktivitetstyp, och välj vilka som får rapportera tid.",
+            "<b>Månadsslut:</b> se i <b>Rapporter → Månadsuppföljning</b> att allt är godkänt och skapa sedan filen under <b>Administration → Debiteringsexport</b>.",
+            "<b>Nytt timpris:</b> lägg till ett pris med nytt startdatum under <b>Konfigurationsdata → Timpriser</b>."
+          ]
+        }
+      ]
+    },
     {
       "title": "Administration",
       "icon": "Users",
@@ -474,7 +751,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
               "items": [
                 "<b>Skapa användare</b> med ett temporärt lösenord som måste bytas vid första inloggningen.",
                 "<b>Importera användare</b> från Excel eller CSV, högst 100 åt gången. Ladda ner mallen, kontrollera raderna och bekräfta. Ladda också ner resultatfilen med startlösenorden innan du stänger – de går inte att hämta igen. Inga mejl skickas, och befintliga användare ändras aldrig.",
-                "Ge eller ta bort rollerna <b>Admin</b>, <b>Linjechef</b>, <b>Godkännare</b>, <b>Projektportföljansvarig</b> och <b>Ekonomi</b>. En användare kan ha flera roller. Ekonomi ser alla organisationer i Månadsuppföljning men får inte ändra tidrapporter.",
+                "Ge eller ta bort rollerna <b>Admin</b>, <b>Linjechef</b>, <b>Godkännare</b>, <b>Projektportföljansvarig</b> och <b>Ekonomi</b>. En användare kan ha flera roller och får då manualerna för alla sina roller.",
                 "Välj <b>organisation</b> och <b>team</b>. Linjechefer kan inte ha ett team.",
                 "Välj <b>kategori</b>: anställd eller konsult. Alla är anställda tills du väljer något annat. Kategorin avgör vilket timpris som gäller.",
                 "Välj <b>Godkänner för organisationer</b> för linjechefer och godkännare. En linjechefs egen organisation ingår alltid.",
@@ -609,6 +886,21 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           ]
         },
         {
+          "id": "service-type-mappings",
+          "title": "Tjänstetypskopplingar",
+          "icon": "ListChecks",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Välj vilken aktivitetstyp varje <b>tjänstetyp</b> ska ha. Alla objekt och CI-poster med tjänstetypen får aktivitetstypen, och den visas när man håller muspekaren över objektet i tidregistreringen."
+            },
+            {
+              "type": "p",
+              "text": "Utan koppling saknar objekten aktivitetstyp, men det går ändå att rapportera tid på dem."
+            }
+          ]
+        },
+        {
           "id": "absence",
           "title": "Frånvaro",
           "icon": "CalendarOff",
@@ -652,7 +944,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Den här manualen. Den kan bara läsas av administratörer. Användarmanualen finns under <b>Manual</b> i huvudmenyn."
+              "text": "Öppnar den här manualen. Den kan bara läsas av administratörer. Du når även manualerna för användare, chefer, ekonomi och projektportfölj högst upp på sidan."
             }
           ]
         },
@@ -761,146 +1053,63 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
       ]
     },
     {
-      "title": "Chef",
+      "title": "Chefs- och rapportfunktioner",
       "icon": "FileCheck",
-      "description": "Visas för administratörer och linjechefer.",
+      "description": "Du har även tillgång till chefernas, ekonomins och portföljens funktioner. Här står det som skiljer sig för administratörer.",
       "items": [
         {
-          "id": "approvals",
+          "id": "admin-approvals",
           "title": "Godkännanden",
           "icon": "FileCheck",
           "blocks": [
             {
               "type": "p",
-              "text": "Här granskas inskickade veckor. Antalet väntande veckor visas som en gul siffra på menyn <i>Chef</i>. Administratörer ser alla medarbetares veckor."
-            },
-            {
-              "type": "ul",
-              "items": [
-                "<b>Godkänn vecka</b> låser timmarna. Markera flera veckor och välj <b>Godkänn valda</b> för att godkänna dem samtidigt.",
-                "<b>Skicka tillbaka</b> återsänder veckan, med en valfri kommentar som medarbetaren ser på veckan.",
-                "Under fliken <b>Godkända</b> kan du välja <b>Återkalla godkännande</b> eller skicka tillbaka veckan.",
-                "Administratörer och linjechefer kan rätta timmar direkt i listan. Godkännare och vikarier kan bara granska."
-              ]
+              "text": "Du ser alla medarbetares veckor och kan rätta timmar direkt i listan."
             },
             {
               "type": "p",
-              "text": "Linjechefer når sin egen organisation och extra tilldelade organisationer, inklusive allt som ligger under dem. Godkännare når bara tilldelade organisationer, och vikarier samma veckor som den de ersätter. Ingen av dem kan godkänna sin egen tid."
-            },
-            {
-              "type": "p",
-              "text": "En administratör ser även sin egen vecka i listan, och systemet hindrar inte att den godkänns. Låt någon annan godkänna din tid."
+              "text": "Även din egen vecka visas, och systemet hindrar inte att du godkänner den. Låt någon annan godkänna din tid."
             }
           ]
         },
         {
-          "id": "adjust",
+          "id": "admin-adjust",
           "title": "Justera tidrapport",
           "icon": "Wrench",
           "blocks": [
             {
               "type": "p",
-              "text": "Administratörer kan lägga till, ändra och ta bort tid för alla användare, linjechefer inom sitt eget ansvarsområde."
-            },
-            {
-              "type": "ul",
-              "items": [
-                "Godkänd tid är låst. Välj <b>Lås upp godkända</b> först, så blir timmarna utkast.",
-                "<b>Skicka tillbaka till användaren</b> återsänder inskickad tid.",
-                "Tid som läggs till eller låses upp blir utkast och måste skickas in av användaren innan den kan godkännas.",
-                "Ny tid läggs till med normaltid. Tidstypen kan inte väljas här."
-              ]
+              "text": "Du kan lägga till, ändra och ta bort tid för alla användare. Godkänd tid låser du först upp med <b>Lås upp godkända</b>."
             },
             {
               "type": "p",
-              "text": "Linjechefer kan inte justera sin egen tid, och vikarier och godkännare saknar justeringsrätt. Alla ändringar visas under <i>Administration → Historik</i>."
+              "text": "Tid som läggs till eller låses upp blir utkast och måste skickas in av användaren. Ny tid får normaltid; tidstypen kan inte väljas här. Alla ändringar visas under <i>Administration → Historik</i>."
             }
           ]
         },
         {
-          "id": "employees",
-          "title": "Mina anställda",
-          "icon": "Users",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Administratörer ser alla användare, chefer och godkännare dem de ansvarar för. Sidan visar <b>organisation</b>, <b>team</b>, <b>senaste inloggning</b> och <b>senaste tidregistrering</b> och går att söka i."
-            }
-          ]
-        },
-        {
-          "id": "deputies",
-          "title": "Vikarier",
+          "id": "admin-deputies",
+          "title": "Mina anställda och vikarier",
           "icon": "UserCheck",
           "blocks": [
             {
               "type": "p",
-              "text": "Lägg upp en tidsbegränsad vikarie för en linjechef eller godkännare. Administratörer kan göra det för alla, chefer och godkännare bara för sig själva. Uppdrag kan pausas, aktiveras och tas bort."
-            },
-            {
-              "type": "p",
-              "text": "Vikarien får granska och godkänna samma veckor som den ersatta personen, men aldrig sin egen tid. Rätten att justera tid ingår inte, och uppdraget kan inte lämnas vidare."
+              "text": "Du ser alla användare i <b>Mina anställda</b> och kan lägga upp, pausa och ta bort vikarier för alla linjechefer och godkännare."
             }
           ]
-        }
-      ]
-    },
-    {
-      "title": "Rapporter",
-      "icon": "BarChart3",
-      "description": "Uppföljning av tid och projekt.",
-      "items": [
+        },
         {
-          "id": "reports",
-          "title": "Rapporter och export",
+          "id": "admin-reports",
+          "title": "Rapporter",
           "icon": "BarChart3",
           "blocks": [
             {
               "type": "p",
-              "text": "Rapportsidan har <b>Min rapport</b>, där administratörer kan välja vilken användare som visas, och <b>Projektrapport</b>, som visar all tid på ett valt projekt och hur timbudgeten används. Administratörer och projektets ledare ser även kostnaden för vald period och status."
+              "text": "I <b>Min rapport</b> kan du välja vilken användare som visas. I <b>Projektrapport</b> ser du all tid, timbudget och kostnad för alla projekt."
             },
             {
               "type": "p",
-              "text": "Välj mellan <b>Översikt</b>, <b>Veckotabell</b>, <b>Dagtabell</b> och <b>Export</b>. Projektrapporten har även <b>Per aktivitet & användare</b>."
-            },
-            {
-              "type": "p",
-              "text": "Filtrera på period och status. Från början visas bara godkända timmar för innevarande månad."
-            },
-            {
-              "type": "p",
-              "text": "Exportera urvalet till Excel eller PDF.",
-              "icon": "FileSpreadsheet"
-            }
-          ]
-        },
-        {
-          "id": "monthly-approval",
-          "title": "Månadsuppföljning",
-          "icon": "FileCheck",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Under <b>Rapporter → Månadsuppföljning</b> ser du personer med minst en vecka som inte är helt godkänd. Administratörer och användare med rollen Ekonomi ser samtliga organisationer. Linjechefer ser sin egen organisationsdel."
-            },
-            {
-              "type": "p",
-              "text": "Rapporten tar även med personer utan registrerad tid. En vecka räknas som godkänd först när alla tidrader i hela veckan är godkända. Veckor som delar månad räknas i sin helhet, medan framtida veckor inte räknas."
-            }
-          ]
-        },
-        {
-          "id": "portfolio",
-          "title": "Projektportfölj",
-          "icon": "Briefcase",
-          "blocks": [
-            {
-              "type": "p",
-              "text": "Visar projekt med projekttypen Utvecklingsprojekt, med timbudget, nedlagd tid och projektledare. Filtrera och exportera till Excel. Bara summor per projekt visas, aldrig enskilda tidrader eller frånvaro."
-            },
-            {
-              "type": "p",
-              "text": "Öppnas av administratörer, linjechefer och användare med rollen projektportföljansvarig. Eftersom projekttyp inte längre kan väljas kommer nya projekt inte med i portföljen."
+              "text": "<b>Månadsuppföljning</b> och <b>Projektportfölj</b> visar samtliga organisationer och utvecklingsprojekt."
             }
           ]
         }
@@ -928,6 +1137,10 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
         {
           "type": "p",
           "text": "• Skapa aktivitetstyper innan ni lägger upp projekt. Utan aktivitetstyp kan projekt inte sparas."
+        },
+        {
+          "type": "p",
+          "text": "• Varje roll har en egen manual. Den visas bara för den som har rollen."
         }
       ]
     }

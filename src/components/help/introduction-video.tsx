@@ -4,15 +4,16 @@ interface IntroductionVideoProps {
   source: string;
   captions: string;
   poster?: string;
+  label?: string;
 }
 
 /** Native video controls provide keyboard playback, volume, captions and fullscreen. */
-export function IntroductionVideo({ source, captions, poster }: IntroductionVideoProps) {
+export function IntroductionVideo({ source, captions, poster, label = 'Introduktionsfilm för Tidrapportering' }: IntroductionVideoProps) {
   const [failed, setFailed] = useState(false);
   return (
     <div className="flex flex-col gap-[var(--sk-spacing-12)]">
       <video
-        aria-label="Introduktionsfilm för Tidrapportering"
+        aria-label={label}
         className="w-full"
         controls
         playsInline

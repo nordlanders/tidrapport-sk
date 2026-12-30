@@ -122,3 +122,8 @@
 - [x] Ny roll Ekonomi som administratören delar ut under Användare.
 - [x] Rapport över personer vars månad ännu inte är helt godkänd; chefer ser sin organisationsdel och ekonomi ser alla.
 - [x] Tester, databasbehörigheter och kontroll i appen på dator och mobil. Även personer utan registrerad tid ingår.
+
+# Manual och film per roll
+- [x] Egna manualer för chef, ekonomi, projektportfölj och administratör, bara synliga för rollen.
+- [x] Användarmanualen uppdaterad.
+- [ ] Rollfilmer: användaren valde att inte göra dem nu. Manus finns i .lovable/reviews/rollfilmer-manus.md; lägg färdiga filmer i manualFilms.
