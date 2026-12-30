@@ -57,8 +57,8 @@ export default function HelpPage() {
     <ProtectedPage>
       <div className="space-y-6 fade-in max-w-4xl">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-3">
-            <BookOpen className="h-7 w-7 text-primary" />
+          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-3">
+            <BookOpen className="h-7 w-7 shrink-0 text-primary" />
             {title}
           </h1>
           <p className="text-muted-foreground mt-1">{description}</p>
