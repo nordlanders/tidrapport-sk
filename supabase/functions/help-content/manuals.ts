@@ -359,6 +359,21 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           ]
         },
         {
+          "id": "manager-monthly-approval",
+          "title": "Månadsuppföljning",
+          "icon": "FileCheck",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Under <b>Rapporter → Månadsuppföljning</b> ser du personer vars månad ännu inte är helt godkänd. Linjechefer ser sina organisationer. Ekonomi och administratörer ser samtliga organisationer."
+            },
+            {
+              "type": "p",
+              "text": "Välj månad och organisation och sök på namn eller e-post. Även en person utan registrerad tid visas. En vecka är godkänd först när alla tidrader i hela veckan är godkända; veckor som delar månad räknas i sin helhet och framtida veckor räknas inte."
+            }
+          ]
+        },
+        {
           "id": "manager-deputies",
           "title": "Vikarier för chefer",
           "icon": "UserCheck",
@@ -459,7 +474,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
               "items": [
                 "<b>Skapa användare</b> med ett temporärt lösenord som måste bytas vid första inloggningen.",
                 "<b>Importera användare</b> från Excel eller CSV, högst 100 åt gången. Ladda ner mallen, kontrollera raderna och bekräfta. Ladda också ner resultatfilen med startlösenorden innan du stänger – de går inte att hämta igen. Inga mejl skickas, och befintliga användare ändras aldrig.",
-                "Ge eller ta bort rollerna <b>Admin</b>, <b>Linjechef</b>, <b>Godkännare</b> och <b>Projektportföljansvarig</b>. En användare kan ha flera roller.",
+                "Ge eller ta bort rollerna <b>Admin</b>, <b>Linjechef</b>, <b>Godkännare</b>, <b>Projektportföljansvarig</b> och <b>Ekonomi</b>. En användare kan ha flera roller. Ekonomi ser alla organisationer i Månadsuppföljning men får inte ändra tidrapporter.",
                 "Välj <b>organisation</b> och <b>team</b>. Linjechefer kan inte ha ett team.",
                 "Välj <b>kategori</b>: anställd eller konsult. Alla är anställda tills du väljer något annat. Kategorin avgör vilket timpris som gäller.",
                 "Välj <b>Godkänner för organisationer</b> för linjechefer och godkännare. En linjechefs egen organisation ingår alltid.",
@@ -856,6 +871,21 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
               "type": "p",
               "text": "Exportera urvalet till Excel eller PDF.",
               "icon": "FileSpreadsheet"
+            }
+          ]
+        },
+        {
+          "id": "monthly-approval",
+          "title": "Månadsuppföljning",
+          "icon": "FileCheck",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Under <b>Rapporter → Månadsuppföljning</b> ser du personer med minst en vecka som inte är helt godkänd. Administratörer och användare med rollen Ekonomi ser samtliga organisationer. Linjechefer ser sin egen organisationsdel."
+            },
+            {
+              "type": "p",
+              "text": "Rapporten tar även med personer utan registrerad tid. En vecka räknas som godkänd först när alla tidrader i hela veckan är godkända. Veckor som delar månad räknas i sin helhet, medan framtida veckor inte räknas."
             }
           ]
         },

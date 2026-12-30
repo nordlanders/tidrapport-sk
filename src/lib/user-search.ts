@@ -22,12 +22,13 @@ const ROLE_SEARCH_LABELS: Record<string, readonly string[]> = {
   approver: ['Godkännare'],
   line_manager: ['Linjechef'],
   portfolio_manager: ['Projektportföljansvarig'],
+  economy: ['Ekonomi'],
 };
 
 /** Shown on, and searchable for, users whose requested organization awaits an administrator. */
 export const PENDING_ORGANIZATION_LABEL = 'Väntar på bekräftelse';
 
-const SPECIAL_ROLES = ['admin', 'approver', 'line_manager', 'portfolio_manager'];
+const SPECIAL_ROLES = ['admin', 'approver', 'line_manager', 'portfolio_manager', 'economy'];
 
 function normalizeSearchValue(value: string): string {
   return value.trim().toLocaleLowerCase('sv-SE');

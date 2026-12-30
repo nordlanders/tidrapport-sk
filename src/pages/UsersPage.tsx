@@ -15,7 +15,7 @@ import {
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { Loader2, Users, UsersRound, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus, UserCog, Clock, Briefcase } from 'lucide-react';
+import { Loader2, Users, UsersRound, Shield, ShieldOff, FileCheck, FileX, KeyRound, Building2, UserPlus, UserCog, Clock, Briefcase, Landmark } from 'lucide-react';
 import { approvalOrganizationIds, hasScopedApprovalRole } from '@/lib/approval-scope';
 import { organizationChoiceLabel, organizationOptions } from '@/lib/organization-hierarchy';
 import { LINE_MANAGER_REMOVED_MESSAGE } from '@/lib/organization-manager';
@@ -280,6 +280,19 @@ export default function UsersPage() {
     load();
   }
 
+  async function toggleEconomy(u: UserRow) {
+    const isEconomy = u.roles.includes('economy');
+    const { error } = isEconomy
+      ? await supabase.from('user_roles').delete().eq('user_id', u.id).eq('role', 'economy')
+      : await supabase.from('user_roles').insert({ user_id: u.id, role: 'economy' });
+    if (error) {
+      toast({ title: 'Fel', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: isEconomy ? 'Rollen ekonomi borttagen' : 'Rollen ekonomi tilldelad' });
+    load();
+  }
+
   async function togglePortfolioManager(u: UserRow) {
     const isPortfolioManager = u.roles.includes('portfolio_manager');
     const { error } = isPortfolioManager
@@ -353,6 +366,7 @@ export default function UsersPage() {
                     : orgs.find((o) => o.id === u.requested_organization_id)?.name ?? 'Borttagen organisation';
                   const isLineManager = u.roles.includes('line_manager');
                   const isPortfolioManager = u.roles.includes('portfolio_manager');
+                  const isEconomy = u.roles.includes('economy');
                   const approverOrgCount = approvalOrganizationIds({
                     roles: u.roles,
                     organizationId: u.organization_id,
@@ -369,7 +383,8 @@ export default function UsersPage() {
                             {isApprover && <Badge className="bg-primary/15 text-primary">Godkännare</Badge>}
                             {isLineManager && <Badge className="bg-primary/15 text-primary">Linjechef</Badge>}
                             {isPortfolioManager && <Badge className="bg-primary/15 text-primary">Projektportföljansvarig</Badge>}
-                            {!isAdmin && !isApprover && !isLineManager && !isPortfolioManager && <Badge variant="secondary">Medarbetare</Badge>}
+                            {isEconomy && <Badge className="bg-primary/15 text-primary">Ekonomi</Badge>}
+                            {!isAdmin && !isApprover && !isLineManager && !isPortfolioManager && !isEconomy && <Badge variant="secondary">Medarbetare</Badge>}
                             {u.employment_type === 'consultant' && <Badge variant="outline">Konsult</Badge>}
                             {u.id === currentUser?.id && <Badge variant="outline">Du</Badge>}
                             {orgName && (
@@ -402,6 +417,9 @@ export default function UsersPage() {
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => toggleLineManager(u)} className="gap-2">
                             <UserCog className="h-4 w-4" /> {isLineManager ? 'Ta bort linjechef' : 'Gör till linjechef'}
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => toggleEconomy(u)} className="gap-2">
+                            <Landmark className="h-4 w-4" /> {isEconomy ? 'Ta bort ekonomi' : 'Gör till ekonomi'}
                           </Button>
                           <Button variant="outline" size="sm" onClick={() => togglePortfolioManager(u)} className="gap-2">
                             <Briefcase className="h-4 w-4" /> {isPortfolioManager ? 'Ta bort projektportföljansvarig' : 'Gör till projektportföljansvarig'}

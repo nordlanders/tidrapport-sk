@@ -14,12 +14,14 @@ interface Props {
   requireManagerOrAdmin?: boolean;
   /** Administrators, line managers and portfolio managers. */
   requirePortfolio?: boolean;
+  /** Administrators, line managers and the economy role. */
+  requireApprovalReport?: boolean;
   /** Administrators, approvers and line managers: those who may appoint a deputy. */
   requireDeputyAdmin?: boolean;
 }
 
-export default function ProtectedPage({ children, requireAdmin, requireApproverOrAdmin, requireManagerOrAdmin, requirePortfolio, requireDeputyAdmin }: Props) {
-  const { user, loading, isAdmin, isApprover, isLineManager, canViewPortfolio, canAdjustTimeReports, isDeputy, mustChangePassword, mustChooseOrganization } = useAuth();
+export default function ProtectedPage({ children, requireAdmin, requireApproverOrAdmin, requireManagerOrAdmin, requirePortfolio, requireApprovalReport, requireDeputyAdmin }: Props) {
+  const { user, loading, isAdmin, isApprover, isLineManager, canViewPortfolio, canViewApprovalReport, canAdjustTimeReports, isDeputy, mustChangePassword, mustChooseOrganization } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -53,7 +55,8 @@ export default function ProtectedPage({ children, requireAdmin, requireApproverO
     (requireApproverOrAdmin && !isAdmin && !isApprover && !isLineManager && !isDeputy) ||
     (requireDeputyAdmin && !isAdmin && !isApprover && !isLineManager) ||
     (requireManagerOrAdmin && !canAdjustTimeReports) ||
-    (requirePortfolio && !canViewPortfolio);
+    (requirePortfolio && !canViewPortfolio) ||
+    (requireApprovalReport && !canViewApprovalReport);
   if (denied) {
     return (
       <DashboardLayout>

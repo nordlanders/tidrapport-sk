@@ -477,6 +477,13 @@
       "when": 1798665488987,
       "tag": "0067_open_costs_to_project_and_portfolio_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1798666354144,
+      "tag": "0068_add_economy_monthly_approval_report",
+      "breakpoints": true
     }
   ]
 }

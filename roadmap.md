@@ -117,3 +117,8 @@
 - [x] Tester och kontroll i appen.
 - [x] Daterade timpriser, och belopp i debiteringsexport, projektrapport och projektportfölj (övertid med faktor).
 - [x] Kostnad synlig för projektledare på egna projekt och för chefer och portföljansvariga i portföljen.
+
+# Månadsrapport för godkännanden
+- [ ] Ny roll Ekonomi som administratören delar ut under Användare.
+- [ ] Rapport över personer vars månad ännu inte är helt godkänd; chefer ser sin organisationsdel och ekonomi ser alla.
+- [ ] Tester, databasbehörigheter och kontroll i appen på dator och mobil.

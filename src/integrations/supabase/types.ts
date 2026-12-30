@@ -1484,6 +1484,20 @@ export type Database = {
         Args: { _manager: string; _user: string }
         Returns: boolean
       }
+      monthly_approval_report: {
+        Args: { _month: string }
+        Returns: {
+          email: string
+          full_name: string
+          organization_id: string
+          organization_name: string
+          total_hours: number
+          user_id: string
+          week_end: string
+          week_start: string
+          week_status: string
+        }[]
+      }
       my_employees: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1697,6 +1711,7 @@ export type Database = {
         | "approver"
         | "line_manager"
         | "portfolio_manager"
+        | "economy"
       entry_status: "draft" | "submitted" | "approved" | "returned"
       time_type: "normal" | "overtime_simple" | "overtime_qualified"
     }
@@ -1832,6 +1847,7 @@ export const Constants = {
         "approver",
         "line_manager",
         "portfolio_manager",
+        "economy",
       ],
       entry_status: ["draft", "submitted", "approved", "returned"],
       time_type: ["normal", "overtime_simple", "overtime_qualified"],

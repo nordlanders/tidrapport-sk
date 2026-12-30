@@ -42,6 +42,7 @@ const reportNavItems = [
 ];
 
 const portfolioReportNavItem = { href: '/portfolio', label: 'Projektportfölj', icon: Briefcase };
+const monthlyApprovalReportNavItem = { href: '/reports/monthly-approval', label: 'Månadsuppföljning', icon: FileCheck };
 
 const adminNavItems = [
   { href: '/admin/users', icon: Users, label: 'Användare' },
@@ -78,7 +79,7 @@ const managerNavItems = [
 const managerProjectNavItem = { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' };
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
-  const { user, signOut, isAdmin, isApprover, isLineManager, isPortfolioManager, canViewPortfolio, canAdjustTimeReports, isDeputy } = useAuth();
+  const { user, signOut, isAdmin, isApprover, isLineManager, isPortfolioManager, isEconomy, canViewPortfolio, canViewApprovalReport, canAdjustTimeReports, isDeputy } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { theme, setTheme } = useTheme();
@@ -87,12 +88,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const pendingCount = usePendingApprovalCount(user?.id, canApprove);
   const reportItems = [
     ...(isAdmin ? reportNavItems : [{ href: '/reports?view=week-grid', label: 'Min rapport', icon: BarChart3 }]),
+    ...(canViewApprovalReport ? [monthlyApprovalReportNavItem] : []),
     ...(canViewPortfolio ? [portfolioReportNavItem] : []),
   ];
-  const hasReportMenu = isAdmin || canViewPortfolio;
-  const reportsActive = location.pathname === '/reports' || location.pathname === '/portfolio';
+  const hasReportMenu = isAdmin || canViewPortfolio || canViewApprovalReport;
+  const reportsActive = location.pathname === '/reports' || location.pathname === '/reports/monthly-approval' || location.pathname === '/portfolio';
 
-  const roleLabel = isAdmin ? 'Admin' : isLineManager ? 'Linjechef' : isApprover ? 'Godkännare' : isPortfolioManager ? 'Projektportföljansvarig' : isDeputy ? 'Vikarie' : null;
+  const roleLabel = isAdmin ? 'Admin' : isLineManager ? 'Linjechef' : isApprover ? 'Godkännare' : isPortfolioManager ? 'Projektportföljansvarig' : isEconomy ? 'Ekonomi' : isDeputy ? 'Vikarie' : null;
   const managerItems = isAdmin
     ? managerNavItems
     : [...managerNavItems.slice(0, 2), managerProjectNavItem, ...managerNavItems.slice(2)];

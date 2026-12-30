@@ -34,6 +34,7 @@ import { ObjectActivitiesPage } from "./pages/object-activities-page";
 import { HourlyRatesPage } from "./pages/hourly-rates-page";
 import { ServiceTypeMappingsPage } from "./pages/service-type-mappings-page";
 import { ActivityTypesPage } from "./pages/activity-types-page";
+import MonthlyApprovalPage from "./pages/monthly-approval-page";
 import NotFound from "./pages/NotFound";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import { ChooseOrganizationPage } from "./pages/ChooseOrganizationPage";
@@ -61,6 +62,7 @@ const App = () => (
             <Route path="/time" element={<TimePage />} />
             
             <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/reports/monthly-approval" element={<MonthlyApprovalPage />} />
             <Route path="/portfolio" element={<PortfolioPage />} />
             <Route path="/admin/approvals" element={<ApprovalsPage />} />
             <Route path="/admin/projects" element={<ProjectsPage />} />

@@ -10,6 +10,9 @@ export interface AuthContextType {
   isApprover: boolean;
   isLineManager: boolean;
   isPortfolioManager: boolean;
+  isEconomy: boolean;
+  /** Administrators, line managers and the economy role may open the monthly approval report. */
+  canViewApprovalReport: boolean;
   /** Administrators, line managers and portfolio managers may open the portfolio overview. */
   canViewPortfolio: boolean;
   /** Administrators and line managers may adjust other people's time reports. */

@@ -57,7 +57,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 const ROLE_LABELS: Record<string, string> = {
   admin: 'Administratör', employee: 'Medarbetare', approver: 'Godkännare',
-  line_manager: 'Linjechef', portfolio_manager: 'Projektportföljansvarig',
+  line_manager: 'Linjechef', portfolio_manager: 'Projektportföljansvarig', economy: 'Ekonomi',
 };
 
 export const auditFieldLabel = (field: string): string => FIELD_LABELS[field] ?? field;

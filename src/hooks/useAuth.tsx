@@ -55,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isApprover, setIsApprover] = useState(false);
   const [isLineManager, setIsLineManager] = useState(false);
   const [isPortfolioManager, setIsPortfolioManager] = useState(false);
+  const [isEconomy, setIsEconomy] = useState(false);
   const [deputyFor, setDeputyFor] = useState<DeputyAssignment[]>([]);
   const [fullName, setFullName] = useState<string | null>(null);
   const [mustChangePassword, setMustChangePassword] = useState(false);
@@ -71,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsApprover(false);
         setIsLineManager(false);
         setIsPortfolioManager(false);
+        setIsEconomy(false);
         setDeputyFor([]);
         setFullName(null);
         setMustChangePassword(false);
@@ -86,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsApprover(false);
         setIsLineManager(false);
         setIsPortfolioManager(false);
+        setIsEconomy(false);
         setDeputyFor([]);
         setFullName(null);
         setMustChangePassword(false);
@@ -137,6 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsApprover(!!roles?.some((r) => r.role === 'approver'));
     setIsLineManager(!!roles?.some((r) => r.role === 'line_manager'));
     setIsPortfolioManager(!!roles?.some((r) => r.role === 'portfolio_manager'));
+    setIsEconomy(!!roles?.some((r) => r.role === 'economy'));
     setFullName(profile?.full_name ?? null);
     setMustChangePassword(requiresLocalPasswordChange(account, passwordChangePending));
     setMustChooseOrganization(!!profile && requiresOrganizationChoice({
@@ -188,6 +192,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isApprover,
         isLineManager,
         isPortfolioManager,
+        isEconomy,
+        canViewApprovalReport: isAdmin || isLineManager || isEconomy,
         canViewPortfolio: canViewPortfolio(roleNames),
         canAdjustTimeReports: canAdjustTimeReports(roleNames),
         deputyFor,
