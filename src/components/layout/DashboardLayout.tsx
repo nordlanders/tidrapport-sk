@@ -44,19 +44,22 @@ const reportNavItems = [
 const portfolioReportNavItem = { href: '/portfolio', label: 'Projektportfölj', icon: Briefcase };
 
 const adminNavItems = [
-  { href: '/admin/activities', icon: ListChecks, label: 'Aktiviteter' },
-  { href: '/admin/activity-types', icon: ListChecks, label: 'Aktivitetstyper' },
   { href: '/admin/users', icon: Users, label: 'Användare' },
-  { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
   { href: '/admin/billing-export', icon: FileSpreadsheet, label: 'Debiteringsexport' },
   { href: '/admin/history', icon: History, label: 'Historik' },
-  { href: '/admin/customers', icon: Building2, label: 'Kunder' },
-  { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },
   { href: '/admin/help', icon: HelpCircle, label: 'Manual (admin)' },
-  { href: '/admin/objects', icon: Server, label: 'Objekt och CI' },
-  { href: '/admin/organizations', icon: Building2, label: 'Organisationer' },
   { href: '/admin/projects', icon: FolderKanban, label: 'Projekt' },
   { href: '/admin/audit-log', icon: ScrollText, label: 'Revisionslogg' },
+];
+
+const configurationNavItems = [
+  { href: '/admin/activities', icon: ListChecks, label: 'Aktiviteter' },
+  { href: '/admin/activity-types', icon: ListChecks, label: 'Aktivitetstyper' },
+  { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
+  { href: '/admin/customers', icon: Building2, label: 'Kunder' },
+  { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },
+  { href: '/admin/objects', icon: Server, label: 'Objekt och CI' },
+  { href: '/admin/organizations', icon: Building2, label: 'Organisationer' },
   { href: '/admin/teams', icon: UsersRound, label: 'Team' },
   { href: '/admin/time-types', icon: Timer, label: 'Tidstyper' },
 ];
@@ -234,6 +237,30 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            {isAdmin && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant={configurationNavItems.some((item) => location.pathname === item.href) ? 'secondary' : 'ghost'}
+                    className="gap-[var(--sk-spacing-8)] font-normal"
+                  >
+                    <Settings className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
+                    Konfigurationsdata
+                    <ChevronDown className="h-[var(--sk-spacing-12)] w-[var(--sk-spacing-12)]" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {configurationNavItems.map((item) => (
+                    <DropdownMenuItem key={item.href} asChild>
+                      <Link to={item.href} className="flex items-center gap-[var(--sk-spacing-8)]">
+                        <item.icon className="h-[var(--sk-spacing-16)] w-[var(--sk-spacing-16)]" />
+                        {item.label}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </nav>
 
           <div className="flex items-center gap-[var(--sk-spacing-8)] sm:gap-[var(--sk-spacing-16)]">
@@ -359,6 +386,24 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   );
                 })}
               </div>
+            )}
+            {isAdmin && (
+              <section aria-label="Konfigurationsdata" className="flex flex-col gap-[var(--sk-spacing-8)] mt-[var(--sk-spacing-8)]">
+                <span className="text-small text-dark-secondary font-normal flex items-center gap-[var(--sk-spacing-8)]">
+                  <Settings className="h-[var(--sk-spacing-12)] w-[var(--sk-spacing-12)]" /> Konfigurationsdata
+                </span>
+                {configurationNavItems.map((item) => (
+                  <Link key={item.href} to={item.href} onClick={() => setMobileMenuOpen(false)}>
+                    <Button
+                      variant={location.pathname === item.href ? 'secondary' : 'ghost'}
+                      className="w-full justify-start gap-[var(--sk-spacing-12)] font-normal"
+                    >
+                      <item.icon className="h-[var(--sk-spacing-20)] w-[var(--sk-spacing-20)]" />
+                      {item.label}
+                    </Button>
+                  </Link>
+                ))}
+              </section>
             )}
             {canAdjustTimeReports ? (
               <div className="pt-[var(--sk-spacing-8)] mt-[var(--sk-spacing-8)] border-t">
