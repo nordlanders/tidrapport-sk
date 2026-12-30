@@ -6,7 +6,8 @@ import { formatHoursInput, groupWorkRowsByProject, parseHoursInput, stepHours, w
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { formatNumber } from '@/lib/format-number';
-import { projectTimeLabel } from '@/lib/project-cost-type';
+import { projectHoverNumberLabel, projectTimeLabel } from '@/lib/project-cost-type';
+import { getProjectToday } from '@/lib/project-dates';
 import { matchesProjectPickerSearch } from '@/lib/project-picker-search';
 import { StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 import { fetchTimeProjects } from '@/lib/time-projects-service';
@@ -62,7 +63,7 @@ const TIME_TYPE_LABELS: Record<TimeType, string> = {
   overtime_qualified: 'Kvalificerad övertid',
 };
 
-interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; opex_project_number: string | null; linked_entity_type: string | null; object_number: string | null; pob_number: string | null; customer: { name: string } | null; }
+interface Project { id: string; name: string; description: string | null; restrict_activities: boolean; require_time_type: boolean; is_default: boolean; is_capex: boolean; economic_project_number: string | null; opex_project_number: string | null; linked_entity_type: string | null; object_number: string | null; pob_number: string | null; created_at: string; ended_on: string | null; customer: { name: string } | null; }
 interface Activity { id: string; name: string; description: string | null; }
 interface AbsenceReason { id: string; name: string; is_default: boolean; }
 interface TimeTypeOption { id: string; code: TimeType; name: string; billable: boolean; sort_order: number; }
@@ -332,7 +333,7 @@ export default function TimePage() {
         toast({ title: 'Kunde inte hämta projekt', description: 'Försök igen genom att ladda om sidan.', variant: 'destructive' });
         return { data: [] };
       }),
-      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, opex_project_number, linked_entity_type, object_number, pob_number, customer:customers(name)').order('name'),
+      supabase.from('projects').select('id, name, description, restrict_activities, require_time_type, is_default, is_capex, economic_project_number, opex_project_number, linked_entity_type, object_number, pob_number, created_at, ended_on, customer:customers(name)').order('name'),
       supabase.from('activities').select('id, name, description').order('name'),
       fetchSelectableActivities(user!.id).catch((error: unknown) => {
         toast({ title: 'Fel', description: error instanceof Error ? error.message : 'Kunde inte hämta tillåtna aktiviteter.', variant: 'destructive' });
@@ -654,7 +655,11 @@ export default function TimePage() {
     const label = proj.customer ? `${proj.name} · ${proj.customer.name}` : proj.name;
     const details = projectId ? projectTimeDetails[projectId] : undefined;
     const managerNames = details?.managerNames ?? [];
-    if (!proj.description?.trim() && !details) return <span>{label}</span>;
+    const projectNumber = projectHoverNumberLabel(proj);
+    const hasHoverInformation = Boolean(
+      proj.description?.trim() || details || projectNumber || proj.pob_number || proj.created_at || proj.ended_on,
+    );
+    if (!hasHoverInformation) return <span>{label}</span>;
     return (
       <HoverCard>
         <HoverCardTrigger asChild>
@@ -668,6 +673,22 @@ export default function TimePage() {
                 <p className="text-sm text-muted-foreground whitespace-pre-wrap">{proj.description}</p>
               )}
             </div>
+            {(projectNumber || proj.pob_number) && (
+              <div className="space-y-1">
+                {projectNumber && <p className="text-sm font-semibold">{projectNumber}</p>}
+                {proj.pob_number && <p className="text-sm text-muted-foreground">POB-nummer {proj.pob_number}</p>}
+              </div>
+            )}
+            <div className="space-y-1">
+              <p className="text-sm font-semibold">Startdatum</p>
+              <p className="text-sm text-muted-foreground">{getProjectToday(new Date(proj.created_at))}</p>
+            </div>
+            {proj.ended_on && (
+              <div className="space-y-1">
+                <p className="text-sm font-semibold">Slutdatum</p>
+                <p className="text-sm text-muted-foreground">{proj.ended_on}</p>
+              </div>
+            )}
             {details && (
               <div className="space-y-1">
                 <p className="text-sm font-semibold">Aktivitetstyp</p>

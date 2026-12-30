@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projectCostLabel, projectNumberFieldState, validateProjectCost } from './project-cost-type';
+import { projectCostLabel, projectHoverNumberLabel, projectNumberFieldState, validateProjectCost } from './project-cost-type';
 const base = { is_capex: false, economic_project_number: null, opex_project_number: null };
 describe('project cost type', () => {
   it('requires exactly seven digits for every object-linked project', () => {
@@ -51,5 +51,11 @@ describe('project cost type', () => {
     expect(projectCostLabel({ ...base, opex_project_number: '12345' })).toBe('OPEX 12345');
     expect(projectCostLabel({ ...base, is_capex: true, economic_project_number: '92345' })).toBe('CAPEX 92345');
     expect(projectCostLabel(base)).toBeNull();
+  });
+  it('shows project numbers in hover with investment explanation and legacy support', () => {
+    expect(projectHoverNumberLabel({ ...base, opex_project_number: '12345' })).toBe('Projektnummer 12345');
+    expect(projectHoverNumberLabel({ ...base, is_capex: true, economic_project_number: '92345' })).toBe('Projektnummer 92345 – investering');
+    expect(projectHoverNumberLabel({ ...base, economic_project_number: '54321' })).toBe('Projektnummer 54321');
+    expect(projectHoverNumberLabel(base)).toBeNull();
   });
 });

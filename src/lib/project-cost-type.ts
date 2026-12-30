@@ -30,6 +30,13 @@ export const projectTimeLabel = (project: ProjectCostDetails | null | undefined)
   return null;
 };
 
+/** Project number shown in the time-reporting project information, including legacy numbers. */
+export const projectHoverNumberLabel = (project: ProjectCostDetails | null | undefined): string | null => {
+  const timeLabel = projectTimeLabel(project);
+  if (timeLabel) return timeLabel;
+  return project?.economic_project_number ? `Projektnummer ${project.economic_project_number}` : null;
+};
+
 export const validateProjectCost = (project: ProjectCostDetails): string | null => {
   const opex = project.opex_project_number?.trim();
   const economic = project.economic_project_number?.trim();
