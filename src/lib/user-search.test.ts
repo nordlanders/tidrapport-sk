@@ -46,6 +46,7 @@ describe('filterUsers', () => {
     ['godkännare', ['approver']],
     ['linjechef', ['line_manager']],
     ['projektportföljansvarig', ['portfolio_manager']],
+    ['ekonomi', ['economy']],
   ])('matches the Swedish role %s', (query, roles) => {
     const [user] = filterUsers([{ ...users[0], roles }], query, organizations, teams);
     expect(user.roles).toEqual(roles);

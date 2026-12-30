@@ -119,6 +119,6 @@
 - [x] Kostnad synlig för projektledare på egna projekt och för chefer och portföljansvariga i portföljen.
 
 # Månadsrapport för godkännanden
-- [ ] Ny roll Ekonomi som administratören delar ut under Användare.
-- [ ] Rapport över personer vars månad ännu inte är helt godkänd; chefer ser sin organisationsdel och ekonomi ser alla.
-- [ ] Tester, databasbehörigheter och kontroll i appen på dator och mobil.
+- [x] Ny roll Ekonomi som administratören delar ut under Användare.
+- [x] Rapport över personer vars månad ännu inte är helt godkänd; chefer ser sin organisationsdel och ekonomi ser alla.
+- [x] Tester, databasbehörigheter och kontroll i appen på dator och mobil. Även personer utan registrerad tid ingår.

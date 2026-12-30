@@ -56,7 +56,7 @@ export default function MonthlyApprovalPage() {
     queryFn: () => fetchMonthlyApprovalReport(month),
     enabled: Boolean(user) && canViewApprovalReport && !futureMonth,
   });
-  const people = report.data ?? [];
+  const people = useMemo(() => report.data ?? [], [report.data]);
   const organizations = useMemo(() => {
     const options = new Map<string, string>();
     for (const person of people) {
