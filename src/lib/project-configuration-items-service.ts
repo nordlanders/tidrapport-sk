@@ -6,6 +6,9 @@ export interface ProjectConfigurationItem {
   name: string;
   objectNumber: string | null;
   isActive: boolean;
+  serviceType?: string | null;
+  activityTypeId?: string | null;
+  activityTypeHidden?: boolean;
 }
 
 /** Readable label for the limited project-picker view of the object register. */
@@ -22,7 +25,7 @@ export async function fetchProjectConfigurationItems(): Promise<ProjectConfigura
   const items: ProjectConfigurationItem[] = [];
   while (true) {
     const { data, error } = await supabase
-      .rpc('project_configuration_items')
+      .rpc('project_configuration_items_with_mapping')
       .order('id')
       .range(items.length, items.length + 499);
     if (error) throw error;
@@ -33,6 +36,9 @@ export async function fetchProjectConfigurationItems(): Promise<ProjectConfigura
       name: item.name,
       objectNumber: item.object_number ?? null,
       isActive: item.is_active,
+      serviceType: item.service_type,
+      activityTypeId: item.activity_type_id,
+      activityTypeHidden: item.activity_type_hidden,
     })));
   }
   return items;

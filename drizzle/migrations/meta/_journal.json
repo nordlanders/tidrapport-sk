@@ -428,6 +428,20 @@
       "when": 1798616405179,
       "tag": "0060_link_projects_to_configuration_items",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798618034455,
+      "tag": "0061_map_object_service_types_to_activity_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1798618105056,
+      "tag": "0062_optimize_service_mapping_access_checks",
+      "breakpoints": true
     }
   ]
 }

@@ -18,6 +18,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   customer: 'Kund',
   activity: 'Aktivitet',
   activity_type: 'Aktivitetstyp',
+  service_type_mapping: 'Tjänstetypskoppling',
   activity_project: 'Aktivitet på projekt',
   absence_reason: 'Frånvaroorsak',
   time_type: 'Tidstyp',

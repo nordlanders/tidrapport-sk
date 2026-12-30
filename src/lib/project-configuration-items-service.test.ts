@@ -32,7 +32,7 @@ describe('project configuration items', () => {
       { id: 'item-a', ciNumber: 'CI-42', name: 'Digital arbetsplats', objectNumber: '0123456', isActive: true },
       { id: 'item-b', ciNumber: null, name: 'Äldre system', objectNumber: '7654321', isActive: false },
     ]);
-    expect(mocks.rpc).toHaveBeenCalledWith('project_configuration_items');
+    expect(mocks.rpc).toHaveBeenCalledWith('project_configuration_items_with_mapping');
     expect(mocks.order).toHaveBeenCalledWith('id');
     expect(mocks.range).toHaveBeenNthCalledWith(2, 1, 500);
     expect(mocks.range).toHaveBeenNthCalledWith(3, 2, 501);

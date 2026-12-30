@@ -89,3 +89,8 @@
 # Manualer
 - [x] Användar- och administratörsmanualen genomgångna mot systemet; varje avsnitt öppnat i appen med tillfällig testanvändare. Filmen oförändrad.
 - [ ] Väntar på besked: rapportmenyns Per kund/Per projekt/Per användare, nya projekt i Projektportfölj, och borttagning av timmar i inskickade och återsända veckor.
+
+# Tjänstetyp och aktivitetstyp
+- [x] Administratörsstyrd kopplingstabell under Konfigurationsdata.
+- [x] Använd kopplingen vid objektval på projekt, med fortsatt skydd för dolda typer.
+- [x] Tester, kodgranskning och kontroll i appen. Kopplingens effekt provad med simulerad koppling; inga riktiga kopplingar eller projekt ändrades.

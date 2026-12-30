@@ -1,3 +1,4 @@
+import { mappedActivityType } from '@/lib/service-type-mappings-service';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -487,16 +488,21 @@ export default function ProjectsPage() {
                     <label className="sk-form-label font-normal" htmlFor="p-configuration-item">Objekt eller CI</label>
                     <select id="p-configuration-item" className="sk-form-select sk-form-select-md font-normal w-full" value={configurationItemId}
                       disabled={configurationItems.isPending || Boolean(configurationItems.error)} aria-describedby="p-configuration-item-help"
-                      onChange={(event) => setConfigurationItemId(event.target.value)}>
+                      onChange={(event) => {
+                        const id = event.target.value;
+                        setConfigurationItemId(id);
+                        const mapped = mappedActivityType(configurationItems.data?.find(item => item.id === id), isAdmin);
+                        if (mapped) setActivityTypeId(mapped);
+                      }}>
                       <option value="none">Ingen koppling</option>
                       {configurationItemId !== 'none' && !configurationItems.data?.some((item) => item.id === configurationItemId) && <option value={configurationItemId}>Nuvarande objekt eller CI</option>}
                       {configurationItems.data?.map((item) => (
-                        <option key={item.id} value={item.id} disabled={!item.isActive && item.id !== configurationItemId}>
-                          {configurationItemLabel(item)}{!item.isActive ? ' – inaktiv' : ''}
+                        <option key={item.id} value={item.id} disabled={(!item.isActive || (!isAdmin && item.activityTypeHidden)) && item.id !== configurationItemId}>
+                          {configurationItemLabel(item)}{!item.isActive ? ' – inaktiv' : ''}{!isAdmin && item.activityTypeHidden ? ' – endast administratörer' : ''}
                         </option>
                       ))}
                     </select>
-                    <p id="p-configuration-item-help" className="text-small text-dark-secondary">Valfritt. Välj ett aktivt objekt eller CI från registret. Kopplingen visas i tidregistreringens projektinformation.</p>
+                    <p id="p-configuration-item-help" className="text-small text-dark-secondary">Valfritt. Välj ett aktivt objekt eller CI från registret. Kopplingen visas i tidregistreringens projektinformation. Om tjänstetypen har en kopplad aktivitetstyp väljs den automatiskt när du väljer eller byter objekt.</p>
                     {configurationItems.isSuccess && configurationItems.data.length === 0 && <p className="text-small text-dark-secondary">Inga objekt eller CI finns ännu.</p>}
                     {configurationItems.error && <p role="alert">Objekt och CI kunde inte hämtas. <button type="button" className="sk-btn sk-btn-sm sk-btn-secondary" onClick={() => { void configurationItems.refetch(); }}>Försök igen</button></p>}
                   </div>

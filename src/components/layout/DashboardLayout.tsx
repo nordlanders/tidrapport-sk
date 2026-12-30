@@ -54,6 +54,7 @@ const adminNavItems = [
 const configurationNavItems = [
   { href: '/admin/activities', icon: ListChecks, label: 'Aktiviteter' },
   { href: '/admin/activity-types', icon: ListChecks, label: 'Aktivitetstyper' },
+  { href: '/admin/service-type-mappings', icon: ListChecks, label: 'Tjänstetypskopplingar' },
   { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
   { href: '/admin/customers', icon: Building2, label: 'Kunder' },
   { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },

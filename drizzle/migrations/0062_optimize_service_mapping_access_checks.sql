@@ -1,0 +1,2 @@
+ALTER POLICY "Project maintainers read service mappings" ON public.service_type_activity_mappings USING ((select public.has_role((select auth.uid()),'admin')) OR (select public.has_role((select auth.uid()),'line_manager')));
+ALTER POLICY "Admins maintain service mappings" ON public.service_type_activity_mappings USING ((select public.has_role((select auth.uid()),'admin'))) WITH CHECK ((select public.has_role((select auth.uid()),'admin')));

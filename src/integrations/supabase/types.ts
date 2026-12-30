@@ -746,6 +746,39 @@ export type Database = {
           },
         ]
       }
+      service_type_activity_mappings: {
+        Row: {
+          activity_type_id: string | null
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_type_id?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          activity_type_id?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_type_activity_mappings_activity_type_id_fkey"
+            columns: ["activity_type_id"]
+            isOneToOne: false
+            referencedRelation: "activity_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       teams: {
         Row: {
           created_at: string
@@ -1423,6 +1456,19 @@ export type Database = {
           is_active: boolean
           name: string
           object_number: string
+        }[]
+      }
+      project_configuration_items_with_mapping: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          activity_type_hidden: boolean
+          activity_type_id: string
+          ci_number: string
+          id: string
+          is_active: boolean
+          name: string
+          object_number: string
+          service_type: string
         }[]
       }
       project_hours_summary: {
