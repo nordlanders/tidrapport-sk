@@ -414,6 +414,13 @@
       "when": 1798614874242,
       "tag": "0058_restrict_hidden_activity_type_selection",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798616024984,
+      "tag": "0059_project_time_activity_type_details",
+      "breakpoints": true
     }
   ]
 }

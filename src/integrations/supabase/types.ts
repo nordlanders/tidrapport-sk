@@ -1444,7 +1444,7 @@ export type Database = {
       project_time_details: {
         Args: { _project_ids: string[] }
         Returns: {
-          activity_names: string[]
+          activity_type: string
           manager_names: string[]
           project_id: string
         }[]
