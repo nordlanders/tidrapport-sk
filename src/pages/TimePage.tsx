@@ -43,6 +43,7 @@ import { KrBanknote } from '@/components/icons/kr-banknote';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useQuery } from '@tanstack/react-query';
 import { fetchUnsubmittedWeeks } from '@/lib/project-followup-service';
+import { fetchProjectTimeDetails, type ProjectTimeDetails } from '@/lib/project-time-details-service';
 import {
   format, addDays, startOfWeek, endOfWeek, addWeeks, isSameDay
 } from 'date-fns';
@@ -159,6 +160,7 @@ export default function TimePage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectSearches, setProjectSearches] = useState<Record<string, string>>({});
   const [projectMetadata, setProjectMetadata] = useState<Project[]>([]);
+  const [projectTimeDetails, setProjectTimeDetails] = useState<Record<string, ProjectTimeDetails>>({});
   const [activities, setActivities] = useState<Activity[]>([]);
   const [allowedActivityIds, setAllowedActivityIds] = useState<Set<string>>(new Set());
   // activityId -> set of projectIds it's locked to (empty/missing = all projects)
@@ -348,6 +350,12 @@ export default function TimePage() {
         .eq('user_id', user!.id)
         .lte('effective_from', we),
     ]);
+    const detailProjectIds = [...new Set([...(metadata ?? []), ...(projData ?? [])].map((project) => project.id))];
+    const details = await fetchProjectTimeDetails(detailProjectIds).catch(() => {
+      toast({ title: 'Kunde inte hämta projektinformation', description: 'Aktiviteter och projektledare visas inte just nu. Försök igen genom att ladda om sidan.', variant: 'destructive' });
+      return {};
+    });
+    setProjectTimeDetails(details);
     setProjects((projData ?? []) as Project[]);
     setProjectMetadata((metadata ?? []) as Project[]);
     setActivities((actData ?? []) as any);
@@ -644,16 +652,38 @@ export default function TimePage() {
     const proj = projectId ? projectMetadata.find(p => p.id === projectId) : null;
     if (!proj) return <span>—</span>;
     const label = proj.customer ? `${proj.name} · ${proj.customer.name}` : proj.name;
-    if (!proj.description?.trim()) return <span>{label}</span>;
+    const details = projectId ? projectTimeDetails[projectId] : undefined;
+    const activityNames = details?.activityNames ?? [];
+    const managerNames = details?.managerNames ?? [];
     return (
       <HoverCard>
         <HoverCardTrigger asChild>
           <span className="cursor-help underline decoration-dotted decoration-muted-foreground/50 underline-offset-2">{label}</span>
         </HoverCardTrigger>
         <HoverCardContent className="w-72">
-          <div className="space-y-1">
-            <h4 className="text-sm font-semibold">{proj.name}</h4>
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{proj.description}</p>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <h4 className="text-sm font-semibold">{proj.name}</h4>
+              {proj.description?.trim() && (
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{proj.description}</p>
+              )}
+            </div>
+            {details && (
+              <>
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold">Aktivitet{activityNames.length === 1 ? '' : 'er'}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {activityNames.length > 0 ? activityNames.join(', ') : 'Ingen aktivitet kopplad'}
+                  </p>
+                </div>
+                {managerNames.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold">Projektledare</p>
+                    <p className="text-sm text-muted-foreground">{managerNames.join(', ')}</p>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </HoverCardContent>
       </HoverCard>
@@ -1088,7 +1118,7 @@ export default function TimePage() {
                         <AccordionTrigger className="gap-3 px-3 py-3 text-left hover:no-underline">
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2 font-semibold">
-                              <span className="break-words">{projectLabel(projectId)}</span>
+                              <span className="break-words"><ProjectHoverLabel projectId={projectId} /></span>
                               {projectTimeLabel(proj) && (
                                 <CostBadge status={proj?.is_capex ? 'warning' : 'info'}>
                                   {projectTimeLabel(proj)}
