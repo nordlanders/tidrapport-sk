@@ -115,7 +115,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "Du kan ändra timmar tills de är godkända. Nya timmar som du lägger till i en redan inskickad vecka måste skickas in på nytt."
+              "text": "Du kan ändra timmar tills de är godkända. Nya timmar som du lägger till i en redan inskickad vecka måste skickas in på nytt. Timmar i en inskickad eller återsänd vecka kan ändras men inte tas bort helt – be din chef eller en administratör om hjälp med det."
             }
           ]
         },
@@ -206,7 +206,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "Korrigera tiderna, spara och skicka in veckan på nytt."
+              "text": "Korrigera tiderna, spara och skicka in veckan på nytt. Behöver timmar tas bort helt kontaktar du din chef eller en administratör."
             }
           ]
         },
