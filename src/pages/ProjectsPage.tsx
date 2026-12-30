@@ -26,6 +26,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { parseBudgetInput } from '@/lib/project-budget';
 import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
 import { activityTypeLabel, fetchActivityTypes, selectableActivityTypes, validateProjectActivityType } from '@/lib/activity-types-service';
+import { configurationItemLabel, fetchProjectConfigurationItems } from '@/lib/project-configuration-items-service';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
@@ -44,6 +45,7 @@ interface Project {
   pob_number: string | null;
   project_type: string | null;
   activity_type_id: string | null;
+  configuration_item_id: string | null;
   created_at: string;
   created_by: string | null;
   created_by_name: string | null;
@@ -90,7 +92,9 @@ export default function ProjectsPage() {
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [projectType, setProjectType] = useState<string>(NO_TYPE);
   const [activityTypeId, setActivityTypeId] = useState('none');
+  const [configurationItemId, setConfigurationItemId] = useState('none');
   const activityTypes = useQuery({ queryKey: ['activity-types'], queryFn: fetchActivityTypes });
+  const configurationItems = useQuery({ queryKey: ['project-configuration-items'], queryFn: fetchProjectConfigurationItems });
   const linkedEntityType = isObjectProjectType(projectType) ? projectType : '';
   const [organizationIds, setOrganizationIds] = useState<string[]>([]);
   const [managerIds, setManagerIds] = useState<string[]>([]);
@@ -170,6 +174,7 @@ export default function ProjectsPage() {
 
   function openCreate() {
     setActivityTypeId('none');
+    setConfigurationItemId('none');
     setObjectNumber('');
     setOpexNumber('');
     setEditing(null);
@@ -180,6 +185,7 @@ export default function ProjectsPage() {
 
   function openEdit(p: Project) {
     setActivityTypeId(p.activity_type_id ?? 'none');
+    setConfigurationItemId(p.configuration_item_id ?? 'none');
     setObjectNumber(p.object_number ?? '');
     setEditing(p);
     setName(p.name);
@@ -257,6 +263,7 @@ export default function ProjectsPage() {
         pob_number: pob || null,
         project_type: projectType === NO_TYPE ? null : projectType,
         activity_type_id: activityTypeId === 'none' ? null : activityTypeId,
+        configuration_item_id: configurationItemId === 'none' ? null : configurationItemId,
       };
       let projectId: string;
       if (editing) {
@@ -476,6 +483,23 @@ export default function ProjectsPage() {
                       </div>
                     </div>
                   </fieldset>
+                  <div className="flex flex-col gap-[var(--sk-spacing-6)]">
+                    <label className="sk-form-label font-normal" htmlFor="p-configuration-item">Objekt eller CI</label>
+                    <select id="p-configuration-item" className="sk-form-select sk-form-select-md font-normal w-full" value={configurationItemId}
+                      disabled={configurationItems.isPending || Boolean(configurationItems.error)} aria-describedby="p-configuration-item-help"
+                      onChange={(event) => setConfigurationItemId(event.target.value)}>
+                      <option value="none">Ingen koppling</option>
+                      {configurationItemId !== 'none' && !configurationItems.data?.some((item) => item.id === configurationItemId) && <option value={configurationItemId}>Nuvarande objekt eller CI</option>}
+                      {configurationItems.data?.map((item) => (
+                        <option key={item.id} value={item.id} disabled={!item.isActive && item.id !== configurationItemId}>
+                          {configurationItemLabel(item)}{!item.isActive ? ' – inaktiv' : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <p id="p-configuration-item-help" className="text-small text-dark-secondary">Valfritt. Välj ett aktivt objekt eller CI från registret. Kopplingen visas i tidregistreringens projektinformation.</p>
+                    {configurationItems.isSuccess && configurationItems.data.length === 0 && <p className="text-small text-dark-secondary">Inga objekt eller CI finns ännu.</p>}
+                    {configurationItems.error && <p role="alert">Objekt och CI kunde inte hämtas. <button type="button" className="sk-btn sk-btn-sm sk-btn-secondary" onClick={() => { void configurationItems.refetch(); }}>Försök igen</button></p>}
+                  </div>
                   <div className="space-y-2">
                     <label className="sk-form-label font-normal" htmlFor="p-pob">POB-nummer</label>
                     <input className="sk-form-input sk-form-input-md w-full"

@@ -45,7 +45,7 @@ const FIELD_LABELS: Record<string, string> = {
   restrict_activities: 'Begränsade aktiviteter', require_time_type: 'Kräver tidstyp', is_default: 'Standardval',
   is_capex: 'CAPEX', economic_project_number: 'Ekonomiskt projektnummer', opex_project_number: 'OPEX-nummer',
   pob_number: 'POB-nummer', ended_on: 'Avslutsdatum', project_type: 'Projekttyp', linked_entity_type: 'Kopplad typ',
-  object_number: 'Objektnummer', budget_hours: 'Timbudget', project_id: 'Projekt', activity_id: 'Aktivitet', activity_type_id: 'Aktivitetstyp',
+  object_number: 'Objektnummer', configuration_item_id: 'Objekt eller CI', budget_hours: 'Timbudget', project_id: 'Projekt', activity_id: 'Aktivitet', activity_type_id: 'Aktivitetstyp',
   contact_email: 'Kontakt, e-post', contact_phone: 'Kontakt, telefon', notes: 'Anteckningar', code: 'Kod',
   ci_number: 'CI-nummer', system_owner: 'Systemägare', system_administrator: 'Systemförvaltare', service_type: 'Tjänstetyp',
   billable: 'Debiterbar', sort_order: 'Sortering', factor: 'Faktor', day_date: 'Datum',

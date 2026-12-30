@@ -19,16 +19,16 @@ describe('project time details', () => {
 
   it('reads every page and maps activity type and manager names by project', async () => {
     mocks.range.mockResolvedValueOnce({
-      data: [{ project_id: 'project-a', activity_type: '1160 – Overhead kostnader', manager_names: ['Anna Berg'] }],
+      data: [{ project_id: 'project-a', activity_type: '1160 – Overhead kostnader', manager_names: ['Anna Berg'], configuration_item: 'CI-nummer CI-42 · Digital arbetsplats' }],
       error: null,
     }).mockResolvedValueOnce({
-      data: [{ project_id: 'project-b', activity_type: null, manager_names: [] }],
+      data: [{ project_id: 'project-b', activity_type: null, manager_names: [], configuration_item: null }],
       error: null,
     }).mockResolvedValueOnce({ data: [], error: null });
 
     await expect(fetchProjectTimeDetails(['project-b', 'project-a', 'project-a'])).resolves.toEqual({
-      'project-a': { activityType: '1160 – Overhead kostnader', managerNames: ['Anna Berg'] },
-      'project-b': { activityType: null, managerNames: [] },
+      'project-a': { activityType: '1160 – Overhead kostnader', managerNames: ['Anna Berg'], configurationItem: 'CI-nummer CI-42 · Digital arbetsplats' },
+      'project-b': { activityType: null, managerNames: [], configurationItem: null },
     });
     expect(mocks.rpc).toHaveBeenCalledWith('project_time_details', { _project_ids: ['project-a', 'project-b'] });
     expect(mocks.range).toHaveBeenNthCalledWith(1, 0, 499);

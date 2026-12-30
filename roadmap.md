@@ -37,6 +37,7 @@
 - [x] Tester, kodgranskning och kontroll i appen (administratörsnamn vid skapad eller importerad användare är inte provat med ett riktigt konto).
 
 # Objektregister
+- [x] Koppla objekt/CI till projekt och visa kopplingen i tidregistreringens projektinformation.
 - [x] Register över objekt och CI-poster, bara för administratörer, med revisionslogg.
 - [x] Sidan Objekt och CI: sökning, sortering, skapa, redigera, aktivera/inaktivera.
 - [x] Import från Excel/CSV med mall och förhandsgranskning.

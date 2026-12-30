@@ -3,9 +3,10 @@ import { supabase } from '@/integrations/supabase/client';
 export interface ProjectTimeDetails {
   activityType: string | null;
   managerNames: string[];
+  configurationItem: string | null;
 }
 
-/** Activity type and manager names for projects the signed-in user may already view. */
+/** Activity type, object/CI and manager names for projects the signed-in user may already view. */
 export async function fetchProjectTimeDetails(projectIds: string[]): Promise<Record<string, ProjectTimeDetails>> {
   const uniqueIds = [...new Set(projectIds)].sort();
   if (uniqueIds.length === 0) return {};
@@ -23,6 +24,7 @@ export async function fetchProjectTimeDetails(projectIds: string[]): Promise<Rec
       details[row.project_id] = {
         activityType: row.activity_type,
         managerNames: row.manager_names ?? [],
+        configurationItem: row.configuration_item ?? null,
       };
     }
   }

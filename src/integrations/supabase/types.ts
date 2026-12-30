@@ -647,6 +647,7 @@ export type Database = {
           active: boolean
           activity_type_id: string | null
           budget_hours: number | null
+          configuration_item_id: string | null
           created_at: string
           created_by: string | null
           created_by_name: string | null
@@ -673,6 +674,7 @@ export type Database = {
           active?: boolean
           activity_type_id?: string | null
           budget_hours?: number | null
+          configuration_item_id?: string | null
           created_at?: string
           created_by?: string | null
           created_by_name?: string | null
@@ -698,6 +700,7 @@ export type Database = {
           active?: boolean
           activity_type_id?: string | null
           budget_hours?: number | null
+          configuration_item_id?: string | null
           created_at?: string
           created_by?: string | null
           created_by_name?: string | null
@@ -725,6 +728,13 @@ export type Database = {
             columns: ["activity_type_id"]
             isOneToOne: false
             referencedRelation: "activity_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_configuration_item_id_fkey"
+            columns: ["configuration_item_id"]
+            isOneToOne: false
+            referencedRelation: "configuration_items"
             referencedColumns: ["id"]
           },
           {
@@ -1405,6 +1415,16 @@ export type Database = {
           total_hours: number
         }[]
       }
+      project_configuration_items: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ci_number: string
+          id: string
+          is_active: boolean
+          name: string
+          object_number: string
+        }[]
+      }
       project_hours_summary: {
         Args: { _project_ids: string[] }
         Returns: {
@@ -1445,6 +1465,7 @@ export type Database = {
         Args: { _project_ids: string[] }
         Returns: {
           activity_type: string
+          configuration_item: string
           manager_names: string[]
           project_id: string
         }[]

@@ -353,7 +353,7 @@ export default function TimePage() {
     ]);
     const detailProjectIds = [...new Set([...(metadata ?? []), ...(projData ?? [])].map((project) => project.id))];
     const details = await fetchProjectTimeDetails(detailProjectIds).catch(() => {
-      toast({ title: 'Kunde inte hämta projektinformation', description: 'Aktivitetstyp och projektledare visas inte just nu. Försök igen genom att ladda om sidan.', variant: 'destructive' });
+      toast({ title: 'Kunde inte hämta projektinformation', description: 'Aktivitetstyp, objekt/CI och projektledare visas inte just nu. Försök igen genom att ladda om sidan.', variant: 'destructive' });
       return {};
     });
     setProjectTimeDetails(details);
@@ -677,6 +677,12 @@ export default function TimePage() {
               <div className="space-y-1">
                 {projectNumber && <p className="text-sm font-semibold">{projectNumber}</p>}
                 {proj.pob_number && <p className="text-sm text-muted-foreground">POB-nummer {proj.pob_number}</p>}
+              </div>
+            )}
+            {details?.configurationItem && (
+              <div className="space-y-1">
+                <p className="text-sm font-semibold">Objekt eller CI</p>
+                <p className="text-sm text-muted-foreground">{details.configurationItem}</p>
               </div>
             )}
             <div className="space-y-1">
