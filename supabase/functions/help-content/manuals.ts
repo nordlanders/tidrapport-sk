@@ -464,7 +464,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
                 "Välj <b>kategori</b>: anställd eller konsult. Alla är anställda tills du väljer något annat. Kategorin avgör vilket timpris som gäller.",
                 "Välj <b>Godkänner för organisationer</b> för linjechefer och godkännare. En linjechefs egen organisation ingår alltid.",
                 "<b>Bekräfta organisation</b> för nya Microsoft-användare med texten <i>Väntar på bekräftelse</i>.",
-                "<b>Sätt lösenord</b> för konton med e-postinloggning. Det går inte för konton som bara använder Microsoft."
+                "<b>Sätt lösenord</b> för konton som bara använder e-postinloggning. Det går inte för den som loggar in eller har loggat in med SSO, till exempel Microsoft."
               ]
             },
             {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canChangeLocalPassword, requiresLocalPasswordChange } from './password-identity';
+import { canAdminSetPassword, canChangeLocalPassword, hasExternalSignIn, requiresLocalPasswordChange } from './password-identity';
 
 describe('local password eligibility', () => {
   it('does not force Microsoft-only accounts to change an app password', () => {
@@ -23,5 +23,22 @@ describe('local password eligibility', () => {
     expect(canChangeLocalPassword({})).toBe(false);
     expect(canChangeLocalPassword(null)).toBe(false);
     expect(canChangeLocalPassword({ identities: [] })).toBe(false);
+  });
+});
+
+describe('passwords set by an administrator', () => {
+  const email = { provider: 'email' };
+  it('are allowed only for accounts that have never used SSO', () => {
+    expect(canAdminSetPassword({ identities: [email], app_metadata: { provider: 'email', providers: ['email'] } })).toBe(true);
+    expect(canAdminSetPassword({ identities: [{ provider: 'azure' }] })).toBe(false);
+    expect(canAdminSetPassword({ identities: [email, { provider: 'azure' }] })).toBe(false);
+    expect(canAdminSetPassword({ identities: [email, { provider: 'sso:7d5c' }] })).toBe(false);
+  });
+  it('recognise SSO from the account providers when identities are left out', () => {
+    expect(hasExternalSignIn({ app_metadata: { provider: 'email', providers: ['email', 'azure'] } })).toBe(true);
+    expect(hasExternalSignIn({ app_metadata: { provider: 'email', providers: ['email'] } })).toBe(false);
+  });
+  it('are refused when the sign-in method is unknown', () => {
+    expect(canAdminSetPassword({})).toBe(false);
   });
 });

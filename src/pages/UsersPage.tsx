@@ -1,3 +1,4 @@
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,7 +25,7 @@ import { EMPLOYMENT_TYPES, employmentTypeLabel, toEmploymentType } from '@/lib/h
 import { setUserEmploymentType } from '@/lib/hourly-rates-service';
 import { formatLastLogin } from '@/lib/format-last-login';
 import { filterUsers, PENDING_ORGANIZATION_LABEL } from '@/lib/user-search';
-import { fetchUserLastSignIns } from '@/lib/user-activity-service';
+import { fetchUserActivity } from '@/lib/user-activity-service';
 import { useToast } from '@/hooks/use-toast';
 import { UserImportPanel } from '@/components/users/user-import-panel';
 
@@ -35,6 +36,7 @@ interface UserRow {
   team_id: string | null;
   employment_type: string;
   last_sign_in_at: string | null;
+  uses_sso: boolean;
   roles: string[];
 }
 
@@ -121,7 +123,8 @@ export default function UsersPage() {
     });
     setPwSaving(false);
     if (error || (data && (data as { error?: string }).error)) {
-      const msg = (data as { error?: string } | null)?.error ?? error?.message ?? 'Okänt fel';
+      const refusal: unknown = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : data;
+      const msg = (refusal as { error?: string } | null)?.error ?? error?.message ?? 'Okänt fel';
       toast({ title: 'Kunde inte sätta lösenord', description: msg, variant: 'destructive' });
       return;
     }
@@ -135,22 +138,23 @@ export default function UsersPage() {
 
   async function load() {
     setLoading(true);
-    const [{ data: profiles }, { data: roles }, { data: orgRows }, { data: ao }, lastSignIns, teamRows] = await Promise.all([
+    const [{ data: profiles }, { data: roles }, { data: orgRows }, { data: ao }, activity, teamRows] = await Promise.all([
       supabase.from('profiles').select('id, email, full_name, organization_id, requested_organization_id, team_id, employment_type').order('full_name'),
       supabase.from('user_roles').select('user_id, role'),
       supabase.from('organizations').select('id, name, parent_id').order('name'),
       supabase.from('approver_organizations').select('approver_id, organization_id'),
-      fetchUserLastSignIns().catch(() => null),
+      fetchUserActivity().catch(() => null),
       fetchTeams(),
     ]);
     const rolesByUser = (roles ?? []).reduce<Record<string, string[]>>((acc, r) => {
       (acc[r.user_id] ||= []).push(r.role);
       return acc;
     }, {});
-    setActivityUnavailable(lastSignIns === null);
+    setActivityUnavailable(activity === null);
     setUsers((profiles ?? []).map((p) => ({
       ...p,
-      last_sign_in_at: lastSignIns?.[p.id] ?? null,
+      last_sign_in_at: activity?.[p.id]?.lastSignInAt ?? null,
+      uses_sso: activity?.[p.id]?.usesSso ?? false,
       roles: rolesByUser[p.id] ?? [],
     })));
     setOrgs((orgRows ?? []) as Organization[]);
@@ -386,9 +390,13 @@ export default function UsersPage() {
                           </p>
                         </div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <Button variant="outline" size="sm" onClick={() => { setPwTarget(u); setPwValue(''); }} className="gap-2">
-                            <KeyRound className="h-4 w-4" /> Sätt lösenord
-                          </Button>
+                          {u.uses_sso ? (
+                            <span className="text-xs text-muted-foreground">Loggar in med SSO – lösenord kan inte sättas här</span>
+                          ) : (
+                            <Button variant="outline" size="sm" onClick={() => { setPwTarget(u); setPwValue(''); }} className="gap-2">
+                              <KeyRound className="h-4 w-4" /> Sätt lösenord
+                            </Button>
+                          )}
                           <Button variant="outline" size="sm" onClick={() => toggleApprover(u)} className="gap-2">
                             {isApprover ? (<><FileX className="h-4 w-4" /> Ta bort godkännare</>) : (<><FileCheck className="h-4 w-4" /> Gör till godkännare</>)}
                           </Button>

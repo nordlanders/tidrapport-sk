@@ -1,9 +1,11 @@
+import { hasExternalSignIn } from '../_shared/password-identity.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 
 interface UserActivity {
   id: string;
   last_sign_in_at: string | null;
+  uses_sso: boolean;
 }
 
 Deno.serve(async (req) => {
@@ -68,6 +70,7 @@ Deno.serve(async (req) => {
       users.push(...data.users.map((authUser) => ({
         id: authUser.id,
         last_sign_in_at: authUser.last_sign_in_at ?? null,
+        uses_sso: hasExternalSignIn(authUser),
       })));
       if (data.users.length < 1000) break;
     }

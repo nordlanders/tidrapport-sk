@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { canChangeLocalPassword, EXTERNAL_PASSWORD_MESSAGE } from '../_shared/password-identity.ts';
+import { canAdminSetPassword, SSO_PASSWORD_MESSAGE } from '../_shared/password-identity.ts';
 
 interface RequestBody {
   user_id?: unknown;
@@ -78,8 +78,8 @@ Deno.serve(async (req) => {
         status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
-    if (!canChangeLocalPassword(target.user)) {
-      return new Response(JSON.stringify({ error: EXTERNAL_PASSWORD_MESSAGE }), {
+    if (!canAdminSetPassword(target.user)) {
+      return new Response(JSON.stringify({ error: SSO_PASSWORD_MESSAGE }), {
         status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
