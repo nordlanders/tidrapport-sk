@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
 import { fetchProjectHours } from '@/lib/project-followup-service';
 import type { ManagedProject } from '@/lib/project-followup-service';
+import { fetchProjectCost } from '@/lib/project-cost-service';
+import { employmentTypeLabel, formatKronor } from '@/lib/hourly-rates';
 import { formatNumber } from '@/lib/format-number';
 
 interface ManagedProjectsCardProps {
@@ -101,6 +103,54 @@ export function ProjectFollowupCard({ projectId, projectName, budgetHours }: Pro
                 </div>
               ))}
             </dl>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+interface ProjectCostCardProps {
+  projectId: string;
+  from: string;
+  to: string;
+  status: 'approved' | 'submitted' | 'draft' | 'all';
+}
+
+/** Cost of the time in the chosen period and status, split between employees and consultants. */
+export function ProjectCostCard({ projectId, from, to, status }: ProjectCostCardProps) {
+  const { data: rows = [], isPending, error } = useQuery({
+    queryKey: ['project-cost', projectId, from, to, status],
+    queryFn: () => fetchProjectCost(projectId, from, to, status),
+    enabled: from !== '' && to !== '',
+  });
+  const unpriced = rows.reduce((sum, row) => sum + row.unpricedHours, 0);
+  const amounts: [string, number][] = [
+    ['Total kostnad', rows.reduce((sum, row) => sum + row.cost, 0)],
+    ...rows.map((row): [string, number] => [employmentTypeLabel(row.employmentType), row.cost]),
+  ];
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Kostnad</CardTitle>
+        <CardDescription>Timmar gånger timpris för vald period och status. Övertid räknas upp med tidstypens faktor.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {error ? (
+          <p role="alert">Kostnaden kunde inte hämtas. Ladda om sidan och försök igen.</p>
+        ) : isPending ? (
+          <p className="text-muted-foreground">Hämtar kostnad …</p>
+        ) : (
+          <>
+            <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {amounts.map(([label, value]) => (
+                <div key={label} className="stat-card">
+                  <dt className="text-sm text-muted-foreground">{label}</dt>
+                  <dd className="text-xl font-bold mono">{formatKronor(value)}</dd>
+                </div>
+              ))}
+            </dl>
+            {unpriced > 0 && <p>{formatNumber(unpriced, 2)} timmar saknar timpris och ingår inte i kostnaden.</p>}
           </>
         )}
       </CardContent>

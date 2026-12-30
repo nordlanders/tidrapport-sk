@@ -6,8 +6,19 @@ import {
 
 const PAGE_SIZE = 1000;
 
+async function fetchPortfolioCosts(): Promise<Map<string, { cost: number; unpricedHours: number }>> {
+  const costs = new Map<string, { cost: number; unpricedHours: number }>();
+  for (;;) {
+    const { data, error } = await supabase.rpc('portfolio_costs').range(costs.size, costs.size + PAGE_SIZE - 1);
+    if (error) throw error;
+    if (!data?.length) return costs;
+    for (const row of data) costs.set(row.project_id, { cost: Number(row.cost), unpricedHours: Number(row.unpriced_hours) });
+  }
+}
+
 /** Totals per project for the portfolio overview. The database refuses callers without a portfolio role. */
 export async function fetchPortfolio(): Promise<PortfolioProject[]> {
+  const costs = await fetchPortfolioCosts();
   const projects: PortfolioProject[] = [];
   for (;;) {
     const { data, error } = await supabase.rpc('project_portfolio')
@@ -31,6 +42,8 @@ export async function fetchPortfolio(): Promise<PortfolioProject[]> {
       totalHours: Number(row.total_hours),
       monthHours: Number(row.month_hours),
       managerNames: row.manager_names ?? [],
+      cost: costs.get(row.project_id)?.cost ?? 0,
+      unpricedHours: costs.get(row.project_id)?.unpricedHours ?? 0,
     })));
     if (rows.length === 0) return projects;
   }

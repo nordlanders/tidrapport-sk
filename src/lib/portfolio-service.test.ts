@@ -14,7 +14,8 @@ const row = (id: string, projectType: string | null = 'development') => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.rpc.mockReturnValue({ range: mocks.range });
+  const costRange = vi.fn().mockResolvedValueOnce({ data: [{ project_id: 'a', cost: '27625', unpriced_hours: '2' }], error: null }).mockResolvedValue({ data: [], error: null });
+  mocks.rpc.mockImplementation((name: string) => ({ range: name === 'portfolio_costs' ? costRange : mocks.range }));
 });
 
 describe('fetchPortfolio', () => {
@@ -24,7 +25,8 @@ describe('fetchPortfolio', () => {
       .mockResolvedValueOnce({ data: [], error: null });
     const projects = await fetchPortfolio();
     expect(projects.map((p) => p.id)).toEqual(['a', 'b']);
-    expect(projects[0]).toMatchObject({ budgetHours: 100, totalHours: 42.5, monthHours: 8, managerNames: ['Anna Berg'] });
+    expect(projects[0]).toMatchObject({ budgetHours: 100, totalHours: 42.5, monthHours: 8, managerNames: ['Anna Berg'], cost: 27625, unpricedHours: 2 });
+    expect(projects[1]).toMatchObject({ cost: 0, unpricedHours: 0 });
     expect(mocks.range).toHaveBeenNthCalledWith(2, 1, 1000);
   });
 

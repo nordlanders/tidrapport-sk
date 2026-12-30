@@ -8,7 +8,7 @@ const project = (overrides: Partial<PortfolioProject>): PortfolioProject => ({
   id: 'p', name: 'Projekt', projectType: null, active: true, endedOn: null, customerName: null,
   isCapex: false, economicProjectNumber: null, opexProjectNumber: null, pobNumber: null,
   linkedEntityType: null, objectNumber: null, budgetHours: null, totalHours: 0, monthHours: 0,
-  managerNames: [], ...overrides,
+  managerNames: [], cost: 0, unpricedHours: 0, ...overrides,
 });
 
 const filters = (overrides: Partial<PortfolioFilters> = {}): PortfolioFilters => ({
@@ -93,7 +93,7 @@ describe('summarizePortfolio', () => {
 
 describe('portfolioExportRows', () => {
   it('writes budget, hours and status per project', () => {
-    const [row] = portfolioExportRows([project({ name: 'Förvaltning', opexProjectNumber: '12345', budgetHours: 100, totalHours: 85, monthHours: 12.5, managerNames: ['Anna Berg', 'Lars Ek'] })]);
-    expect(row).toEqual(['Förvaltning', 'Ej angiven', 'Aktivt', null, 'OPEX 12345', null, 'Anna Berg, Lars Ek', 100, 85, 85, 'Nära taket', 12.5]);
+    const [row] = portfolioExportRows([project({ name: 'Förvaltning', cost: 55250, unpricedHours: 1, opexProjectNumber: '12345', budgetHours: 100, totalHours: 85, monthHours: 12.5, managerNames: ['Anna Berg', 'Lars Ek'] })]);
+    expect(row).toEqual(['Förvaltning', 'Ej angiven', 'Aktivt', null, 'OPEX 12345', null, 'Anna Berg, Lars Ek', 100, 85, 85, 'Nära taket', 12.5, 55250, 1]);
   });
 });

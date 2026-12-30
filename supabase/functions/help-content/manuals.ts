@@ -407,7 +407,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Under <b>Rapporter → Projektportfölj</b> ser linjechefer, projektportföljansvariga och administratörer projekt av typen Utvecklingsprojekt, med timbudget, nedlagd tid och projektledare."
+              "text": "Under <b>Rapporter → Projektportfölj</b> ser linjechefer, projektportföljansvariga och administratörer projekt av typen Utvecklingsprojekt, med timbudget, nedlagd tid, kostnad och projektledare."
             },
             {
               "type": "p",
@@ -480,7 +480,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Välj år och månad och skapa en CSV-fil med alla godkända projekttimmar per projekt, aktivitet och tidstyp. Kolumnen <b>Debiterbar</b> visar om timmarna är debiterbara, och längst ned finns summan av alla timmar och av de debiterbara. Alla filer sparas i listan och kan laddas ner igen eller tas bort. En sparad fil ändras inte om timmar justeras senare."
+              "text": "Välj år och månad och skapa en CSV-fil med alla godkända projekttimmar per projekt, aktivitet och tidstyp. Kolumnen <b>Debiterbar</b> visar om timmarna är debiterbara, och längst ned finns summan av alla timmar och av de debiterbara. Varje rad har kategori, faktor, timpris och belopp i kronor. Timmar utan timpris får inget belopp. Alla filer sparas i listan och kan laddas ner igen eller tas bort. En sparad fil ändras inte om timmar justeras senare."
             },
             {
               "type": "p",
@@ -731,7 +731,15 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Ange ett timpris i kronor för <b>anställda</b> och ett för <b>konsulter</b>. Bara administratörer ser priserna. Vilken kategori en person tillhör väljer du under <b>Användare</b>. Priserna används ännu inte i rapporter eller i debiteringsexporten."
+              "text": "Ange timpris i kronor för <b>anställda</b> och <b>konsulter</b>. Vilken kategori en person tillhör väljer du under <b>Användare</b>. Bara administratörer ser prislistan."
+            },
+            {
+              "type": "p",
+              "text": "Varje pris gäller från ett datum tills ett nyare pris tar över. Lägg därför till ett nytt pris vid en prisändring. Ändrar du ett befintligt pris räknas även tidigare timmar om. Det gör de också om du byter kategori på en person."
+            },
+            {
+              "type": "p",
+              "text": "Beloppet är timmar gånger timpris gånger tidstypens faktor. Det visas i <b>debiteringsexporten</b>, <b>projektrapporten</b> och <b>projektportföljen</b>. Sparade debiteringsfiler ändras aldrig."
             }
           ]
         }
@@ -834,7 +842,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Rapportsidan har <b>Min rapport</b>, där administratörer kan välja vilken användare som visas, och <b>Projektrapport</b>, som visar all tid på ett valt projekt och hur timbudgeten används."
+              "text": "Rapportsidan har <b>Min rapport</b>, där administratörer kan välja vilken användare som visas, och <b>Projektrapport</b>, som visar all tid på ett valt projekt och hur timbudgeten används. Administratörer och projektets ledare ser även kostnaden för vald period och status."
             },
             {
               "type": "p",

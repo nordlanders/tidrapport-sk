@@ -54,12 +54,12 @@ export async function fetchReportEntries(from: string, to: string, scope: { user
   return rows.sort(byDate);
 }
 
-/** All approved working time in the period, as the basis for a billing file. */
+/** All approved project time in the period with rate and amount, as the basis for a billing file. */
 async function fetchApprovedWorkEntries(from: string, to: string) {
   const status: EntryStatus = 'approved';
-  return readAllById((afterId, limit) => supabase.from('time_entries')
-    .select('id, project_id, activity_id, hours, time_type, time_type_id')
-    .eq('status', status).eq('is_absence', false)
+  return readAllById((afterId, limit) => supabase.from('priced_time_entries')
+    .select('id, project_id, activity_id, hours, time_type, time_type_id, employment_type, factor, hourly_rate, amount')
+    .eq('status', status)
     .gte('entry_date', from).lte('entry_date', to)
     .gt('id', afterId).order('id').limit(limit));
 }

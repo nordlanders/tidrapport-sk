@@ -52,7 +52,7 @@ const FIELD_LABELS: Record<string, string> = {
   contact_email: 'Kontakt, e-post', contact_phone: 'Kontakt, telefon', notes: 'Anteckningar', code: 'Kod',
   ci_number: 'CI-nummer', system_owner: 'Systemägare', system_administrator: 'Systemförvaltare', service_type: 'Tjänstetyp',
   is_object_default: 'Standardaktivitet för objekt och CI', is_object_project: 'Hör till objektregistret',
-  billable: 'Debiterbar', employment_type: 'Kategori', hourly_rate: 'Timpris (kr)', sort_order: 'Sortering', factor: 'Faktor', day_date: 'Datum',
+  billable: 'Debiterbar', employment_type: 'Kategori', hourly_rate: 'Timpris (kr)', valid_from: 'Gäller från', sort_order: 'Sortering', factor: 'Faktor', day_date: 'Datum',
 };
 
 const ROLE_LABELS: Record<string, string> = {

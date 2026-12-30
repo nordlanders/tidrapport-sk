@@ -36,6 +36,10 @@ export interface PortfolioProject {
   totalHours: number;
   monthHours: number;
   managerNames: string[];
+  /** Swedish kronor for all registered time that has a rate. */
+  cost: number;
+  /** Hours left out of the cost because no hourly rate applied. */
+  unpricedHours: number;
 }
 
 export const PORTFOLIO_COST_FILTERS = ['all', 'capex', 'opex', 'pob', 'object', 'none'] as const;
@@ -144,15 +148,19 @@ export interface PortfolioSummary {
   warningCount: number;
   exceededCount: number;
   withoutBudgetCount: number;
+  cost: number;
+  unpricedHours: number;
 }
 
 export const summarizePortfolio = (projects: PortfolioProject[]): PortfolioSummary => {
   const summary: PortfolioSummary = {
     projectCount: projects.length, budgetHours: 0, totalHours: 0, budgetedHours: 0,
-    usedPercent: null, warningCount: 0, exceededCount: 0, withoutBudgetCount: 0,
+    usedPercent: null, warningCount: 0, exceededCount: 0, withoutBudgetCount: 0, cost: 0, unpricedHours: 0,
   };
   for (const project of projects) {
     summary.totalHours += project.totalHours;
+    summary.cost += project.cost;
+    summary.unpricedHours += project.unpricedHours;
     const level = portfolioBudgetLevel(project);
     if (level === null) {
       summary.withoutBudgetCount += 1;
@@ -172,7 +180,7 @@ export const portfolioManagerNames = (projects: PortfolioProject[]): string[] =>
 
 export const PORTFOLIO_EXPORT_HEADERS = [
   'Projekt', 'Projekttyp', 'Status', 'Kund', 'Kostnadstyp', 'POB-nummer', 'Projektledare',
-  'Timbudget', 'Nedlagd tid', 'Förbrukning (%)', 'Budgetstatus', 'Timmar denna månad',
+  'Timbudget', 'Nedlagd tid', 'Förbrukning (%)', 'Budgetstatus', 'Timmar denna månad', 'Kostnad (kr)', 'Timmar utan timpris',
 ] as const;
 
 /** One spreadsheet row per project; numbers stay numeric so the spreadsheet formats them. */
@@ -192,5 +200,7 @@ export const portfolioExportRows = (projects: PortfolioProject[]): Array<Array<s
       status ? Math.round(status.percent) : null,
       PORTFOLIO_BUDGET_LABELS[status?.level ?? 'none'],
       project.monthHours,
+      project.cost,
+      project.unpricedHours,
     ];
   });

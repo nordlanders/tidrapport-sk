@@ -12,6 +12,7 @@ import { KPIBlock, StatusBadge } from '@/design-system/sundsvall-design-system-e
 import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
 import { useAuth } from '@/hooks/useAuth';
 import { formatNumber } from '@/lib/format-number';
+import { formatKronor } from '@/lib/hourly-rates';
 import { getProjectToday } from '@/lib/project-dates';
 import { parseProjectStatusFilter } from '@/lib/project-filter';
 import {
@@ -106,6 +107,10 @@ export default function PortfolioPage() {
                   ? 'Inget projekt i urvalet har timbudget'
                   : `${formatNumber(summary.usedPercent, 0)} % av budgeten förbrukad`}
               </p>
+              <p className="text-small text-dark-secondary">Kostnad: {formatKronor(summary.cost)}</p>
+              {summary.unpricedHours > 0 && (
+                <p className="text-small text-dark-secondary">{formatNumber(summary.unpricedHours, 2)} timmar saknar timpris och ingår inte.</p>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -196,6 +201,7 @@ export default function PortfolioPage() {
                       <TableHead className="text-right">Timbudget</TableHead>
                       <TableHead className="text-right">Nedlagd tid</TableHead>
                       <TableHead className="text-right">Denna månad</TableHead>
+                      <TableHead className="text-right">Kostnad</TableHead>
                       <TableHead>Förbrukning</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -223,6 +229,10 @@ export default function PortfolioPage() {
                           </TableCell>
                           <TableCell className="align-top text-right tabular-nums">{formatNumber(project.totalHours, 2)}</TableCell>
                           <TableCell className="align-top text-right tabular-nums">{formatNumber(project.monthHours, 2)}</TableCell>
+                          <TableCell className="align-top text-right tabular-nums">
+                            <span className="whitespace-nowrap">{formatKronor(project.cost)}</span>
+                            {project.unpricedHours > 0 && <span className="block text-small text-dark-secondary">{formatNumber(project.unpricedHours, 2)} h utan timpris</span>}
+                          </TableCell>
                           <TableCell className="align-top">
                             {project.budgetHours == null
                               ? 'Ingen timbudget angiven'

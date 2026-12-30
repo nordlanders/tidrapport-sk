@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/table';
 import { supabase } from '@/integrations/supabase/client';
 import { buildBillingCsv, buildBillingRows, formatBillingHours } from '@/lib/billing-export';
+import { formatKronor } from '@/lib/hourly-rates';
 import { fetchBillingBasis } from '@/lib/time-entries-service';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -111,7 +112,7 @@ export default function AdminBillingExportPage() {
         return;
       }
 
-      const { csv, totalHours, billableHours } = buildBillingCsv(rows);
+      const { csv, totalHours, billableHours, totalAmount, unpricedHours } = buildBillingCsv(rows);
       const stamp = format(new Date(), 'yyyyMMdd-HHmmss');
       const filename = `debitering_${year}-${pad(month)}_${stamp}.csv`;
 
@@ -133,7 +134,7 @@ export default function AdminBillingExportPage() {
       downloadCsv(filename, csv);
       toast({
         title: 'Debiteringsfil skapad',
-        description: `${rows.length} rader, ${formatBillingHours(totalHours)} timmar, varav ${formatBillingHours(billableHours)} debiterbara.`,
+        description: `${rows.length} rader, ${formatBillingHours(totalHours)} timmar, varav ${formatBillingHours(billableHours)} debiterbara. Belopp: ${formatKronor(totalAmount)}.${unpricedHours > 0 ? ` ${formatBillingHours(unpricedHours)} timmar saknar timpris och ingår inte i beloppet.` : ''}`,
       });
       setExports((prev) => [inserted as BillingExport, ...prev]);
     } catch (err) {
@@ -175,7 +176,7 @@ export default function AdminBillingExportPage() {
           <h1 className="text-2xl font-semibold">Debiteringsexport</h1>
           <p className="text-sm text-muted-foreground">
             Skapa en CSV-fil med alla godkända projekttimmar för en vald månad. Kolumnen Debiterbar
-            visar vilka timmar som ska debiteras. Alla genererade filer sparas här, även om samma period exporteras flera gånger.
+            visar vilka timmar som ska debiteras, och varje rad får timpris och belopp. Alla genererade filer sparas här, även om samma period exporteras flera gånger.
           </p>
         </div>
 

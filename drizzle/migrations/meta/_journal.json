@@ -463,6 +463,20 @@
       "when": 1798665186701,
       "tag": "0065_hourly_rates_and_employment_type",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798665467103,
+      "tag": "0066_dated_hourly_rates_and_priced_time",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798665488987,
+      "tag": "0067_open_costs_to_project_and_portfolio_roles",
+      "breakpoints": true
     }
   ]
 }

@@ -26,7 +26,7 @@ import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import { OverviewCharts } from '@/components/reports/OverviewCharts';
 import { AbsenceSummaryCard } from '@/components/reports/absence-summary-card';
-import { ManagedProjectsCard, ProjectFollowupCard } from '@/components/reports/project-followup';
+import { ManagedProjectsCard, ProjectCostCard, ProjectFollowupCard } from '@/components/reports/project-followup';
 import { fetchManagedProjects, fetchUserNames } from '@/lib/project-followup-service';
 
 // Förväntad normaltid per dag: 0 h på arbetsfri dag (helg/röd dag/afton),
@@ -458,6 +458,9 @@ export default function ReportsPage() {
         )}
         {dimension === 'project' && canFollowUpSelected && selectedProject && (
           <ProjectFollowupCard projectId={selectedProject.id} projectName={selectedProject.name} budgetHours={selectedProject.budget_hours} />
+        )}
+        {dimension === 'project' && canFollowUpSelected && selectedProject && (
+          <ProjectCostCard projectId={selectedProject.id} from={from} to={to} status={statusFilter} />
         )}
 
         {loading ? (

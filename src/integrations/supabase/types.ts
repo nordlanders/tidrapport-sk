@@ -428,27 +428,30 @@ export type Database = {
         Row: {
           created_at: string
           employment_type: string
-          hourly_rate: number | null
+          hourly_rate: number
           id: string
           name: string
           updated_at: string
+          valid_from: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           employment_type: string
-          hourly_rate?: number | null
+          hourly_rate: number
           id?: string
-          name: string
+          name?: string
           updated_at?: string
+          valid_from?: string
         }
         Update: {
           created_at?: string
           employment_type?: string
-          hourly_rate?: number | null
+          hourly_rate?: number
           id?: string
           name?: string
           updated_at?: string
+          valid_from?: string
         }
         Relationships: []
       }
@@ -1085,6 +1088,13 @@ export type Database = {
             foreignKeyName: "timesheet_comments_time_entry_id_fkey"
             columns: ["time_entry_id"]
             isOneToOne: false
+            referencedRelation: "priced_time_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "timesheet_comments_time_entry_id_fkey"
+            columns: ["time_entry_id"]
+            isOneToOne: false
             referencedRelation: "time_entries"
             referencedColumns: ["id"]
           },
@@ -1326,6 +1336,53 @@ export type Database = {
           },
         ]
       }
+      priced_time_entries: {
+        Row: {
+          activity_id: string | null
+          amount: number | null
+          employment_type: string | null
+          entry_date: string | null
+          factor: number | null
+          hourly_rate: number | null
+          hours: number | null
+          id: string | null
+          project_id: string | null
+          status: Database["public"]["Enums"]["entry_status"] | null
+          time_type: Database["public"]["Enums"]["time_type"] | null
+          time_type_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "time_entries_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "active_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_entries_time_type_id_fkey"
+            columns: ["time_type_id"]
+            isOneToOne: false
+            referencedRelation: "time_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       absence_summary: {
@@ -1477,6 +1534,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      portfolio_costs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          cost: number
+          project_id: string
+          unpriced_hours: number
+        }[]
+      }
       project_assignable_users: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1513,6 +1578,21 @@ export type Database = {
           name: string
           object_number: string
           service_type: string
+        }[]
+      }
+      project_costs: {
+        Args: {
+          _from?: string
+          _project_ids: string[]
+          _status?: Database["public"]["Enums"]["entry_status"]
+          _to?: string
+        }
+        Returns: {
+          cost: number
+          employment_type: string
+          hours: number
+          project_id: string
+          unpriced_hours: number
         }[]
       }
       project_hours_summary: {

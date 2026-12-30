@@ -9,7 +9,7 @@ const timeTypes = [
   { id: 'internal', code: 'normal', billable: false },
   { id: 'overtime', code: 'overtime_simple', billable: true },
 ];
-const entry = (project_id: string, time_type_id: string | null, hours: number, time_type = 'normal') => ({ project_id, activity_id: 'a', hours, time_type, time_type_id });
+const entry = (project_id: string, time_type_id: string | null, hours: number, time_type = 'normal') => ({ project_id, activity_id: 'a', hours, time_type, time_type_id, employment_type: 'employee', factor: 1, hourly_rate: 100, amount: hours * 100 });
 const activities = new Map([['a', 'Utveckling']]);
 
 describe('billing export', () => {
@@ -18,12 +18,22 @@ describe('billing export', () => {
     const rows = buildBillingRows([entry('Kund', 'billable', 1), entry('Opex', 'internal', 2), entry('Pob', 'billable', 4), entry('Intern', 'internal', 8)], timeTypes, projects, activities);
     const result = buildBillingCsv(rows);
     expect(result).toMatchObject({ totalHours: 15, billableHours: 5 });
-    expect(result.csv).toContain(';Opex;;Nej;Utveckling;normal;"2,00";Nej;12345;;');
-    expect(result.csv).toContain(';Pob;;Nej;Utveckling;normal;"4,00";Ja;;1234567;');
+    expect(result.csv).toContain(';Opex;;Nej;Utveckling;normal;"2,00";Nej;12345;;;Anställd;"1,00";"100,00";"200,00"');
+    expect(result.csv).toContain(';Pob;;Nej;Utveckling;normal;"4,00";Ja;;1234567;;Anställd;"1,00";"100,00";"400,00"');
   });
   it('keeps billable and non-billable hours on the same activity on separate rows', () => {
     const rows = buildBillingRows([entry('P', 'billable', 1.5), entry('P', 'billable', 1), entry('P', 'internal', 3)], timeTypes, [project('P')], activities);
     expect(rows.map((row) => [row.billable, row.hours])).toEqual([['Ja', 2.5], ['Nej', 3]]);
+  });
+  it('separates categories and prices, and reports hours without a price', () => {
+    const base = entry('P', 'billable', 2);
+    const rows = buildBillingRows([
+      { ...base, hourly_rate: 650, amount: 1300 },
+      { ...base, hourly_rate: 700, amount: 1400 },
+      { ...base, employment_type: 'consultant', hourly_rate: null, amount: null },
+    ], timeTypes, [project('P')], activities);
+    expect(rows.map((row) => [row.category, row.hourlyRate, row.amount])).toEqual([['Anställd', 650, 1300], ['Anställd', 700, 1400], ['Konsult', null, null]]);
+    expect(buildBillingCsv(rows)).toMatchObject({ totalHours: 6, totalAmount: 2700, unpricedHours: 2 });
   });
   it('marks older hours as unknown when the time type is ambiguous', () => {
     const rows = buildBillingRows([entry('P', null, 1), entry('P', null, 2, 'overtime_simple')], timeTypes, [project('P')], activities);

@@ -115,4 +115,5 @@
 - [x] Kategori på användare (anställd som standard, eller konsult), sökbar i användarlistan.
 - [x] Timpris för anställda och konsulter under Konfigurationsdata, bara för administratörer.
 - [x] Tester och kontroll i appen.
-- [ ] Väntar på besked: var timpriset ska användas i beräkningar.
+- [x] Daterade timpriser, och belopp i debiteringsexport, projektrapport och projektportfölj (övertid med faktor).
+- [x] Kostnad synlig för projektledare på egna projekt och för chefer och portföljansvariga i portföljen.
