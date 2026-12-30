@@ -14,7 +14,7 @@ import { Loader2, Plus, Pencil, Trash2, FolderKanban } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { isValidPobNumber } from '@/lib/project-billing';
 import {
-  PROJECT_TYPES, PROJECT_TYPE_LABELS, assignmentChanges, canAssignProject, canManageProjectType, filterProjects, selectableProjectTypes, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel,
+  PROJECT_TYPES, PROJECT_TYPE_LABELS, assignmentChanges, canAssignProject, canManageProjectType, filterProjects, isObjectProjectType, parseProjectStatusFilter, parseProjectTypeFilter, projectTypeLabel,
 } from '@/lib/project-filter';
 import type { ProjectFilters } from '@/lib/project-filter';
 import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectEndDate } from '@/lib/project-dates';
@@ -370,17 +370,6 @@ export default function ProjectsPage() {
                     </select>
                   </div>
                   <div className="flex flex-col gap-[var(--sk-spacing-8)]">
-                    <label className="sk-form-label font-normal" htmlFor="p-type">Projekttyp</label>
-                    <select id="p-type" className="sk-form-select sk-form-select-md font-normal w-full" value={projectType} aria-describedby="p-type-help" onChange={(event) => {
-                      setProjectType(event.target.value);
-                      if (!isObjectProjectType(event.target.value)) setObjectNumber('');
-                    }}>
-                      <option value={NO_TYPE}>Ej angiven</option>
-                      {selectableProjectTypes(isAdmin).map((t) => <option key={t} value={t} disabled={isObjectProjectType(t) && Boolean(opexNumber || economicNumber || isCapex)}>{PROJECT_TYPE_LABELS[t]}</option>)}
-                    </select>
-                    <p id="p-type-help" className="text-small text-dark-secondary">Projekttypen ”System, tjänst eller objekt” kräver ett sjusiffrigt objektnummer och kan inte ha OPEX/CAPEX. Töm befintligt OPEX/CAPEX-nummer för att välja denna typ. Projekt av typen ”Chef” kan linjechefer alltid rapportera tid på; andra behöver läggas till som medlemmar eller via sin organisation.</p>
-                  </div>
-                  <div className="flex flex-col gap-[var(--sk-spacing-8)]">
                     <label className="sk-form-label font-normal" htmlFor="p-activity-type">Aktivitetstyp</label>
                     <select id="p-activity-type" required aria-required="true" className="sk-form-select sk-form-select-md font-normal w-full" value={activityTypeId}
                       disabled={activityTypes.isPending || Boolean(activityTypes.error)} aria-describedby="p-activity-type-help" onChange={(event) => setActivityTypeId(event.target.value)}>
@@ -459,7 +448,7 @@ export default function ProjectsPage() {
                         onChange={(event) => setObjectNumber(event.target.value.replace(/\D/g, '').slice(0, 7))} />
                       <p id="p-object-help" className="text-small text-dark-secondary">Obligatoriskt. Exakt sju siffror, även inledande nollor behålls.</p>
                     </div>}
-                    <p id="p-number-help" className="text-small text-dark-secondary">{linkedEntityType ? 'OPEX och CAPEX är låsta för denna projekttyp. Välj Linje, Utvecklingsprojekt eller Ej angiven om projektet i stället ska ha ett OPEX- eller CAPEX-projektnummer.' : 'Ange OPEX eller CAPEX. När du skriver i ett fält låses det andra. Töm numret för att byta typ. Behövs båda typerna ska du skapa två olika projekt.'}</p>
+                    <p id="p-number-help" className="text-small text-dark-secondary">{linkedEntityType ? 'Detta befintliga projekt använder objektnummer. OPEX och CAPEX kan inte anges för projektet.' : 'Ange OPEX eller CAPEX. När du skriver i ett fält låses det andra. Töm numret för att byta typ. Behövs båda typerna ska du skapa två olika projekt.'}</p>
                     <div className="grid md:grid-cols-2 gap-[var(--sk-spacing-16)]">
                       <div className="flex flex-col gap-[var(--sk-spacing-6)]">
                         <label className="sk-form-label text-small font-normal" htmlFor="p-opex">OPEX-projektnummer</label>
