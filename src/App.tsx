@@ -30,6 +30,7 @@ import { DeputiesPage } from "./pages/DeputiesPage";
 import { EmployeesPage } from "./pages/EmployeesPage";
 import { ObjectsPage } from "./pages/ObjectsPage";
 import { TeamsPage } from "./pages/TeamsPage";
+import { ActivityTypesPage } from "./pages/activity-types-page";
 import NotFound from "./pages/NotFound";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import { ChooseOrganizationPage } from "./pages/ChooseOrganizationPage";
@@ -77,6 +78,7 @@ const App = () => (
             <Route path="/admin/employees" element={<EmployeesPage />} />
             <Route path="/admin/objects" element={<ObjectsPage />} />
             <Route path="/admin/teams" element={<TeamsPage />} />
+            <Route path="/admin/activity-types" element={<ActivityTypesPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>

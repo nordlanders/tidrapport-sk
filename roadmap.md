@@ -75,3 +75,8 @@
 # Användarsökning
 - [x] Sök på namn, e-post, team, organisation och roll i användarlistan.
 - [x] Tester och kontroll i appen på dator och mobil.
+
+# Aktivitetstyper för projekt
+- [x] Eget register med fyrsiffrigt nummer och beskrivning, administratörsskyddat underhåll.
+- [x] Val av aktivitetstyp på nya och befintliga projekt, utan ändrade projekttilldelningar.
+- [x] 272 tester godkända och kodgranskning utan allvarliga fynd. Skapa, ändra, söka, projektval och skyddad borttagning provade med tillfälliga poster; dator och mobil kontrollerade. Provposterna borttagna. Övergripande lint har äldre fel utanför ändringen; ändrade filer har inga lintfel.

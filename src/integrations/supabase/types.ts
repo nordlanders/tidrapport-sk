@@ -120,6 +120,31 @@ export type Database = {
           },
         ]
       }
+      activity_types: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_audit_logs: {
         Row: {
           action: string
@@ -617,6 +642,7 @@ export type Database = {
       projects: {
         Row: {
           active: boolean
+          activity_type_id: string | null
           budget_hours: number | null
           created_at: string
           created_by: string | null
@@ -642,6 +668,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          activity_type_id?: string | null
           budget_hours?: number | null
           created_at?: string
           created_by?: string | null
@@ -666,6 +693,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          activity_type_id?: string | null
           budget_hours?: number | null
           created_at?: string
           created_by?: string | null
@@ -689,6 +717,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "projects_activity_type_id_fkey"
+            columns: ["activity_type_id"]
+            isOneToOne: false
+            referencedRelation: "activity_types"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "projects_customer_id_fkey"
             columns: ["customer_id"]

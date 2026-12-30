@@ -393,6 +393,13 @@
       "when": 1798613916952,
       "tag": "0055_limit_project_members_to_own_membership",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798614143855,
+      "tag": "0056_add_project_activity_types",
+      "breakpoints": true
     }
   ]
 }

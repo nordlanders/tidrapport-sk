@@ -25,6 +25,7 @@ import { ConfirmDialog, StatusBadge as CostBadge } from '@/design-system/sundsva
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { parseBudgetInput } from '@/lib/project-budget';
 import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
+import { activityTypeLabel, fetchActivityTypes } from '@/lib/activity-types-service';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
@@ -42,6 +43,7 @@ interface Project {
   object_number: string | null;
   pob_number: string | null;
   project_type: string | null;
+  activity_type_id: string | null;
   created_at: string;
   created_by: string | null;
   created_by_name: string | null;
@@ -87,6 +89,8 @@ export default function ProjectsPage() {
   const [pobNumber, setPobNumber] = useState('');
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [projectType, setProjectType] = useState<string>(NO_TYPE);
+  const [activityTypeId, setActivityTypeId] = useState('none');
+  const activityTypes = useQuery({ queryKey: ['activity-types'], queryFn: fetchActivityTypes });
   const linkedEntityType = isObjectProjectType(projectType) ? projectType : '';
   const [organizationIds, setOrganizationIds] = useState<string[]>([]);
   const [managerIds, setManagerIds] = useState<string[]>([]);
@@ -165,6 +169,7 @@ export default function ProjectsPage() {
   }
 
   function openCreate() {
+    setActivityTypeId('none');
     setObjectNumber('');
     setOpexNumber('');
     setEditing(null);
@@ -174,6 +179,7 @@ export default function ProjectsPage() {
   }
 
   function openEdit(p: Project) {
+    setActivityTypeId(p.activity_type_id ?? 'none');
     setObjectNumber(p.object_number ?? '');
     setEditing(p);
     setName(p.name);
@@ -245,6 +251,7 @@ export default function ProjectsPage() {
         object_number: linkedEntityType ? objectNumber : null,
         pob_number: pob || null,
         project_type: projectType === NO_TYPE ? null : projectType,
+        activity_type_id: activityTypeId === 'none' ? null : activityTypeId,
       };
       let projectId: string;
       if (editing) {
@@ -367,6 +374,17 @@ export default function ProjectsPage() {
                       {selectableProjectTypes(isAdmin).map((t) => <option key={t} value={t} disabled={isObjectProjectType(t) && Boolean(opexNumber || economicNumber || isCapex)}>{PROJECT_TYPE_LABELS[t]}</option>)}
                     </select>
                     <p id="p-type-help" className="text-small text-dark-secondary">Projekttypen ”System, tjänst eller objekt” kräver ett sjusiffrigt objektnummer och kan inte ha OPEX/CAPEX. Töm befintligt OPEX/CAPEX-nummer för att välja denna typ. Projekt av typen ”Chef” kan linjechefer alltid rapportera tid på; andra behöver läggas till som medlemmar eller via sin organisation.</p>
+                  </div>
+                  <div className="flex flex-col gap-[var(--sk-spacing-8)]">
+                    <label className="sk-form-label font-normal" htmlFor="p-activity-type">Aktivitetstyp</label>
+                    <select id="p-activity-type" className="sk-form-select sk-form-select-md font-normal w-full" value={activityTypeId}
+                      disabled={activityTypes.isPending || Boolean(activityTypes.error)} aria-describedby="p-activity-type-help" onChange={(event) => setActivityTypeId(event.target.value)}>
+                      <option value="none">Ingen aktivitetstyp</option>
+                      {activityTypeId !== 'none' && !activityTypes.data?.some((item) => item.id === activityTypeId) && <option value={activityTypeId}>Nuvarande aktivitetstyp</option>}
+                      {(activityTypes.data ?? []).map((item) => <option key={item.id} value={item.id}>{activityTypeLabel(item)}</option>)}
+                    </select>
+                    <p id="p-activity-type-help" className="text-small text-dark-secondary">Valfritt. Kategoriserar projektet med nummer och beskrivning. Registret underhålls under Administration → Aktivitetstyper.</p>
+                    {activityTypes.error && <p role="alert">Aktivitetstyperna kunde inte hämtas. <button type="button" className="sk-btn sk-btn-sm sk-btn-secondary" onClick={() => { void activityTypes.refetch(); }}>Försök igen</button></p>}
                   </div>
                   <div className="flex items-center justify-between">
                     <label className="sk-form-label font-normal" htmlFor="p-active">Aktivt</label>
@@ -630,6 +648,7 @@ export default function ProjectsPage() {
                         {p.customer && <Badge variant="outline">{p.customer.name}</Badge>}
                       </div>
                       {p.description && <p className="text-small text-dark-secondary mt-1">{p.description}</p>}
+                      {p.activity_type_id && <p className="text-small text-dark-secondary">Aktivitetstyp: {activityTypes.data?.find((item) => item.id === p.activity_type_id) ? activityTypeLabel(activityTypes.data.find((item) => item.id === p.activity_type_id)!) : 'Kunde inte läsa aktivitetstypen'}</p>}
                       <p className="text-small text-dark-secondary">Skapat: {getProjectToday(new Date(p.created_at))}{p.ended_on ? ` · Avslutsdatum: ${p.ended_on}` : ''}</p>
                       <p className="text-small text-dark-secondary">Skapad av: {p.created_by_name ?? 'Okänd (äldre projekt)'}</p>
                       {p.managers.length > 0 && (

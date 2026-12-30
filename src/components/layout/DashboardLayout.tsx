@@ -45,6 +45,7 @@ const portfolioReportNavItem = { href: '/portfolio', label: 'Projektportfölj', 
 
 const adminNavItems = [
   { href: '/admin/activities', icon: ListChecks, label: 'Aktiviteter' },
+  { href: '/admin/activity-types', icon: ListChecks, label: 'Aktivitetstyper' },
   { href: '/admin/users', icon: Users, label: 'Användare' },
   { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
   { href: '/admin/billing-export', icon: FileSpreadsheet, label: 'Debiteringsexport' },
