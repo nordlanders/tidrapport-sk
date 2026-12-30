@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { activityTypeLabel, deleteActivityType, fetchActivityTypes, saveActivityType, validateActivityType, validateProjectActivityType } from './activity-types-service';
+import { activityTypeLabel, deleteActivityType, fetchActivityTypes, saveActivityType, selectableActivityTypes, validateActivityType, validateProjectActivityType } from './activity-types-service';
 
 const mocks = vi.hoisted(() => ({ from: vi.fn(), select: vi.fn(), order: vi.fn(), range: vi.fn(), insert: vi.fn(), update: vi.fn(), delete: vi.fn(), eq: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: mocks.from } }));
@@ -28,7 +28,7 @@ describe('activity type rules', () => {
   it('keeps leading zeroes when saving', async () => {
     mocks.select.mockResolvedValueOnce({ data: [{ id: 'type-a' }], error: null });
     await saveActivityType({ id: null, code: '0042', name: ' Gemensamma kostnader ' });
-    expect(mocks.insert).toHaveBeenCalledWith({ code: '0042', name: 'Gemensamma kostnader' });
+    expect(mocks.insert).toHaveBeenCalledWith({ code: '0042', name: 'Gemensamma kostnader', is_hidden: false });
   });
   it('shows code and description together for a project', () => {
     expect(activityTypeLabel({ id: 'a', code: '1160', name: 'Overhead kostnader' })).toBe('1160 – Overhead kostnader');
@@ -36,6 +36,17 @@ describe('activity type rules', () => {
 });
 
 describe('activity type register', () => {
+  it('allows only administrators to select hidden types', () => {
+    const visible = { id: 'a', code: '1160', name: 'Synlig', is_hidden: false };
+    const hidden = { id: 'b', code: '1161', name: 'Dold', is_hidden: true };
+    expect(selectableActivityTypes([visible, hidden], false)).toEqual([visible]);
+    expect(selectableActivityTypes([visible, hidden], true)).toEqual([visible, hidden]);
+  });
+  it('persists the hidden choice', async () => {
+    mocks.select.mockResolvedValueOnce({ data: [{ id: 'a' }], error: null });
+    await saveActivityType({ id: null, code: '1160', name: 'Dold', is_hidden: true });
+    expect(mocks.insert).toHaveBeenCalledWith({ code: '1160', name: 'Dold', is_hidden: true });
+  });
   it('reads all pages, even when a response is shorter than requested', async () => {
     mocks.select.mockImplementation(() => ({ order: mocks.order }));
     mocks.range.mockResolvedValueOnce({ data: [{ id: 'a', code: '1160', name: 'Overhead kostnader' }], error: null })

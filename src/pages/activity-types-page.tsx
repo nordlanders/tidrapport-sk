@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Check } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import ProtectedPage from '@/components/layout/ProtectedPage';
@@ -18,6 +19,7 @@ export function ActivityTypesPage() {
   const [removing, setRemoving] = useState<ActivityType | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const [isHidden, setIsHidden] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const types = useQuery({ queryKey: ['activity-types'], queryFn: fetchActivityTypes });
   const search = searchParams.get('q') ?? '';
@@ -47,6 +49,7 @@ export function ActivityTypesPage() {
     setEditing(item);
     setCode(item?.code ?? '');
     setName(item?.name ?? '');
+    setIsHidden(item?.is_hidden ?? false);
     setSaveError(null);
     setShowEditor(true);
   };
@@ -76,6 +79,7 @@ export function ActivityTypesPage() {
           columns={[
             { key: 'code', label: 'Nummer' },
             { key: 'name', label: 'Beskrivning' },
+            { key: 'is_hidden', label: 'Synlighet', render: (item) => <span>{item.is_hidden ? 'Dold – endast administratörer' : 'Valbar för projektskapare'}</span> },
             { key: 'id', label: 'Åtgärder', sortable: false, render: (item) => <div className="flex flex-wrap gap-[var(--sk-spacing-8)]">
               <button type="button" className="sk-btn sk-btn-sm sk-btn-secondary" aria-label={`Ändra ${item.code}`} onClick={() => openEditor(item)}>Ändra</button>
               <button type="button" className="sk-btn sk-btn-sm sk-btn-secondary" aria-label={`Ta bort ${item.code}`} disabled={deleteMutation.isPending} onClick={() => setRemoving(item)}>Ta bort</button>
@@ -84,7 +88,7 @@ export function ActivityTypesPage() {
       </div>
       <ConfirmDialog show={showEditor} title={editing ? 'Ändra aktivitetstyp' : 'Ny aktivitetstyp'} confirmLabel="Spara" loading={saveMutation.isPending}
         onCancel={() => { if (!saveMutation.isPending) setShowEditor(false); }}
-        onConfirm={() => saveMutation.mutate({ id: editing?.id ?? null, code, name })}
+        onConfirm={() => saveMutation.mutate({ id: editing?.id ?? null, code, name, is_hidden: isHidden })}
         message={<div className="flex flex-col gap-[var(--sk-spacing-16)]">
           <p>Ange exakt fyra siffror och en beskrivning. Numret måste vara unikt.</p>
           <div className="flex flex-col gap-[var(--sk-spacing-8)]">
@@ -95,6 +99,14 @@ export function ActivityTypesPage() {
           <div className="flex flex-col gap-[var(--sk-spacing-8)]">
             <label className="sk-form-label" htmlFor="activity-type-name">Beskrivning</label>
             <input id="activity-type-name" className="sk-form-input sk-form-input-md w-full" value={name} onChange={(event) => setName(event.target.value)} />
+          </div>
+          <div className="flex flex-col gap-[var(--sk-spacing-8)]">
+            <label className="sk-form-checkbox-label-wrapper sk-form-checkbox-label-right">
+              <input type="checkbox" className="sk-form-checkbox sk-form-checkbox-md" checked={isHidden} onChange={(event) => setIsHidden(event.target.checked)} aria-describedby="activity-type-hidden-help" />
+              <span aria-hidden="true" className="sk-icon pointer-events-none h-[var(--sk-spacing-24)] w-[var(--sk-spacing-24)]"><Check /></span>
+              <span className="sk-form-checkbox-label sk-form-checkbox-label-md">Dold</span>
+            </label>
+            <p id="activity-type-hidden-help" className="text-small text-dark-secondary">Bara administratörer kan välja denna aktivitetstyp på projekt. Befintliga projekts kategorisering behålls.</p>
           </div>
           {saveError && <p role="alert">{saveError}</p>}
         </div>} />

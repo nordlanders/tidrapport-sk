@@ -82,3 +82,5 @@
 - [x] 272 tester godkända och kodgranskning utan allvarliga fynd. Skapa, ändra, söka, projektval och skyddad borttagning provade med tillfälliga poster; dator och mobil kontrollerade. Provposterna borttagna. Övergripande lint har äldre fel utanför ändringen; ändrade filer har inga lintfel.
 
 - [x] Aktivitetstyp obligatorisk vid skapande och uppdatering, även direkt sparande. 278 tester godkända; formulär, direkta skrivningar och borttagning kontrollerade med tillfällig testanvändare. Äldre projekt måste kategoriseras innan inaktivering; dialogen förklarar detta. Provposterna borttagna.
+
+- [x] Dold aktivitetstyp: administratörsval vid underhåll, filtrering för chefer och serverkontroll vid skapande/byte. Riktiga rollprov med tillfällig användare godkända; befintliga kategorier bevaras. Provposter och testroll borttagna; kodgranskning utan allvarliga fynd.

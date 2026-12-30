@@ -25,7 +25,7 @@ import { ConfirmDialog, StatusBadge as CostBadge } from '@/design-system/sundsva
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { parseBudgetInput } from '@/lib/project-budget';
 import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
-import { activityTypeLabel, fetchActivityTypes, validateProjectActivityType } from '@/lib/activity-types-service';
+import { activityTypeLabel, fetchActivityTypes, selectableActivityTypes, validateProjectActivityType } from '@/lib/activity-types-service';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
@@ -375,7 +375,8 @@ export default function ProjectsPage() {
                       disabled={activityTypes.isPending || Boolean(activityTypes.error)} aria-describedby="p-activity-type-help" onChange={(event) => setActivityTypeId(event.target.value)}>
                       <option value="none" disabled>Välj aktivitetstyp</option>
                       {activityTypeId !== 'none' && !activityTypes.data?.some((item) => item.id === activityTypeId) && <option value={activityTypeId}>Nuvarande aktivitetstyp</option>}
-                      {(activityTypes.data ?? []).map((item) => <option key={item.id} value={item.id}>{activityTypeLabel(item)}</option>)}
+                      {!isAdmin && activityTypes.data?.some((item) => item.id === activityTypeId && item.is_hidden) && <option value={activityTypeId} disabled>Nuvarande aktivitetstyp – endast administratörer</option>}
+                      {selectableActivityTypes(activityTypes.data ?? [], isAdmin).map((item) => <option key={item.id} value={item.id}>{activityTypeLabel(item)}{item.is_hidden ? ' – dold' : ''}</option>)}
                     </select>
                     <p id="p-activity-type-help" className="text-small text-dark-secondary">Obligatoriskt. Välj aktivitetstyp innan projektet sparas. Registret underhålls under Administration → Aktivitetstyper.</p>
                     {activityTypes.isSuccess && activityTypes.data.length === 0 && <p role="alert">Inga aktivitetstyper finns ännu. En administratör behöver skapa en aktivitetstyp innan projekt kan sparas.</p>}
