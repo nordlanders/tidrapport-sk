@@ -26,7 +26,7 @@ export function ObjectActivitiesPage() {
   });
 
   return <ProtectedPage requireAdmin>
-    <PageHeader title="Aktiviteter giltiga för objekt och CI" description="Välj vilka aktiviteter som ska kunna användas när någon rapporterar tid på ett objekt eller en CI-post. Valet gäller alla objekt och CI-poster." />
+    <PageHeader title="Aktiviteter giltiga för objekt" description="Välj vilka aktiviteter som ska kunna användas när någon rapporterar tid på ett objekt eller en CI-post. Valet gäller alla objekt och CI-poster." />
     <div className="flex flex-col gap-[var(--sk-spacing-16)]">
       {activities.error ? <div role="alert">
         <p>Kunde inte läsa aktiviteterna.</p>
@@ -37,7 +37,7 @@ export function ObjectActivitiesPage() {
             ? 'Ingen aktivitet är vald. Då går det att använda alla aktiviteter som inte är låsta till specifika projekt.'
             : `${selected.length} av ${activities.data.length} aktiva aktiviteter är valda. Användargruppen på aktiviteten gäller fortfarande.`}
         </p>}
-        <DataTable caption="Aktiviteter giltiga för objekt och CI" rows={activities.data ?? []} pageSize={100} loading={activities.isPending} columns={[
+        <DataTable caption="Aktiviteter giltiga för objekt" rows={activities.data ?? []} pageSize={100} loading={activities.isPending} columns={[
           { key: 'name', label: 'Aktivitet' },
           { key: 'id', label: 'Giltig för objekt', sortable: false, render: (row) => <Checkbox aria-label={`Aktivitet giltig för objekt: ${row.name}`} checked={selected.includes(row.id)} disabled={save.isPending}
             onCheckedChange={(checked) => { setMessage(''); setDraft(checked === true ? [...selected, row.id] : selected.filter(id => id !== row.id)); }} /> },

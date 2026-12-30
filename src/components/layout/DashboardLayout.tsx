@@ -54,7 +54,7 @@ const adminNavItems = [
 
 const configurationNavItems = [
   { href: '/admin/activities', icon: ListChecks, label: 'Aktiviteter' },
-  { href: '/admin/object-activities', icon: ListChecks, label: 'Aktiviteter giltiga för objekt och CI' },
+  { href: '/admin/object-activities', icon: ListChecks, label: 'Aktiviteter giltiga för objekt' },
   { href: '/admin/activity-types', icon: ListChecks, label: 'Aktivitetstyper' },
   { href: '/admin/service-type-mappings', icon: ListChecks, label: 'Tjänstetypskopplingar' },
   { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },

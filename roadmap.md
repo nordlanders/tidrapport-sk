@@ -99,10 +99,10 @@
 
 # Tid på objekt och CI
 - [x] Alla aktiva objekt och CI valbara i tidregistreringen, styrda från registret.
-- [x] Standardaktiviteter under Konfigurationsdata, med skydd i databasen.
+- [x] Aktiviteter giltiga för objekt under Konfigurationsdata, med skydd i databasen.
 - [x] Objektnummer och objektkoppling borttagna från vanliga projekt.
 - [x] Tester och kontroll i appen på dator och mobil; databasreglerna provade med återställda provskrivningar.
-- [ ] Väntar på administratören: välj vilka standardaktiviteter som ska gälla (tills dess gäller alla allmänna).
+- [ ] Väntar på administratören: välj vilka aktiviteter som ska gälla för objekt (tills dess gäller alla allmänna).
 
 # Etapp 1: rätt siffror
 - [x] Debiteringsexport, rapporter och Godkännanden läser alla tidrader, även över hämtningsgränsen.

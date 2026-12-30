@@ -681,7 +681,7 @@ export const MANUALS: Record<'user' | 'admin', ManualCard[]> = {
         },
         {
           "id": "object-activities",
-          "title": "Aktiviteter giltiga för objekt och CI",
+          "title": "Aktiviteter giltiga för objekt",
           "icon": "ListChecks",
           "blocks": [
             {
