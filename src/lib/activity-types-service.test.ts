@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { activityTypeLabel, deleteActivityType, fetchActivityTypes, saveActivityType, validateActivityType } from './activity-types-service';
+import { activityTypeLabel, deleteActivityType, fetchActivityTypes, saveActivityType, validateActivityType, validateProjectActivityType } from './activity-types-service';
 
 const mocks = vi.hoisted(() => ({ from: vi.fn(), select: vi.fn(), order: vi.fn(), range: vi.fn(), insert: vi.fn(), update: vi.fn(), delete: vi.fn(), eq: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: mocks.from } }));
@@ -10,6 +10,12 @@ beforeEach(() => {
 });
 
 describe('activity type rules', () => {
+  it.each([null, undefined, '', ' ', 'none'])('requires a project activity type for %s', (id) => {
+    expect(validateProjectActivityType(id)).toBe('Välj en aktivitetstyp för projektet.');
+  });
+  it('allows a project with a chosen activity type', () => {
+    expect(validateProjectActivityType('80848a68-b711-41f4-87eb-64f24902b62a')).toBeNull();
+  });
   it('accepts the supplied four-digit example', () => {
     expect(validateActivityType('1160', 'Overhead kostnader')).toBeNull();
   });

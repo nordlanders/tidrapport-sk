@@ -25,7 +25,7 @@ import { ConfirmDialog, StatusBadge as CostBadge } from '@/design-system/sundsva
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { parseBudgetInput } from '@/lib/project-budget';
 import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
-import { activityTypeLabel, fetchActivityTypes } from '@/lib/activity-types-service';
+import { activityTypeLabel, fetchActivityTypes, validateProjectActivityType } from '@/lib/activity-types-service';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
@@ -210,6 +210,11 @@ export default function ProjectsPage() {
 
   async function save() {
     if (!name.trim()) { toast({ title: 'Namn krävs', variant: 'destructive' }); return; }
+    const activityTypeError = validateProjectActivityType(activityTypeId);
+    if (activityTypeError) {
+      toast({ title: 'Aktivitetstyp krävs', description: activityTypeError, variant: 'destructive' });
+      return;
+    }
     const econ = economicNumber.trim();
     const costError = validateProjectCost({ is_capex: isCapex, economic_project_number: econ || null, opex_project_number: opexNumber.trim() || null, linked_entity_type: linkedEntityType || null, object_number: objectNumber || null });
     if (costError) { toast({ title: 'Kontrollera projektnumren', description: costError, variant: 'destructive' }); return; }
@@ -377,13 +382,14 @@ export default function ProjectsPage() {
                   </div>
                   <div className="flex flex-col gap-[var(--sk-spacing-8)]">
                     <label className="sk-form-label font-normal" htmlFor="p-activity-type">Aktivitetstyp</label>
-                    <select id="p-activity-type" className="sk-form-select sk-form-select-md font-normal w-full" value={activityTypeId}
+                    <select id="p-activity-type" required aria-required="true" className="sk-form-select sk-form-select-md font-normal w-full" value={activityTypeId}
                       disabled={activityTypes.isPending || Boolean(activityTypes.error)} aria-describedby="p-activity-type-help" onChange={(event) => setActivityTypeId(event.target.value)}>
-                      <option value="none">Ingen aktivitetstyp</option>
+                      <option value="none" disabled>Välj aktivitetstyp</option>
                       {activityTypeId !== 'none' && !activityTypes.data?.some((item) => item.id === activityTypeId) && <option value={activityTypeId}>Nuvarande aktivitetstyp</option>}
                       {(activityTypes.data ?? []).map((item) => <option key={item.id} value={item.id}>{activityTypeLabel(item)}</option>)}
                     </select>
-                    <p id="p-activity-type-help" className="text-small text-dark-secondary">Valfritt. Kategoriserar projektet med nummer och beskrivning. Registret underhålls under Administration → Aktivitetstyper.</p>
+                    <p id="p-activity-type-help" className="text-small text-dark-secondary">Obligatoriskt. Välj aktivitetstyp innan projektet sparas. Registret underhålls under Administration → Aktivitetstyper.</p>
+                    {activityTypes.isSuccess && activityTypes.data.length === 0 && <p role="alert">Inga aktivitetstyper finns ännu. En administratör behöver skapa en aktivitetstyp innan projekt kan sparas.</p>}
                     {activityTypes.error && <p role="alert">Aktivitetstyperna kunde inte hämtas. <button type="button" className="sk-btn sk-btn-sm sk-btn-secondary" onClick={() => { void activityTypes.refetch(); }}>Försök igen</button></p>}
                   </div>
                   <div className="flex items-center justify-between">
@@ -689,7 +695,9 @@ export default function ProjectsPage() {
           show
           title={removalAction === 'deactivate' ? 'Inaktivera projekt' : 'Ta bort projekt'}
           message={removalAction === 'deactivate'
-            ? `Projektet "${removingProject.name}" har tidrapporter och kan därför inte tas bort. Vill du inaktivera det? Tidrapporterna behålls och ny tid kan inte registreras på projektet.`
+            ? removingProject.activity_type_id
+              ? `Projektet "${removingProject.name}" har tidrapporter och kan därför inte tas bort. Vill du inaktivera det? Tidrapporterna behålls och ny tid kan inte registreras på projektet.`
+              : `Projektet "${removingProject.name}" har tidrapporter och kan därför inte tas bort. Aktivitetstyp krävs även vid inaktivering. Välj Avbryt, redigera projektet och ange aktivitetstyp innan du inaktiverar det.`
             : `Vill du ta bort projektet "${removingProject.name}"? Projektets sparade rader och tilldelningar tas också bort. Åtgärden kan inte ångras.`}
           confirmLabel={removalAction === 'deactivate' ? 'Inaktivera projekt' : 'Ta bort projekt'}
           variant="error"

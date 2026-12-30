@@ -1,0 +1,3 @@
+CREATE OR REPLACE FUNCTION public.require_project_activity_type() RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$ BEGIN IF NEW.activity_type_id IS NULL THEN RAISE EXCEPTION 'Välj en aktivitetstyp för projektet.' USING ERRCODE = '23514'; END IF; RETURN NEW; END; $$;
+CREATE TRIGGER require_project_activity_type BEFORE INSERT OR UPDATE ON public.projects FOR EACH ROW EXECUTE FUNCTION public.require_project_activity_type();
+COMMENT ON COLUMN public.projects.activity_type_id IS 'Required on every new or updated project; legacy rows remain unclassified until updated.';

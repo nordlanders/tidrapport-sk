@@ -80,3 +80,5 @@
 - [x] Eget register med fyrsiffrigt nummer och beskrivning, administratörsskyddat underhåll.
 - [x] Val av aktivitetstyp på nya och befintliga projekt, utan ändrade projekttilldelningar.
 - [x] 272 tester godkända och kodgranskning utan allvarliga fynd. Skapa, ändra, söka, projektval och skyddad borttagning provade med tillfälliga poster; dator och mobil kontrollerade. Provposterna borttagna. Övergripande lint har äldre fel utanför ändringen; ändrade filer har inga lintfel.
+
+- [x] Aktivitetstyp obligatorisk vid skapande och uppdatering, även direkt sparande. 278 tester godkända; formulär, direkta skrivningar och borttagning kontrollerade med tillfällig testanvändare. Äldre projekt måste kategoriseras innan inaktivering; dialogen förklarar detta. Provposterna borttagna.

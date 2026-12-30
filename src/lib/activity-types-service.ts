@@ -11,6 +11,10 @@ export function validateActivityType(code: string, name: string): string | null 
 
 export const activityTypeLabel = (item: ActivityType): string => `${item.code} – ${item.name}`;
 
+export function validateProjectActivityType(id: string | null | undefined): string | null {
+  return !id?.trim() || id === 'none' ? 'Välj en aktivitetstyp för projektet.' : null;
+}
+
 export async function fetchActivityTypes(): Promise<ActivityType[]> {
   const items: ActivityType[] = [];
   while (true) {
