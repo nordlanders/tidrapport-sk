@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
   Banknote, Clock, Settings, Users, UsersRound, LogOut, Menu, X, BarChart3,
-  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon, Sun, Moon, Monitor, Briefcase, UserCog, UserCheck, ScrollText, Server
+  ChevronDown, Shield, FileCheck, Building2, FolderKanban, FileSpreadsheet, ListChecks, CalendarOff, Timer, CalendarX, BookOpen, HelpCircle, Wrench, History, KeyRound, User as UserIcon, Sun, Moon, Monitor, Briefcase, UserCog, UserCheck, ScrollText, Server, Mail
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -57,6 +57,7 @@ const configurationNavItems = [
   { href: '/admin/object-activities', icon: ListChecks, label: 'Aktiviteter giltiga för objekt' },
   { href: '/admin/activity-types', icon: ListChecks, label: 'Aktivitetstyper' },
   { href: '/admin/service-type-mappings', icon: ListChecks, label: 'Tjänstetypskopplingar' },
+  { href: '/admin/email-settings', icon: Mail, label: 'E-postserver' },
   { href: '/admin/absence', icon: CalendarOff, label: 'Frånvaro' },
   { href: '/admin/customers', icon: Building2, label: 'Kunder' },
   { href: '/admin/bridge-days', icon: CalendarX, label: 'Klämdagar' },

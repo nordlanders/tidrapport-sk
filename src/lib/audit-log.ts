@@ -1,5 +1,6 @@
 // Display rules for the audit log of administrative changes. Rows are written by database triggers only.
 import { formatNumber } from './format-number';
+import { emailProviderLabel, smtpSecurityLabel } from './email-settings';
 import { employmentTypeLabel } from './hourly-rates';
 import { projectTypeLabel } from './project-filter';
 import { activityAudienceLabel } from './activity-groups';
@@ -27,6 +28,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   object: 'Objekt',
   team: 'Team',
   hourly_rate: 'Timpris',
+  email_settings: 'E-postserver',
 };
 
 /** Entities that only link two things together are added and removed rather than created. */
@@ -53,6 +55,8 @@ const FIELD_LABELS: Record<string, string> = {
   ci_number: 'CI-nummer', system_owner: 'Systemägare', system_administrator: 'Systemförvaltare', service_type: 'Tjänstetyp',
   is_object_default: 'Aktivitet giltig för objekt och CI', is_object_project: 'Hör till objektregistret',
   billable: 'Debiterbar', employment_type: 'Kategori', hourly_rate: 'Timpris (kr)', valid_from: 'Gäller från', sort_order: 'Sortering', factor: 'Faktor', day_date: 'Datum',
+  provider: 'Skicka e-post med', sender_name: 'Avsändarnamn', sender_address: 'Avsändaradress', smtp_host: 'Mailserver', smtp_port: 'Port',
+  smtp_security: 'Kryptering', smtp_username: 'Användarnamn', password_changed_at: 'Lösenord ändrat',
 };
 
 const ROLE_LABELS: Record<string, string> = {
@@ -66,8 +70,12 @@ export const auditFieldLabel = (field: string): string => FIELD_LABELS[field] ??
 export function formatAuditValue(field: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return '–';
   if (typeof value === 'boolean') return value ? 'Ja' : 'Nej';
+  if (typeof value === 'number' && field === 'smtp_port') return String(value);
   if (typeof value === 'number') return formatNumber(value, Number.isInteger(value) ? 0 : 2);
   if (typeof value === 'string') {
+    if (field === 'provider') return emailProviderLabel(value);
+    if (field === 'smtp_security') return smtpSecurityLabel(value);
+    if (field === 'password_changed_at') return formatAuditTime(value);
     if (field === 'role') return ROLE_LABELS[value] ?? value;
     if (field === 'employment_type') return employmentTypeLabel(value);
     if (field === 'audience') return activityAudienceLabel(value);

@@ -1041,6 +1041,25 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
           ]
         },
         {
+          "id": "email-settings",
+          "title": "E-postserver",
+          "icon": "Mail",
+          "blocks": [
+            {
+              "type": "p",
+              "text": "Välj om appens mejl ska skickas med <b>Lovables e-post</b> eller en <b>egen mailserver</b>. Lovables e-post är standard och kräver en egen e-postdomän. Egen mailserver passar när ni kör en egen installation."
+            },
+            {
+              "type": "p",
+              "text": "För en egen mailserver anger du avsändare, server, kryptering och port. Kräver servern inloggning anger du även användarnamn och lösenord. Lösenordet sparas krypterat och kan inte visas igen. Byter du server, port eller användarnamn måste du ange det på nytt."
+            },
+            {
+              "type": "p",
+              "text": "Spara och välj sedan <b>Skicka testmejl</b>. Mejlet går till din egen e-postadress. Mejl om inloggning och kontobekräftelse skickas av inloggningstjänsten och påverkas inte av valet."
+            }
+          ]
+        },
+        {
           "id": "hourly-rates",
           "title": "Timpriser",
           "icon": "Banknote",

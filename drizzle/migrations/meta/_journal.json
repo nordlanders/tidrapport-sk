@@ -505,6 +505,13 @@
       "when": 1798816456497,
       "tag": "0071_lock_review_comments_and_submitted_week_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798816917824,
+      "tag": "0072_email_delivery_settings",
+      "breakpoints": true
     }
   ]
 }

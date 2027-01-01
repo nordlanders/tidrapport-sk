@@ -427,6 +427,79 @@ export type Database = {
         }
         Relationships: []
       }
+      email_settings: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          password_changed_at: string | null
+          provider: string
+          sender_address: string | null
+          sender_name: string | null
+          singleton: boolean
+          smtp_host: string | null
+          smtp_port: number | null
+          smtp_security: string | null
+          smtp_username: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name?: string
+          password_changed_at?: string | null
+          provider?: string
+          sender_address?: string | null
+          sender_name?: string | null
+          singleton?: boolean
+          smtp_host?: string | null
+          smtp_port?: number | null
+          smtp_security?: string | null
+          smtp_username?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          password_changed_at?: string | null
+          provider?: string
+          sender_address?: string | null
+          sender_name?: string | null
+          singleton?: boolean
+          smtp_host?: string | null
+          smtp_port?: number | null
+          smtp_security?: string | null
+          smtp_username?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      email_settings_credentials: {
+        Row: {
+          email_settings_id: string
+          password_ciphertext: string
+        }
+        ComputedFields: never
+        Insert: {
+          email_settings_id: string
+          password_ciphertext: string
+        }
+        Update: {
+          email_settings_id?: string
+          password_ciphertext?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_settings_credentials_email_settings_id_fkey"
+            columns: ["email_settings_id"]
+            isOneToOne: true
+            referencedRelation: "email_settings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hourly_rates: {
         Row: {
           created_at: string
@@ -1703,6 +1776,19 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      save_email_settings: {
+        Args: {
+          _host?: string
+          _password_ciphertext?: string
+          _port?: number
+          _provider: string
+          _security?: string
+          _sender_address?: string
+          _sender_name?: string
+          _username?: string
+        }
+        Returns: undefined
       }
       selectable_activities: {
         Args: { _user_id?: string }
