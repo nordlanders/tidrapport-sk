@@ -32,6 +32,6 @@ export async function sendAppEmail(admin: SupabaseClient, message: EmailMessage)
       port: data.smtp_port, security: data.smtp_security as SmtpSecurity, username: data.smtp_username ?? '',
     }, password, message);
   } catch (failure) {
-    throw new EmailDeliveryError(smtpErrorMessage(failure));
+    throw new EmailDeliveryError(smtpErrorMessage(failure, data.smtp_port));
   }
 }

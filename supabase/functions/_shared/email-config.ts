@@ -4,10 +4,15 @@ export type EmailProvider = 'lovable' | 'smtp';
 export type SmtpSecurity = 'tls' | 'starttls' | 'none';
 
 export const SMTP_SECURITY_OPTIONS: readonly { value: SmtpSecurity; label: string; port: number }[] = [
-  { value: 'tls', label: 'TLS från start (oftast port 465)', port: 465 },
-  { value: 'starttls', label: 'STARTTLS (oftast port 587)', port: 587 },
-  { value: 'none', label: 'Ingen kryptering (oftast port 25)', port: 25 },
+  { value: 'tls', label: 'TLS från start', port: 465 },
+  { value: 'starttls', label: 'STARTTLS', port: 587 },
+  { value: 'none', label: 'Ingen kryptering', port: 25 },
 ];
+
+/** Port 25 cannot be reached from Lovable's servers (465 and 587 can, checked 2027-01-01). A separate installation can use it. */
+export const hostedPortNote = (port: number): string | null => (port === 25
+  ? 'Port 25 går inte att nå när appen körs hos Lovable. Använd port 465 eller 587 där. I en egen installation fungerar port 25 om nätverket tillåter det.'
+  : null);
 
 /** Lovable's email needs a sender domain that has not been connected to this installation yet. */
 export const LOVABLE_EMAIL_READY: boolean = false;
@@ -52,7 +57,7 @@ export function smtpTransportOptions(settings: Pick<SmtpSettings, 'host' | 'port
 }
 
 /** Explains a failed delivery without repeating the raw server error. */
-export function smtpErrorMessage(error: unknown): string {
+export function smtpErrorMessage(error: unknown, port?: number): string {
   const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
   const text = error instanceof Error ? error.message : '';
   if (/certificate|self.signed|UnknownIssuer|NotValidForName/i.test(text)) {
@@ -63,7 +68,9 @@ export function smtpErrorMessage(error: unknown): string {
   if (code === 'ETLS') return 'Mailservern kunde inte starta en krypterad anslutning. Prova ett annat val för kryptering.';
   if (code === 'EENVELOPE') return 'Mailservern nekade avsändaren eller mottagaren. Kontrollera avsändaradressen.';
   if (code === 'ETIMEDOUT' || code === 'ECONNECTION' || code === 'ECONNREFUSED' || code === 'ESOCKET') {
-    return 'Det gick inte att ansluta till mailservern. Kontrollera server, port och kryptering, och att servern går att nå härifrån.';
+    const note = port === undefined ? null : hostedPortNote(port);
+    return note ? `Det gick inte att ansluta till mailservern. ${note}`
+      : 'Det gick inte att ansluta till mailservern. Kontrollera server, port och kryptering, och att servern går att nå härifrån.';
   }
   return 'Mailservern kunde inte ta emot mejlet. Kontrollera inställningarna och försök igen.';
 }

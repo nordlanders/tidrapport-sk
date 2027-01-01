@@ -133,6 +133,6 @@
 - [x] Projektets attribut (aktivitetsnummer m.m.), Summering, Helt godkända och Ej helt godkända i Excel-filen.
 
 # Utgående e-post
-- [ ] Val mellan Lovables e-post och egen SMTP-server under Konfigurationsdata, med testmejl.
+- [x] Val mellan Lovables e-post och egen SMTP-server under Konfigurationsdata, med testmejl.
 - [ ] Väntar på användaren: e-postdomän för Lovables e-post. När den finns: koppla in utskicket i _shared/app-email.ts och sätt LOVABLE_EMAIL_READY.
 - [ ] Väntar på användaren: vilka mejl appen ska skicka (förslag: påminnelse om ej inskickad vecka, återsänd vecka, godkänd vecka). Inga mejl skickas i dag.

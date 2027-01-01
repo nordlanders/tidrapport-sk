@@ -3,7 +3,7 @@ import {
 } from '../../supabase/functions/_shared/email-config';
 
 export {
-  LOVABLE_EMAIL_NOT_READY_MESSAGE, LOVABLE_EMAIL_READY, SMTP_SECURITY_OPTIONS, smtpErrorMessage, smtpSettingsProblem, smtpTransportOptions,
+  hostedPortNote, LOVABLE_EMAIL_NOT_READY_MESSAGE, LOVABLE_EMAIL_READY, SMTP_SECURITY_OPTIONS, smtpErrorMessage, smtpSettingsProblem, smtpTransportOptions,
 } from '../../supabase/functions/_shared/email-config';
 export type { EmailProvider, SmtpSecurity, SmtpSettings } from '../../supabase/functions/_shared/email-config';
 

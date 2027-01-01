@@ -1051,7 +1051,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "För en egen mailserver anger du avsändare, server, kryptering och port. Kräver servern inloggning anger du även användarnamn och lösenord. Lösenordet sparas krypterat och kan inte visas igen. Byter du server, port eller användarnamn måste du ange det på nytt."
+              "text": "För en egen mailserver anger du avsändare, server, kryptering och port. Kräver servern inloggning anger du även användarnamn och lösenord. Lösenordet sparas krypterat och kan inte visas igen. Byter du server, port eller användarnamn måste du ange det på nytt. Port 25 går inte att nå när appen körs hos Lovable. Använd port 465 eller 587 där."
             },
             {
               "type": "p",

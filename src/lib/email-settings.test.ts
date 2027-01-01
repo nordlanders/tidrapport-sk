@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emailFormProblem, needsPassword, portForSecurity, smtpTransportOptions, toEmailForm, type EmailSettings } from './email-settings';
+import { emailFormProblem, needsPassword, portForSecurity, smtpErrorMessage, smtpTransportOptions, toEmailForm, type EmailSettings } from './email-settings';
 
 const saved: EmailSettings = {
   provider: 'smtp', senderName: 'Tidrapportering', senderAddress: 'tid@example.se', host: 'mail.example.se', port: 465,
@@ -35,6 +35,11 @@ describe('outgoing email settings', () => {
   it('follows the usual port but keeps a chosen one', () => {
     expect(portForSecurity('465', 'starttls')).toBe('587');
     expect(portForSecurity('2525', 'starttls')).toBe('2525');
+  });
+  it('explains a failed connection on a port that is blocked when hosted by Lovable', () => {
+    const timeout = Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' });
+    expect(smtpErrorMessage(timeout, 25)).toContain('går inte att nå när appen körs hos Lovable');
+    expect(smtpErrorMessage(timeout, 587)).not.toContain('Port 25');
   });
   it('never falls back to an unencrypted connection when encryption is chosen', () => {
     expect(smtpTransportOptions({ ...saved, security: 'tls' }, 'x')).toMatchObject({ secure: true, ignoreTLS: false });

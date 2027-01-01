@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ProtectedPage from '@/components/layout/ProtectedPage';
 import { LoadingState, PageHeader } from '@/design-system/sundsvall-design-system-e0288b';
 import {
-  emailFormProblem, LOVABLE_EMAIL_NOT_READY_MESSAGE, LOVABLE_EMAIL_READY, needsPassword, portForSecurity, SMTP_SECURITY_OPTIONS,
+  emailFormProblem, hostedPortNote, LOVABLE_EMAIL_NOT_READY_MESSAGE, LOVABLE_EMAIL_READY, needsPassword, portForSecurity, SMTP_SECURITY_OPTIONS,
   toEmailForm, toSmtpSecurity, type EmailProvider, type EmailSettings, type EmailSettingsForm,
 } from '@/lib/email-settings';
 import { fetchEmailSettings, saveEmailSettings, sendTestEmail } from '@/lib/email-settings-service';
@@ -22,6 +22,7 @@ function EmailSettingsEditor({ saved }: { saved: EmailSettings }) {
   const isSmtp = form.provider === 'smtp';
   const initial = toEmailForm(saved);
   const isDirty = (Object.keys(form) as (keyof EmailSettingsForm)[]).some((key) => form[key] !== initial[key]);
+  const portNote = hostedPortNote(Number(form.port));
   const canSend = saved.provider === 'smtp' || LOVABLE_EMAIL_READY;
 
   const test = useMutation({ mutationFn: sendTestEmail });
@@ -78,9 +79,10 @@ function EmailSettingsEditor({ saved }: { saved: EmailSettings }) {
           </div>
           <div className={FIELD_CLASS}>
             <label className="sk-form-label" htmlFor="email-port">Port</label>
-            <input id="email-port" inputMode="numeric" autoComplete="off" required maxLength={5} className={INPUT_CLASS} value={form.port} onChange={(event) => change({ port: event.target.value })} />
+            <input id="email-port" inputMode="numeric" autoComplete="off" required maxLength={5} className={INPUT_CLASS} aria-describedby={portNote ? 'email-port-note' : undefined} value={form.port} onChange={(event) => change({ port: event.target.value })} />
           </div>
         </div>
+        {portNote && <p id="email-port-note" className="text-small text-dark-secondary">{portNote}</p>}
         <div className={FIELD_CLASS}>
           <label className="sk-form-label" htmlFor="email-username">Användarnamn</label>
           <input id="email-username" autoComplete="off" spellCheck={false} maxLength={254} className={INPUT_CLASS} aria-describedby="email-username-help" value={form.username} onChange={(event) => change({ username: event.target.value })} />
