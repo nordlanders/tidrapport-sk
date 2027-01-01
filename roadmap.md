@@ -1,4 +1,5 @@
 # Aktuellt arbete
+- [x] Lås granskningskommentarer och radkommentarer i inskickade/godkända veckor; databasregression, läsvy i inskickad/godkänd vecka och redigering efter återsändning kontrollerade med tillfälligt testkonto.
 - [x] Uppdatera introduktionsfilmen enligt bifogat manus: 2 minuter 11 sekunder, Vård och omsorg, vanliga projekt/investering och VAB uttalat som ord. POB visas men nämns inte i det nya talarmanuset.
 - [x] Ersätt filmen, textningen och omslagsbilden på Manual och i välkomstvisningen; uppspelning och svensk textning kontrollerade på dator och mobil med tillfällig testanvändare, engångsvisning kontrollerad och 242 tester godkända.
 - [x] Producera introduktionsfilm enligt godkänt manus, med svensk berättarröst och textning.

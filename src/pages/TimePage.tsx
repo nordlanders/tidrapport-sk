@@ -15,7 +15,7 @@ import { fetchObjectActivityIds, isActivityAllowedForProject } from '@/lib/objec
 import { fetchSelectableActivities } from '@/lib/activity-groups-service';
 import { shouldSeedDefaultProject, withoutRedundantProjectPlaceholders } from '@/lib/time-default-rows';
 import { deleteTimeEntries } from '@/lib/time-entries-service';
-import { withSavedNote } from '@/lib/row-notes';
+import { canEditRowNotes, ROW_NOTES_LOCKED_MESSAGE, withSavedNote } from '@/lib/row-notes';
 import { expectedAfterAbsence, summarizeWeekHours } from '@/lib/week-hours';
 import { deleteProjectPlaceholderTemplates, projectsRemovedFromTimesheet } from '@/lib/timesheet-removal-service';
 import { allowedTimeTypeId, timeTypesForProject } from '@/lib/project-billing';
@@ -912,6 +912,7 @@ export default function TimePage() {
                                   <PopoverContent className="w-80" align="end">
                                     <RowNoteEditor
                                       initial={note}
+                                      readOnly={!canEditRowNotes(entries)}
                                       onSave={(v) => saveRowNote(row, v)}
                                     />
                                   </PopoverContent>
@@ -1451,6 +1452,10 @@ export default function TimePage() {
   // Sparar en kommentar för en rad i den aktuella veckan.
   // Tom kommentar = ta bort. Kräver att raden är fullt vald (projekt/aktivitet eller frånvaroorsak).
   async function saveRowNote(row: Row, note: string) {
+    if (!canEditRowNotes(entries)) {
+      toast({ title: 'Kommentaren är låst', description: ROW_NOTES_LOCKED_MESSAGE, variant: 'destructive' });
+      return;
+    }
     const fullySelected = row.is_absence ? !!row.absence_reason_id : !!row.project_id;
     if (!fullySelected) {
       toast({
@@ -2573,12 +2578,13 @@ function CellInput({
   );
 }
 
-function RowNoteEditor({ initial, onSave }: { initial: string; onSave: (v: string) => Promise<void> | void }) {
+function RowNoteEditor({ initial, onSave, readOnly }: { initial: string; onSave: (v: string) => Promise<void> | void; readOnly: boolean }) {
   const [local, setLocal] = useState(initial);
   const [saving, setSaving] = useState(false);
   useEffect(() => { setLocal(initial); }, [initial]);
 
   async function handleSave() {
+    if (readOnly) return;
     setSaving(true);
     try {
       await onSave(local);
@@ -2592,11 +2598,13 @@ function RowNoteEditor({ initial, onSave }: { initial: string; onSave: (v: strin
       <Label className="text-xs text-muted-foreground">Kommentar för raden (denna vecka)</Label>
       <Textarea
         rows={4}
+        aria-label="Kommentar för raden (denna vecka)"
+        readOnly={readOnly}
         value={local}
         onChange={(e) => setLocal(e.target.value)}
         placeholder="Skriv en kommentar..."
       />
-      <div className="flex justify-end gap-2">
+      {readOnly ? <p>{ROW_NOTES_LOCKED_MESSAGE}</p> : <div className="flex justify-end gap-2">
         {initial && (
           <Button
             variant="ghost"
@@ -2610,7 +2618,7 @@ function RowNoteEditor({ initial, onSave }: { initial: string; onSave: (v: strin
         <Button size="sm" onClick={handleSave} disabled={saving || local === initial}>
           {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Spara'}
         </Button>
-      </div>
+      </div>}
     </div>
   );
 }

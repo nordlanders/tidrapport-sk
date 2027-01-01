@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { withSavedNote } from './row-notes';
+import { canEditRowNotes, withSavedNote } from './row-notes';
+
+describe('canEditRowNotes', () => {
+  it.each(['submitted', 'approved'])('locks every row if the week contains %s time', status => {
+    expect(canEditRowNotes([{ status: 'draft' }, { status }])).toBe(false);
+  });
+  it('allows notes in drafts and returned weeks', () => {
+    expect(canEditRowNotes([{ status: 'draft' }, { status: 'returned' }])).toBe(true);
+  });
+  it('allows a note before any time has been registered', () => {
+    expect(canEditRowNotes([])).toBe(true);
+  });
+});
 
 describe('withSavedNote', () => {
   it('keeps the note on an absence row, whose current and legacy keys are the same', () => {

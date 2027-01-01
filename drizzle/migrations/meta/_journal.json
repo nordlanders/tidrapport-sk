@@ -498,6 +498,13 @@
       "when": 1798816126325,
       "tag": "0070_server_sets_review_comment_time",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798816456497,
+      "tag": "0071_lock_review_comments_and_submitted_week_notes",
+      "breakpoints": true
     }
   ]
 }

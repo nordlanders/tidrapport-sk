@@ -1423,6 +1423,10 @@ export type Database = {
         Args: { _approver: string; _user: string }
         Returns: boolean
       }
+      assert_row_note_week_open: {
+        Args: { _user_id: string; _week_start: string }
+        Returns: undefined
+      }
       audit_actor_id: { Args: Record<PropertyKey, never>; Returns: string }
       audit_display: { Args: { _field: string; _value: Json }; Returns: Json }
       can_assign_project: { Args: { _project_id: string }; Returns: boolean }

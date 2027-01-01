@@ -129,7 +129,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "Klicka på pratbubblan på en rad för att skriva en egen anteckning för den aktuella veckan. Raden måste ha ett valt projekt eller en vald frånvaroorsak."
+              "text": "Klicka på pratbubblan på en rad för att läsa eller skriva en egen anteckning för den aktuella veckan. Raden måste ha ett valt projekt eller en vald frånvaroorsak. Du kan lägga till, ändra och ta bort anteckningar i utkast och återsända veckor. I inskickade och godkända veckor är alla radkommentarer låsta och kan bara läsas. Be granskaren skicka tillbaka veckan om något behöver rättas."
             },
             {
               "type": "p",
@@ -380,7 +380,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
               "type": "ul",
               "items": [
                 "<b>Godkänn vecka</b> låser timmarna för medarbetaren.",
-                "<b>Skicka tillbaka</b> återsänder veckan. Skriv gärna en kommentar om vad som behöver rättas.",
+                "<b>Skicka tillbaka</b> återsänder veckan. Skriv gärna en kommentar om vad som behöver rättas. Granskningskommentarens text kan inte ändras i efterhand, inte heller av administratörer.",
                 "Markera flera veckor och välj <b>Godkänn valda</b> för att godkänna dem samtidigt. Sökfältet hjälper dig att hitta en medarbetare.",
                 "Under fliken <b>Godkända</b> kan du välja <b>Återkalla godkännande</b>, så att veckan väntar på granskning igen, eller skicka tillbaka den."
               ]
