@@ -123,7 +123,7 @@ function EmailSettingsEditor({ saved }: { saved: EmailSettings }) {
 export function EmailSettingsPage() {
   const settings = useQuery({ queryKey: QUERY_KEY, queryFn: fetchEmailSettings, refetchOnWindowFocus: false });
   return <ProtectedPage requireAdmin>
-    <PageHeader title="E-postserver" description="Välj vilken mailserver som används för mejl från Tidrapportering. Mejl om inloggning och kontobekräftelse skickas av inloggningstjänsten och påverkas inte." />
+    <PageHeader title="E-postserver" description="Välj vilken mailserver som används för mejl från Tidrapportering. När en e-postserver är uppsatt kan appen skicka påminnelser om passerade veckor som inte skickats in och besked när en vecka skickas tillbaka. Mejl om inloggning och kontobekräftelse skickas av inloggningstjänsten och påverkas inte." />
     {settings.data ? <EmailSettingsEditor saved={settings.data} />
       : settings.error ? <div role="alert" className="flex flex-col items-start gap-[var(--sk-spacing-12)]">
         <p>Kunde inte läsa e-postinställningarna.</p>

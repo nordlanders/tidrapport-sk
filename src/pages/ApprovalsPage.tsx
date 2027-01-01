@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { fetchReviewableEntries } from '@/lib/time-entries-service';
 import { fetchAdjustableUserIds } from '@/lib/time-adjustment-service';
+import { processReturnedEmailNotifications } from '@/lib/email-notification-service';
 import { isNonWorkingDay } from '@/lib/swedishHolidays';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/design-system/sundsvall-design-system-e0288b';
@@ -286,8 +287,15 @@ export default function ApprovalsPage() {
         ids.map(id => ({ time_entry_id: id, author_id: user!.id, comment: returnComment.trim() }))
       );
     }
+    let emailWarning = '';
+    try {
+      const email = await processReturnedEmailNotifications();
+      if (email.failed > 0) emailWarning = ' E-postmeddelandet kunde inte skickas. Det ligger kvar i kön för ett nytt försök.';
+    } catch {
+      emailWarning = ' E-postmeddelandet kunde inte skickas. Det ligger kvar i kön för ett nytt försök.';
+    }
     setBusy(null);
-    toast({ title: 'Vecka återsänd', description: `${ids.length} poster återsända.` });
+    toast({ title: 'Vecka återsänd', description: `${ids.length} poster återsända.${emailWarning}` });
     setReturnDialog(null);
     setReturnComment('');
     setEntries(prev => prev.filter(e => !ids.includes(e.id)));

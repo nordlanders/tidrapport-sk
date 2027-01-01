@@ -427,6 +427,67 @@ export type Database = {
         }
         Relationships: []
       }
+      email_notifications: {
+        Row: {
+          attempts: number
+          created_at: string
+          dedupe_key: string
+          id: string
+          kind: string
+          last_error: string | null
+          processing_at: string | null
+          recipient_user_id: string
+          reviewer_id: string | null
+          sent_at: string | null
+          week_end: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          kind: string
+          last_error?: string | null
+          processing_at?: string | null
+          recipient_user_id: string
+          reviewer_id?: string | null
+          sent_at?: string | null
+          week_end: string
+          week_start: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          kind?: string
+          last_error?: string | null
+          processing_at?: string | null
+          recipient_user_id?: string
+          reviewer_id?: string | null
+          sent_at?: string | null
+          week_end?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_notifications_recipient_user_id_fkey"
+            columns: ["recipient_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_notifications_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_settings: {
         Row: {
           created_at: string
@@ -1513,6 +1574,29 @@ export type Database = {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
       }
+      claim_email_notifications: {
+        Args: { _kind?: string; _limit?: number; _reviewer?: string }
+        Returns: {
+          attempts: number
+          created_at: string
+          dedupe_key: string
+          id: string
+          kind: string
+          last_error: string | null
+          processing_at: string | null
+          recipient_user_id: string
+          reviewer_id: string | null
+          sent_at: string | null
+          week_end: string
+          week_start: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "email_notifications"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       count_pending_approval_weeks: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -1747,6 +1831,14 @@ export type Database = {
           manager_names: string[]
           project_id: string
         }[]
+      }
+      queue_due_weekly_email_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      queue_weekly_email_reminders: {
+        Args: { _week_start: string }
+        Returns: number
       }
       reviewable_time_entries: {
         Args: { _status: Database["public"]["Enums"]["entry_status"] }

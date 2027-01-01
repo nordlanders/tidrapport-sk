@@ -194,7 +194,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "Tidigare veckor med timmar som inte har skickats in visas som en påminnelse överst på sidan, med en knapp till varje vecka."
+              "text": "Tidigare veckor med timmar som inte har skickats in visas som en påminnelse överst på sidan, med en knapp till varje vecka. När e-postservern är uppsatt skickas också ett e-postmeddelande om en passerad vecka som fortfarande har timmar som ligger som utkast eller är återsänd."
             }
           ]
         },
@@ -205,7 +205,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
           "blocks": [
             {
               "type": "p",
-              "text": "När en vecka har skickats tillbaka visas en gul ruta överst på sidan med en knapp till veckan. Har granskaren skrivit en kommentar visas den när du öppnar veckan."
+              "text": "När en vecka har skickats tillbaka visas en gul ruta överst på sidan med en knapp till veckan. Om e-postservern är uppsatt får du också ett e-postmeddelande med vecka och eventuell kommentar. Har granskaren skrivit en kommentar visas den när du öppnar veckan."
             },
             {
               "type": "p",
@@ -1055,7 +1055,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "Spara och välj sedan <b>Skicka testmejl</b>. Mejlet går till din egen e-postadress. Mejl om inloggning och kontobekräftelse skickas av inloggningstjänsten och påverkas inte av valet."
+              "text": "Spara och välj sedan <b>Skicka testmejl</b>. Mejlet går till din egen e-postadress. När e-postservern är uppsatt skickar appen påminnelser om passerade veckor med timmar som inte skickats in, och besked när en granskare skickar tillbaka en vecka. Mejl om inloggning och kontobekräftelse skickas av inloggningstjänsten och påverkas inte av valet."
             }
           ]
         },

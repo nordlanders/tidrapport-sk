@@ -1,0 +1,1 @@
+CREATE INDEX email_notifications_recipient_user_id_idx ON public.email_notifications (recipient_user_id);
