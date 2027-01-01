@@ -135,4 +135,4 @@
 # Utgående e-post
 - [x] Val mellan Lovables e-post och egen SMTP-server under Konfigurationsdata, med testmejl.
 - [ ] Väntar på användaren: e-postdomän för Lovables e-post. När den finns: koppla in utskicket i _shared/app-email.ts och sätt LOVABLE_EMAIL_READY.
-- [x] E-postnotifieringar: påminnelse om passerad vecka med timmar som inte skickats in, samt besked när en vecka skickas tillbaka. Utskick följer valet under E-postserver.
+- [x] E-postnotifieringar: påminnelse varje vardag om passerade veckor med timmar som inte skickats in, samt besked när en vecka skickas tillbaka. Utskick följer valet under E-postserver.

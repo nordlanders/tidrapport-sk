@@ -526,6 +526,13 @@
       "when": 1798817770585,
       "tag": "0074_index_email_notification_recipient",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798820840326,
+      "tag": "0075_daily_week_email_reminders",
+      "breakpoints": true
     }
   ]
 }
