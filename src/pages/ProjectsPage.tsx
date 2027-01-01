@@ -18,18 +18,19 @@ import {
 } from '@/lib/project-filter';
 import type { ProjectFilters } from '@/lib/project-filter';
 import { getProjectToday, isProjectActive, resolveProjectActive, resolveProjectEndDate } from '@/lib/project-dates';
-import { deactivateProject, deleteProject, fetchAssignableUsers, fetchProjectBudgetUsage, fetchProjectCustomers, fetchProjects } from '@/lib/projects-service';
+import { deactivateProject, deleteProject, fetchAssignableUsers, fetchProjectBudgetUsage, fetchProjectCustomers, fetchProjectOrganizations, fetchProjects } from '@/lib/projects-service';
 import { useAuth } from '@/hooks/useAuth';
 import { projectCostLabel, projectNumberFieldState, validateProjectCost } from '@/lib/project-cost-type';
 import { ConfirmDialog, StatusBadge as CostBadge } from '@/design-system/sundsvall-design-system-e0288b';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { parseBudgetInput } from '@/lib/project-budget';
 import { ProjectBudgetMeter } from '@/components/projects/project-budget-meter';
+import { ProjectOrganizationPicker } from '@/components/projects/project-organization-picker';
 import { activityTypeLabel, fetchActivityTypes, selectableActivityTypes, validateProjectActivityType } from '@/lib/activity-types-service';
+import type { OrganizationNode } from '@/lib/organization-hierarchy';
 
 interface Customer { id: string; name: string; }
 interface User { id: string; full_name: string | null; email: string; }
-interface Organization { id: string; name: string; }
 interface Project {
   id: string; name: string; description: string | null; customer_id: string | null; active: boolean;
   is_public: boolean;
@@ -63,7 +64,7 @@ export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [users, setUsers] = useState<User[]>([]);
-  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [organizations, setOrganizations] = useState<OrganizationNode[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -144,11 +145,11 @@ export default function ProjectsPage() {
   async function load() {
     setLoading(true);
     try {
-    const [pData, cData, uData, { data: oData }] = await Promise.all([
+    const [pData, cData, uData, oData] = await Promise.all([
       fetchProjects(),
       fetchProjectCustomers(),
       fetchAssignableUsers(),
-      supabase.from('organizations').select('id, name').order('name'),
+      fetchProjectOrganizations(),
     ]);
     // Line managers cannot read the customer register itself, only the names.
     const customerNames = new Map(cData.map((c) => [c.id, c.name]));
@@ -158,7 +159,7 @@ export default function ProjectsPage() {
     }));
     setCustomers(cData);
     setUsers(uData);
-    setOrganizations(oData ?? []);
+    setOrganizations(oData);
     } catch {
       toast({ title: 'Projektlistan kunde inte hämtas', description: 'Ladda om sidan och försök igen.', variant: 'destructive' });
     } finally {
@@ -510,24 +511,16 @@ export default function ProjectsPage() {
                     <div className="space-y-2">
                       <label className="sk-form-label font-normal">Organisationer som ser projektet</label>
                       <p className="text-small text-dark-secondary">
-                        Alla i de valda organisationerna ser projektet och kan rapportera tid på det, utöver medlemmarna nedan.
+                        Alla i de valda organisationerna ser projektet och kan rapportera tid på det, utöver medlemmarna nedan. När du markerar en organisation markeras även dess underorganisationer. Du kan sedan avmarkera enskilda underorganisationer.
                       </p>
                       {assignmentHint}
                       <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
-                        {organizations.length === 0 ? (
-                          <p className="text-small text-dark-secondary">Inga organisationer finns upplagda</p>
-                        ) : organizations.map((o) => (
-                          <label key={o.id} className="flex items-center gap-2 text-sm cursor-pointer">
-                            <Checkbox
-                              checked={organizationIds.includes(o.id)}
-                              disabled={!canAssign}
-                              onCheckedChange={(v) => {
-                                setOrganizationIds(v ? [...organizationIds, o.id] : organizationIds.filter(id => id !== o.id));
-                              }}
-                            />
-                            <span>{o.name}</span>
-                          </label>
-                        ))}
+                        <ProjectOrganizationPicker
+                          organizations={organizations}
+                          selectedIds={organizationIds}
+                          disabled={!canAssign}
+                          onChange={setOrganizationIds}
+                        />
                       </div>
                     </div>
                   )}

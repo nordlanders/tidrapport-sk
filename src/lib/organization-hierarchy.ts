@@ -66,6 +66,22 @@ export function organizationSubtreeIds(organizations: readonly OrganizationNode[
   return ids;
 }
 
+/** Adds or removes an organization and every organization below it, leaving other selections unchanged. */
+export function toggleOrganizationSubtree(
+  organizations: readonly OrganizationNode[],
+  selectedIds: readonly string[],
+  organizationId: string,
+  selected: boolean,
+): string[] {
+  const next = new Set(selectedIds);
+  const subtree = organizationSubtreeIds(organizations, organizationId);
+  for (const id of subtree) {
+    if (selected) next.add(id);
+    else next.delete(id);
+  }
+  return [...next];
+}
+
 /** Every organization in tree order, labelled with its full path. */
 export function organizationOptions(organizations: readonly OrganizationNode[]): OrganizationOption[] {
   const options: OrganizationOption[] = [];

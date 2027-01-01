@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { OrganizationNode } from './organization-hierarchy';
 
 /** Verify the affected row: a denied DELETE can otherwise look successful. */
 export async function deleteProject(projectId: string): Promise<void> {
@@ -27,6 +28,23 @@ export async function fetchProjects() {
     if (error) throw error;
     if (!data?.length) return projects;
     projects.push(...data);
+  }
+}
+
+/** Organizations in their hierarchy, for choosing who may report time on a project. */
+export async function fetchProjectOrganizations(): Promise<OrganizationNode[]> {
+  const organizations: OrganizationNode[] = [];
+  const pageSize = 500;
+  while (true) {
+    const { data, error } = await supabase
+      .from('organizations')
+      .select('id, name, parent_id')
+      .order('name')
+      .order('id')
+      .range(organizations.length, organizations.length + pageSize - 1);
+    if (error) throw error;
+    organizations.push(...(data ?? []).map((row) => ({ id: row.id, name: row.name, parentId: row.parent_id })));
+    if ((data ?? []).length < pageSize) return organizations;
   }
 }
 

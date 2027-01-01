@@ -6,6 +6,7 @@ import {
   organizationOptions,
   organizationSubtreeIds,
   selectableParentOptions,
+  toggleOrganizationSubtree,
   type OrganizationNode,
 } from './organization-hierarchy';
 
@@ -57,6 +58,22 @@ describe('organization hierarchy', () => {
       { id: 'c', name: 'C', parentId: 'gone' },
     ];
     expect(organizationOptions(broken).map((option) => option.id).sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('selects a whole branch and allows individual sub-organizations to be removed', () => {
+    const selected = toggleOrganizationSubtree(organizations, [], 'prod', true);
+    expect(new Set(selected)).toEqual(new Set(['prod', 'drift', 'desk']));
+
+    const withoutDesk = toggleOrganizationSubtree(organizations, selected, 'desk', false);
+    expect(new Set(withoutDesk)).toEqual(new Set(['prod', 'drift']));
+  });
+
+  it('deselects a whole branch without changing other selected organizations', () => {
+    const selected = toggleOrganizationSubtree(organizations, ['hr'], 'digit', true);
+    expect(new Set(selected)).toEqual(new Set(['digit', 'prod', 'drift', 'desk', 'hr']));
+
+    const withoutProduction = toggleOrganizationSubtree(organizations, selected, 'prod', false);
+    expect(new Set(withoutProduction)).toEqual(new Set(['digit', 'hr']));
   });
 
   it('indents sub-organizations and marks their branch and level', () => {
