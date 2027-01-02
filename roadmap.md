@@ -131,7 +131,7 @@
 - [x] Egna manualer för chef, ekonomi, projektportfölj och administratör, bara synliga för rollen.
 - [x] Användarmanualen uppdaterad.
 - [ ] Rollfilmer: användaren valde att inte göra dem nu. Manus finns i .lovable/reviews/rollfilmer-manus.md; lägg färdiga filmer i manualFilms.
-- [ ] Film om uppföljning av linjeverksamhet och projekt (administratörer och ledning), animerad presentation. Manus i .lovable/reviews/uppfoljningsfilm-manus.md; väntar på godkännande av manus och kreditkostnad.
+- [ ] Film om uppföljning av linjeverksamhet och projekt: uppdaterat manus och kreditkostnad godkända, produktion startad. När filmen levererats: kontrollera film och textning, lägg den i manualerna för administratör, chef, ekonomi och projektportfölj och prova uppspelningen. Inte i välkomstvisningen.
 
 # Debiteringsexport med flikar
 - [x] Projektets attribut (aktivitetsnummer m.m.), Summering, Helt godkända och Ej helt godkända i Excel-filen.
