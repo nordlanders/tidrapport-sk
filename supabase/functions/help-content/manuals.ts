@@ -614,7 +614,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
     {
       "title": "Följ upp projekten",
       "icon": "Briefcase",
-      "description": "Timbudget, nedlagd tid och kostnad för utvecklingsprojekten.",
+      "description": "Timbudget, nedlagd tid och kostnad för projekten.",
       "blocks": [
         {
           "type": "ol",
@@ -1137,7 +1137,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
             },
             {
               "type": "p",
-              "text": "<b>Månadsuppföljning</b> och <b>Projektportfölj</b> visar samtliga organisationer och utvecklingsprojekt."
+              "text": "<b>Månadsuppföljning</b> och <b>Projektportfölj</b> visar samtliga organisationer och vanliga projekt."
             }
           ]
         }

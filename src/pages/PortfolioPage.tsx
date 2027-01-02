@@ -71,7 +71,7 @@ export default function PortfolioPage() {
           <div>
             <h1 className="text-h1-sm">Projektportfölj</h1>
             <p className="text-muted-foreground mt-1">
-              Samlad bild av utvecklingsprojektens timbudget och nedlagda tid. All registrerad tid sedan projektstart räknas.
+              Samlad bild av projektens timbudget, nedlagda tid och kostnad. All registrerad tid sedan projektstart räknas. Objekt och CI ingår inte.
             </p>
           </div>
           <Button
@@ -131,9 +131,9 @@ export default function PortfolioPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Briefcase className="h-5 w-5 text-primary" />
-              {filters.status === 'active' ? 'Aktiva utvecklingsprojekt' : filters.status === 'ended' ? 'Avslutade utvecklingsprojekt' : 'Alla utvecklingsprojekt'}
+              {filters.status === 'active' ? 'Aktiva projekt' : filters.status === 'ended' ? 'Avslutade projekt' : 'Alla projekt'}
             </CardTitle>
-            <CardDescription>{`${filtered.length} av ${projects.length} utvecklingsprojekt`}</CardDescription>
+            <CardDescription>{`${filtered.length} av ${projects.length} projekt`}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5 mb-4">
@@ -187,7 +187,7 @@ export default function PortfolioPage() {
             ) : filtered.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-8">
                 <p className="text-center text-muted-foreground">
-                  {projects.length === 0 ? 'Det finns inga utvecklingsprojekt ännu.' : 'Inga projekt matchar urvalet.'}
+                  {projects.length === 0 ? 'Det finns inga projekt att visa ännu.' : 'Inga projekt matchar urvalet.'}
                 </p>
                 {hasFilters && <Button variant="outline" onClick={clearFilters}>Rensa filter</Button>}
               </div>

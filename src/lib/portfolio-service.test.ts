@@ -30,10 +30,11 @@ describe('fetchPortfolio', () => {
     expect(mocks.range).toHaveBeenNthCalledWith(2, 1, 1000);
   });
 
-  it('leaves out projects that are not development projects', async () => {
-    mocks.range.mockResolvedValueOnce({ data: [row('a'), row('b', 'line'), row('c', 'object'), row('d', null)], error: null })
+  it('keeps ordinary projects without a legacy type and leaves out object projects', async () => {
+    mocks.range.mockResolvedValueOnce({ data: [row('a'), row('b', 'line'), row('c', 'object'), row('d', null), row('e', 'manager')], error: null })
       .mockResolvedValueOnce({ data: [], error: null });
-    expect((await fetchPortfolio()).map((p) => p.id)).toEqual(['a']);
+    expect((await fetchPortfolio()).map((p) => p.id)).toEqual(['a', 'b', 'd', 'e']);
+    expect(mocks.range).toHaveBeenNthCalledWith(2, 5, 1004);
   });
 
   it('reports a refused request instead of an empty portfolio', async () => {

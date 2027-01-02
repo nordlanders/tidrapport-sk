@@ -24,6 +24,7 @@
 - [x] Chefsmeny med Godkännanden och Justera tidrapport; Administration renodlas för administratörer.
 - [x] Linjechefer justerar tidrapporter för de organisationer de godkänner för.
 - [x] Tester, kodgranskning och kontroll i appen.
+- [x] Projektportföljen omfattar alla vanliga projekt, även nya utan projekttyp; objekt/CI är undantagna.
 
 # Användarimport
 - [x] Excel/CSV-mall, förhandsgranskning och radvis validering.
@@ -89,7 +90,7 @@
 
 # Manualer
 - [x] Användar- och administratörsmanualen genomgångna mot systemet; varje avsnitt öppnat i appen med tillfällig testanvändare. Filmen oförändrad.
-- [ ] Väntar på besked: rapportmenyns Per kund/Per projekt/Per användare och nya projekt i Projektportfölj.
+- [ ] Väntar på besked: rapportmenyns Per kund/Per projekt/Per användare.
 
 # Tjänstetyp och aktivitetstyp
 - [x] Administratörsstyrd kopplingstabell under Konfigurationsdata.
@@ -129,7 +130,6 @@
 - [x] Användarmanualen uppdaterad.
 - [ ] Rollfilmer: användaren valde att inte göra dem nu. Manus finns i .lovable/reviews/rollfilmer-manus.md; lägg färdiga filmer i manualFilms.
 - [ ] Film om uppföljning av linjeverksamhet och projekt (administratörer och ledning), animerad presentation. Manus i .lovable/reviews/uppfoljningsfilm-manus.md; väntar på godkännande av manus och kreditkostnad.
-- [ ] Väntar på användaren: hur nya projekt ska hamna i Projektportfölj (bara projekt med den gamla typen utvecklingsprojekt visas).
 
 # Debiteringsexport med flikar
 - [x] Projektets attribut (aktivitetsnummer m.m.), Summering, Helt godkända och Ej helt godkända i Excel-filen.

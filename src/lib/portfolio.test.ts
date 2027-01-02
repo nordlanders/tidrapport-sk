@@ -29,11 +29,13 @@ describe('portfolio access', () => {
 });
 
 describe('portfolio scope', () => {
-  it('covers development projects only', () => {
+  it('covers ordinary projects, including those without a legacy type', () => {
     expect(isPortfolioProject('development')).toBe(true);
-    expect(isPortfolioProject('line')).toBe(false);
+    expect(isPortfolioProject('line')).toBe(true);
+    expect(isPortfolioProject('shared')).toBe(true);
+    expect(isPortfolioProject('manager')).toBe(true);
+    expect(isPortfolioProject(null)).toBe(true);
     expect(isPortfolioProject('object')).toBe(false);
-    expect(isPortfolioProject(null)).toBe(false);
   });
 });
 

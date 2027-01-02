@@ -533,6 +533,13 @@
       "when": 1798820840326,
       "tag": "0075_daily_week_email_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798888646906,
+      "tag": "0076_include_regular_projects_in_portfolio",
+      "breakpoints": true
     }
   ]
 }

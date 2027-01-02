@@ -9,11 +9,9 @@ export const PORTFOLIO_ROLES = ['admin', 'line_manager', 'portfolio_manager'] as
 export const canViewPortfolio = (roles: readonly string[]): boolean =>
   PORTFOLIO_ROLES.some((role) => roles.includes(role));
 
-/** The portfolio covers development projects only. Mirrors the filter in the database function project_portfolio. */
-export const PORTFOLIO_PROJECT_TYPE = 'development';
-
+/** Ordinary projects belong in the portfolio, including new projects without a legacy type. Mirrors the database's object/CI exclusion. */
 export const isPortfolioProject = (projectType: string | null): boolean =>
-  projectType === PORTFOLIO_PROJECT_TYPE;
+  projectType !== 'object';
 
 /** Line managers and administrators may adjust other people's time reports. */
 export const canAdjustTimeReports = (roles: readonly string[]): boolean =>

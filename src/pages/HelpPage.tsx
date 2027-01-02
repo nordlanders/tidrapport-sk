@@ -12,7 +12,7 @@ const MANUAL_TEXTS: Record<ManualKind, { tab: string; title: string; description
   user: { tab: 'Användare', title: 'Användarmanual', description: 'Så registrerar, skickar in och följer du upp din egen tid.' },
   manager: { tab: 'Chef', title: 'Manual för chefer', description: 'Så granskar du tid, följer upp medarbetare och lägger upp vikarier.' },
   economy: { tab: 'Ekonomi', title: 'Manual för ekonomi', description: 'Så ser du vilka tidrapporter som saknas innan månaden är klar.' },
-  portfolio: { tab: 'Projektportfölj', title: 'Manual för projektportfölj', description: 'Så följer du utvecklingsprojektens timbudget, tid och kostnad.' },
+  portfolio: { tab: 'Projektportfölj', title: 'Manual för projektportfölj', description: 'Så följer du projektens timbudget, tid och kostnad.' },
   admin: { tab: 'Administratör', title: 'Administratörsmanual', description: 'Så underhåller du användare, projekt och konfigurationsdata.' },
 };
 

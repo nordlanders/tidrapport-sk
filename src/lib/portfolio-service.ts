@@ -20,9 +20,10 @@ async function fetchPortfolioCosts(): Promise<Map<string, { cost: number; unpric
 export async function fetchPortfolio(): Promise<PortfolioProject[]> {
   const costs = await fetchPortfolioCosts();
   const projects: PortfolioProject[] = [];
+  let rowOffset = 0;
   for (;;) {
     const { data, error } = await supabase.rpc('project_portfolio')
-      .range(projects.length, projects.length + PAGE_SIZE - 1);
+      .range(rowOffset, rowOffset + PAGE_SIZE - 1);
     if (error) throw error;
     const rows = data ?? [];
     projects.push(...rows.filter((row) => isPortfolioProject(row.project_type)).map((row) => ({
@@ -45,6 +46,7 @@ export async function fetchPortfolio(): Promise<PortfolioProject[]> {
       cost: costs.get(row.project_id)?.cost ?? 0,
       unpricedHours: costs.get(row.project_id)?.unpricedHours ?? 0,
     })));
+    rowOffset += rows.length;
     if (rows.length === 0) return projects;
   }
 }
