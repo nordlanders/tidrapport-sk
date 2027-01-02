@@ -22,7 +22,7 @@ export async function fetchPortfolio(): Promise<PortfolioProject[]> {
   const projects: PortfolioProject[] = [];
   let rowOffset = 0;
   for (;;) {
-    const { data, error } = await supabase.rpc('project_portfolio')
+    const { data, error } = await supabase.rpc('project_portfolio_with_activity_types')
       .range(rowOffset, rowOffset + PAGE_SIZE - 1);
     if (error) throw error;
     const rows = data ?? [];
@@ -30,6 +30,7 @@ export async function fetchPortfolio(): Promise<PortfolioProject[]> {
       id: row.project_id,
       name: row.name,
       projectType: row.project_type,
+      activityType: row.activity_type ?? null,
       active: row.active,
       endedOn: row.ended_on,
       customerName: row.customer_name,

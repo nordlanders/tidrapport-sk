@@ -5,14 +5,14 @@ import {
 } from './portfolio';
 
 const project = (overrides: Partial<PortfolioProject>): PortfolioProject => ({
-  id: 'p', name: 'Projekt', projectType: null, active: true, endedOn: null, customerName: null,
+  id: 'p', name: 'Projekt', projectType: null, activityType: null, active: true, endedOn: null, customerName: null,
   isCapex: false, economicProjectNumber: null, opexProjectNumber: null, pobNumber: null,
   linkedEntityType: null, objectNumber: null, budgetHours: null, totalHours: 0, monthHours: 0,
   managerNames: [], cost: 0, unpricedHours: 0, ...overrides,
 });
 
 const filters = (overrides: Partial<PortfolioFilters> = {}): PortfolioFilters => ({
-  search: '', status: 'active', cost: 'all', budget: 'all', manager: 'all', ...overrides,
+  search: '', status: 'active', cost: 'all', budget: 'all', manager: 'all', activityType: 'all', ...overrides,
 });
 
 describe('portfolio access', () => {
@@ -49,8 +49,8 @@ describe('adjusting time reports', () => {
 });
 
 describe('filterPortfolio', () => {
-  const capex = project({ id: 'c', name: 'Nytt ärendesystem', isCapex: true, economicProjectNumber: '91234', budgetHours: 100, totalHours: 120, managerNames: ['Anna Berg'] });
-  const opex = project({ id: 'o', name: 'Förvaltning', opexProjectNumber: '12345', budgetHours: 100, totalHours: 85 });
+  const capex = project({ id: 'c', name: 'Nytt ärendesystem', activityType: '1160 – Overheadkostnader', isCapex: true, economicProjectNumber: '91234', budgetHours: 100, totalHours: 120, managerNames: ['Anna Berg'] });
+  const opex = project({ id: 'o', name: 'Förvaltning', activityType: '1914 – Bastjänst IT infrastruktur', opexProjectNumber: '12345', budgetHours: 100, totalHours: 85 });
   const plain = project({ id: 'n', name: 'Internt arbete', totalHours: 10 });
   const ended = project({ id: 'e', name: 'Avslutat projekt', active: false, budgetHours: 50, totalHours: 10 });
   const all = [capex, opex, plain, ended];
@@ -65,6 +65,11 @@ describe('filterPortfolio', () => {
     expect(filterPortfolio(all, filters({ budget: 'warning' })).map((p) => p.id)).toEqual(['o']);
     expect(filterPortfolio(all, filters({ budget: 'none' })).map((p) => p.id)).toEqual(['n']);
     expect(filterPortfolio(all, filters({ budget: 'ok', status: 'all' })).map((p) => p.id)).toEqual(['e']);
+  });
+
+  it('filters and searches on activity type', () => {
+    expect(filterPortfolio(all, filters({ activityType: '1160 – Overheadkostnader' })).map((p) => p.id)).toEqual(['c']);
+    expect(filterPortfolio(all, filters({ search: '1914' })).map((p) => p.id)).toEqual(['o']);
   });
 
   it('filters on cost classification, project manager and number search', () => {
@@ -95,7 +100,7 @@ describe('summarizePortfolio', () => {
 
 describe('portfolioExportRows', () => {
   it('writes budget, hours and status per project', () => {
-    const [row] = portfolioExportRows([project({ name: 'Förvaltning', cost: 55250, unpricedHours: 1, opexProjectNumber: '12345', budgetHours: 100, totalHours: 85, monthHours: 12.5, managerNames: ['Anna Berg', 'Lars Ek'] })]);
-    expect(row).toEqual(['Förvaltning', 'Ej angiven', 'Aktivt', null, 'OPEX 12345', null, 'Anna Berg, Lars Ek', 100, 85, 85, 'Nära taket', 12.5, 55250, 1]);
+    const [row] = portfolioExportRows([project({ name: 'Förvaltning', activityType: '1160 – Overheadkostnader', cost: 55250, unpricedHours: 1, opexProjectNumber: '12345', budgetHours: 100, totalHours: 85, monthHours: 12.5, managerNames: ['Anna Berg', 'Lars Ek'] })]);
+    expect(row).toEqual(['Förvaltning', 'Ej angiven', '1160 – Overheadkostnader', 'Aktivt', null, 'OPEX 12345', null, 'Anna Berg, Lars Ek', 100, 85, 85, 'Nära taket', 12.5, 55250, 1]);
   });
 });

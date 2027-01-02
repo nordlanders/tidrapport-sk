@@ -18,11 +18,11 @@ import { parseProjectStatusFilter } from '@/lib/project-filter';
 import {
   PORTFOLIO_BUDGET_FILTERS, PORTFOLIO_BUDGET_LABELS, PORTFOLIO_COST_FILTERS, PORTFOLIO_COST_LABELS,
   filterPortfolio, parsePortfolioBudgetFilter, parsePortfolioCostFilter, portfolioCostLabel,
-  portfolioManagerNames, summarizePortfolio, type PortfolioFilters,
+  portfolioActivityTypes, portfolioManagerNames, summarizePortfolio, type PortfolioFilters,
 } from '@/lib/portfolio';
 import { exportPortfolioToExcel, fetchPortfolio } from '@/lib/portfolio-service';
 
-type FilterKey = 'q' | 'status' | 'cost' | 'budget' | 'manager';
+type FilterKey = 'q' | 'status' | 'cost' | 'budget' | 'manager' | 'activityType';
 
 export default function PortfolioPage() {
   const { user, canViewPortfolio } = useAuth();
@@ -40,13 +40,15 @@ export default function PortfolioPage() {
     cost: parsePortfolioCostFilter(searchParams.get('cost')),
     budget: parsePortfolioBudgetFilter(searchParams.get('budget')),
     manager: searchParams.get('manager') ?? 'all',
+    activityType: searchParams.get('activityType') ?? 'all',
   }), [searchParams]);
 
   const filtered = useMemo(() => filterPortfolio(projects, filters), [projects, filters]);
   const summary = useMemo(() => summarizePortfolio(filtered), [filtered]);
   const managers = useMemo(() => portfolioManagerNames(projects), [projects]);
+  const activityTypes = useMemo(() => portfolioActivityTypes(projects), [projects]);
   const hasFilters = filters.search !== '' || filters.status !== 'active'
-    || filters.cost !== 'all' || filters.budget !== 'all' || filters.manager !== 'all';
+    || filters.cost !== 'all' || filters.budget !== 'all' || filters.manager !== 'all' || filters.activityType !== 'all';
 
   function setFilter(key: FilterKey, value: string) {
     setSearchParams((prev) => {
@@ -59,7 +61,7 @@ export default function PortfolioPage() {
   function clearFilters() {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      (['q', 'status', 'cost', 'budget', 'manager'] as const).forEach((key) => next.delete(key));
+      (['q', 'status', 'cost', 'budget', 'manager', 'activityType'] as const).forEach((key) => next.delete(key));
       return next;
     }, { replace: true });
   }
@@ -136,7 +138,7 @@ export default function PortfolioPage() {
             <CardDescription>{`${filtered.length} av ${projects.length} projekt`}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5 mb-4">
+            <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-6 mb-4">
               <div className="space-y-2">
                 <label className="sk-form-label" htmlFor="pp-search">Sök projekt</label>
                 <input
@@ -160,6 +162,14 @@ export default function PortfolioPage() {
                 <label className="sk-form-label" htmlFor="pp-cost">Kostnadstyp</label>
                 <select id="pp-cost" className="sk-form-select sk-form-select-md w-full" value={filters.cost} onChange={(event) => setFilter('cost', event.target.value)}>
                   {PORTFOLIO_COST_FILTERS.map((option) => <option key={option} value={option}>{PORTFOLIO_COST_LABELS[option]}</option>)}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <label className="sk-form-label" htmlFor="pp-activity-type">Aktivitetstyp</label>
+                <select id="pp-activity-type" className="sk-form-select sk-form-select-md w-full" value={filters.activityType} onChange={(event) => setFilter('activityType', event.target.value)}>
+                  <option value="all">Alla aktivitetstyper</option>
+                  {filters.activityType !== 'all' && !activityTypes.includes(filters.activityType) && <option value={filters.activityType}>{filters.activityType}</option>}
+                  {activityTypes.map((activityType) => <option key={activityType} value={activityType}>{activityType}</option>)}
                 </select>
               </div>
               <div className="space-y-2">
@@ -197,6 +207,7 @@ export default function PortfolioPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Projekt</TableHead>
+                      <TableHead>Aktivitetstyp</TableHead>
                       <TableHead>Projektledare</TableHead>
                       <TableHead className="text-right">Timbudget</TableHead>
                       <TableHead className="text-right">Nedlagd tid</TableHead>
@@ -221,6 +232,7 @@ export default function PortfolioPage() {
                               </div>
                             </div>
                           </TableCell>
+                          <TableCell className="align-top">{project.activityType ?? 'Ej angiven'}</TableCell>
                           <TableCell className="align-top">
                             {project.managerNames.length > 0 ? project.managerNames.join(', ') : 'Ingen utsedd'}
                           </TableCell>

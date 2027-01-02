@@ -21,6 +21,7 @@ export interface PortfolioProject {
   id: string;
   name: string;
   projectType: string | null;
+  activityType: string | null;
   active: boolean;
   endedOn: string | null;
   customerName: string | null;
@@ -70,6 +71,8 @@ export interface PortfolioFilters {
   budget: PortfolioBudgetFilter;
   /** 'all' or the exact name of a project manager. */
   manager: string;
+  /** 'all' or the exact activity type label. */
+  activityType: string;
 }
 
 export const parsePortfolioCostFilter = (value: string | null): PortfolioCostFilter =>
@@ -121,6 +124,7 @@ const matchesSearch = (project: PortfolioProject, search: string): boolean => {
     portfolioCostLabel(project),
     project.pobNumber ? 'POB' : null,
     projectTypeLabel(project.projectType),
+    project.activityType,
     ...project.managerNames,
   ].some((field) => field?.toLocaleLowerCase('sv').includes(needle));
 };
@@ -131,7 +135,8 @@ export const filterPortfolio = (projects: PortfolioProject[], filters: Portfolio
     && (filters.status === 'all' || (filters.status === 'active') === project.active)
     && matchesCost(project, filters.cost)
     && matchesBudget(project, filters.budget)
-    && (filters.manager === 'all' || project.managerNames.includes(filters.manager)));
+    && (filters.manager === 'all' || project.managerNames.includes(filters.manager))
+    && (filters.activityType === 'all' || project.activityType === filters.activityType));
 
 export interface PortfolioSummary {
   projectCount: number;
@@ -176,8 +181,12 @@ export const summarizePortfolio = (projects: PortfolioProject[]): PortfolioSumma
 export const portfolioManagerNames = (projects: PortfolioProject[]): string[] =>
   [...new Set(projects.flatMap((project) => project.managerNames))].sort((a, b) => a.localeCompare(b, 'sv'));
 
+export const portfolioActivityTypes = (projects: PortfolioProject[]): string[] =>
+  [...new Set(projects.map((project) => project.activityType).filter((value): value is string => value !== null))]
+    .sort((a, b) => a.localeCompare(b, 'sv'));
+
 export const PORTFOLIO_EXPORT_HEADERS = [
-  'Projekt', 'Projekttyp', 'Status', 'Kund', 'Kostnadstyp', 'POB-nummer', 'Projektledare',
+  'Projekt', 'Projekttyp', 'Aktivitetstyp', 'Status', 'Kund', 'Kostnadstyp', 'POB-nummer', 'Projektledare',
   'Timbudget', 'Nedlagd tid', 'Förbrukning (%)', 'Budgetstatus', 'Timmar denna månad', 'Kostnad (kr)', 'Timmar utan timpris',
 ] as const;
 
@@ -188,6 +197,7 @@ export const portfolioExportRows = (projects: PortfolioProject[]): Array<Array<s
     return [
       project.name,
       projectTypeLabel(project.projectType) ?? 'Ej angiven',
+      project.activityType ?? 'Ej angiven',
       project.active ? 'Aktivt' : 'Avslutat',
       project.customerName,
       portfolioCostLabel(project),

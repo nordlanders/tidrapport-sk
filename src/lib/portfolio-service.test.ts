@@ -9,7 +9,7 @@ const row = (id: string, projectType: string | null = 'development') => ({
   project_id: id, name: `Projekt ${id}`, project_type: projectType, active: true, ended_on: null, customer_name: null,
   is_capex: false, economic_project_number: null, opex_project_number: '12345', pob_number: null,
   linked_entity_type: null, object_number: null, budget_hours: '100', total_hours: '42.5', month_hours: '8',
-  manager_names: ['Anna Berg'],
+  manager_names: ['Anna Berg'], activity_type: '1160 – Overheadkostnader',
 });
 
 beforeEach(() => {
@@ -25,9 +25,10 @@ describe('fetchPortfolio', () => {
       .mockResolvedValueOnce({ data: [], error: null });
     const projects = await fetchPortfolio();
     expect(projects.map((p) => p.id)).toEqual(['a', 'b']);
-    expect(projects[0]).toMatchObject({ budgetHours: 100, totalHours: 42.5, monthHours: 8, managerNames: ['Anna Berg'], cost: 27625, unpricedHours: 2 });
+    expect(projects[0]).toMatchObject({ activityType: '1160 – Overheadkostnader', budgetHours: 100, totalHours: 42.5, monthHours: 8, managerNames: ['Anna Berg'], cost: 27625, unpricedHours: 2 });
     expect(projects[1]).toMatchObject({ cost: 0, unpricedHours: 0 });
     expect(mocks.range).toHaveBeenNthCalledWith(2, 1, 1000);
+    expect(mocks.rpc).toHaveBeenCalledWith('project_portfolio_with_activity_types');
   });
 
   it('keeps ordinary projects without a legacy type and leaves out object projects', async () => {

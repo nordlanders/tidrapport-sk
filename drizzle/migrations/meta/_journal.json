@@ -547,6 +547,13 @@
       "when": 1798888937976,
       "tag": "0077_control_activity_type_portfolio_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798889238271,
+      "tag": "0078_add_activity_types_to_portfolio",
+      "breakpoints": true
     }
   ]
 }

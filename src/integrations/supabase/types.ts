@@ -1826,6 +1826,28 @@ export type Database = {
           total_hours: number
         }[]
       }
+      project_portfolio_with_activity_types: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          active: boolean
+          activity_type: string
+          budget_hours: number
+          customer_name: string
+          economic_project_number: string
+          ended_on: string
+          is_capex: boolean
+          linked_entity_type: string
+          manager_names: string[]
+          month_hours: number
+          name: string
+          object_number: string
+          opex_project_number: string
+          pob_number: string
+          project_id: string
+          project_type: string
+          total_hours: number
+        }[]
+      }
       project_time_details: {
         Args: { _project_ids: string[] }
         Returns: {

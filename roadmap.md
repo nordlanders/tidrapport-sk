@@ -25,6 +25,7 @@
 - [x] Linjechefer justerar tidrapporter för de organisationer de godkänner för.
 - [x] Tester, kodgranskning och kontroll i appen.
 - [x] Projektportföljen omfattar alla vanliga projekt, även nya utan projekttyp; objekt/CI är undantagna.
+- [x] Projektportföljen visar aktivitetstyp och kan filtreras på aktivitetstyp; sökning och Excel-export tar med samma uppgift.
 
 # Användarimport
 - [x] Excel/CSV-mall, förhandsgranskning och radvis validering.

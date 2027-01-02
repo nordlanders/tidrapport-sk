@@ -620,6 +620,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
           "type": "ol",
           "items": [
             "Öppna <b>Rapporter → Projektportfölj</b>. Aktiva projekt visas från början.",
+            "Använd filtret <b>Aktivitetstyp</b> för att välja vilka projekt som ska visas. Kolumnen visar aktivitetstypens nummer och beskrivning, och sökningen hittar även den.",
             "Välj <b>Nära taket</b> eller <b>Budget överskriden</b> under <b>Budgetstatus</b> för att hitta projekten som behöver följas upp.",
             "Kontakta projektledaren, som ser tiden i detalj i Projektrapporten.",
             "Välj <b>Exportera till Excel</b> för att ta med urvalet till ett möte."
