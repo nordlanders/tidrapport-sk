@@ -28,7 +28,7 @@ describe('activity type rules', () => {
   it('keeps leading zeroes when saving', async () => {
     mocks.select.mockResolvedValueOnce({ data: [{ id: 'type-a' }], error: null });
     await saveActivityType({ id: null, code: '0042', name: ' Gemensamma kostnader ' });
-    expect(mocks.insert).toHaveBeenCalledWith({ code: '0042', name: 'Gemensamma kostnader', is_hidden: false });
+    expect(mocks.insert).toHaveBeenCalledWith({ code: '0042', name: 'Gemensamma kostnader', is_hidden: false, include_in_portfolio: true });
   });
   it('shows code and description together for a project', () => {
     expect(activityTypeLabel({ id: 'a', code: '1160', name: 'Overhead kostnader' })).toBe('1160 – Overhead kostnader');
@@ -45,7 +45,12 @@ describe('activity type register', () => {
   it('persists the hidden choice', async () => {
     mocks.select.mockResolvedValueOnce({ data: [{ id: 'a' }], error: null });
     await saveActivityType({ id: null, code: '1160', name: 'Dold', is_hidden: true });
-    expect(mocks.insert).toHaveBeenCalledWith({ code: '1160', name: 'Dold', is_hidden: true });
+    expect(mocks.insert).toHaveBeenCalledWith({ code: '1160', name: 'Dold', is_hidden: true, include_in_portfolio: true });
+  });
+  it('persists the portfolio visibility choice', async () => {
+    mocks.select.mockResolvedValueOnce({ data: [{ id: 'a' }], error: null });
+    await saveActivityType({ id: null, code: '1160', name: 'Inte i portföljen', include_in_portfolio: false });
+    expect(mocks.insert).toHaveBeenCalledWith({ code: '1160', name: 'Inte i portföljen', is_hidden: false, include_in_portfolio: false });
   });
   it('reads all pages, even when a response is shorter than requested', async () => {
     mocks.select.mockImplementation(() => ({ order: mocks.order }));

@@ -477,7 +477,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
             {
               "type": "ul",
               "items": [
-                "<b>Aktivitetstyp</b> är obligatorisk när du skapar eller ändrar ett projekt. Dolda aktivitetstyper kan bara väljas av administratörer.",
+                "<b>Aktivitetstyp</b> är obligatorisk när du skapar eller ändrar ett projekt. Dolda aktivitetstyper kan bara väljas av administratörer. Administratören väljer i aktivitetstypregistret om projekt med typen ska ingå i Projektportfölj.",
                 "<b>Medlemmar</b>, <b>organisationer</b> och <b>projektledare</b> kan du bara ändra på projekt som du själv har skapat eller är projektledare för. På övriga projekt gör en administratör det.",
                 "Projekt som har tidrapporter kan inte tas bort. Du får i stället frågan om du vill inaktivera projektet."
               ]
@@ -812,7 +812,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
             {
               "type": "ul",
               "items": [
-                "<b>Aktivitetstyp</b> är obligatorisk. Äldre projekt som saknar aktivitetstyp måste få en innan de kan ändras eller inaktiveras. Dolda aktivitetstyper kan bara väljas av administratörer.",
+                "<b>Aktivitetstyp</b> är obligatorisk. Äldre projekt som saknar aktivitetstyp måste få en innan de kan ändras eller inaktiveras. Dolda aktivitetstyper kan bara väljas av administratörer. I aktivitetstypregistret väljer du om projekt med typen ska ingå i Projektportfölj.",
                 "<b>Projekttyp</b> väljs inte längre på projekt. Projekt som redan har en typ behåller den och dess regler: <i>Gemensamt</i> underhålls bara av administratörer och <i>Chef</i> kan alltid väljas av linjechefer. Nya projekt får ingen projekttyp.",
                 "<b>Objekt och CI</b> läggs inte upp som projekt. De underhålls under <b>Konfigurationsdata → Objekt och CI</b> och visas inte i projektlistan. Projekt har därför inget objektnummer.",
                 "<b>OPEX eller CAPEX:</b> fem siffror, OPEX börjar på 1 och CAPEX på 9. Ett projekt kan bara ha ett av dem. I tidregistreringen visas båda som projektnummer, och CAPEX med förklaringen investering.",
@@ -889,6 +889,7 @@ export const MANUALS: Record<ManualKind, ManualCard[]> = {
               "items": [
                 "Ange ett unikt nummer med fyra siffror och en beskrivning. Inledande nollor behålls.",
                 "Markera <b>Dold</b> om bara administratörer ska kunna välja aktivitetstypen på projekt. Projekt som redan har den påverkas inte.",
+                "Markera <b>Visa i Projektportfölj</b> om projekt med aktivitetstypen ska ingå i portföljen. Valet påverkar inte tidrapportering eller projektåtkomst. Äldre projekt utan aktivitetstyp ingår som tidigare.",
                 "En aktivitetstyp som används på ett projekt kan inte tas bort."
               ]
             }

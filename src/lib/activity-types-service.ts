@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
-export type ActivityType = { id: string; code: string; name: string; is_hidden?: boolean };
-export type ActivityTypeInput = { id: string | null; code: string; name: string; is_hidden?: boolean };
+export type ActivityType = { id: string; code: string; name: string; is_hidden?: boolean; include_in_portfolio?: boolean };
+export type ActivityTypeInput = { id: string | null; code: string; name: string; is_hidden?: boolean; include_in_portfolio?: boolean };
 
 export function selectableActivityTypes(items: ActivityType[], isAdmin: boolean): ActivityType[] {
   return items.filter((item) => isAdmin || !item.is_hidden);
@@ -22,7 +22,7 @@ export function validateProjectActivityType(id: string | null | undefined): stri
 export async function fetchActivityTypes(): Promise<ActivityType[]> {
   const items: ActivityType[] = [];
   while (true) {
-    const { data, error } = await supabase.from('activity_types').select('id, code, name, is_hidden')
+    const { data, error } = await supabase.from('activity_types').select('id, code, name, is_hidden, include_in_portfolio')
       .order('code').order('id').range(items.length, items.length + 499);
     if (error) throw error;
     if (!data?.length) return items;
@@ -33,7 +33,7 @@ export async function fetchActivityTypes(): Promise<ActivityType[]> {
 export async function saveActivityType(input: ActivityTypeInput): Promise<void> {
   const validation = validateActivityType(input.code, input.name);
   if (validation) throw new Error(validation);
-  const values = { code: input.code.trim(), name: input.name.trim(), is_hidden: input.is_hidden ?? false };
+  const values = { code: input.code.trim(), name: input.name.trim(), is_hidden: input.is_hidden ?? false, include_in_portfolio: input.include_in_portfolio ?? true };
   const result = input.id
     ? await supabase.from('activity_types').update(values).eq('id', input.id).select('id')
     : await supabase.from('activity_types').insert(values).select('id');

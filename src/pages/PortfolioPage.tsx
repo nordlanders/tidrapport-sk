@@ -71,7 +71,7 @@ export default function PortfolioPage() {
           <div>
             <h1 className="text-h1-sm">Projektportfölj</h1>
             <p className="text-muted-foreground mt-1">
-              Samlad bild av projektens timbudget, nedlagda tid och kostnad. All registrerad tid sedan projektstart räknas. Objekt och CI ingår inte.
+              Samlad bild av projektens timbudget, nedlagda tid och kostnad. All registrerad tid sedan projektstart räknas. Objekt och CI ingår inte. Projekt vars aktivitetstyp är avstängd för portföljen ingår inte.
             </p>
           </div>
           <Button

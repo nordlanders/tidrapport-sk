@@ -128,6 +128,7 @@ export type Database = {
           code: string
           created_at: string
           id: string
+          include_in_portfolio: boolean
           is_hidden: boolean
           name: string
           updated_at: string
@@ -137,6 +138,7 @@ export type Database = {
           code: string
           created_at?: string
           id?: string
+          include_in_portfolio?: boolean
           is_hidden?: boolean
           name: string
           updated_at?: string
@@ -145,6 +147,7 @@ export type Database = {
           code?: string
           created_at?: string
           id?: string
+          include_in_portfolio?: boolean
           is_hidden?: boolean
           name?: string
           updated_at?: string

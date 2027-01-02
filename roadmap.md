@@ -87,6 +87,7 @@
 - [x] Aktivitetstyp obligatorisk vid skapande och uppdatering, även direkt sparande. 278 tester godkända; formulär, direkta skrivningar och borttagning kontrollerade med tillfällig testanvändare. Äldre projekt måste kategoriseras innan inaktivering; dialogen förklarar detta. Provposterna borttagna.
 
 - [x] Dold aktivitetstyp: administratörsval vid underhåll, filtrering för chefer och serverkontroll vid skapande/byte. Riktiga rollprov med tillfällig användare godkända; befintliga kategorier bevaras. Provposter och testroll borttagna; kodgranskning utan allvarliga fynd.
+- [x] Aktivitetstyp styr om projektet ingår i Projektportfölj; standard är ja, och portföljens projekt och kostnader följer samma val. Provat på dator och mobil med tillfälliga poster som tagits bort.
 
 # Manualer
 - [x] Användar- och administratörsmanualen genomgångna mot systemet; varje avsnitt öppnat i appen med tillfällig testanvändare. Filmen oförändrad.

@@ -20,6 +20,7 @@ export function ActivityTypesPage() {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [isHidden, setIsHidden] = useState(false);
+  const [includeInPortfolio, setIncludeInPortfolio] = useState(true);
   const [saveError, setSaveError] = useState<string | null>(null);
   const types = useQuery({ queryKey: ['activity-types'], queryFn: fetchActivityTypes });
   const search = searchParams.get('q') ?? '';
@@ -50,13 +51,14 @@ export function ActivityTypesPage() {
     setCode(item?.code ?? '');
     setName(item?.name ?? '');
     setIsHidden(item?.is_hidden ?? false);
+    setIncludeInPortfolio(item?.include_in_portfolio ?? true);
     setSaveError(null);
     setShowEditor(true);
   };
 
   return (
     <ProtectedPage requireAdmin>
-      <PageHeader title="Aktivitetstyper" description="Kategorisera projekt med ett fyrsiffrigt nummer och en beskrivning. Aktivitetstyper är separata från de aktiviteter som används vid tidregistrering."
+      <PageHeader title="Aktivitetstyper" description="Kategorisera projekt med ett fyrsiffrigt nummer och en beskrivning. Välj också om projekt med aktivitetstypen ska ingå i Projektportfölj. Aktivitetstyper är separata från de aktiviteter som används vid tidregistrering."
         actions={<button type="button" data-color="vattjom" className="sk-btn sk-btn-md sk-btn-primary" onClick={() => openEditor(null)}>Ny aktivitetstyp</button>} />
       <div className="flex flex-col gap-[var(--sk-spacing-24)]">
         <div className="flex flex-col gap-[var(--sk-spacing-8)]">
@@ -80,6 +82,7 @@ export function ActivityTypesPage() {
             { key: 'code', label: 'Nummer' },
             { key: 'name', label: 'Beskrivning' },
             { key: 'is_hidden', label: 'Synlighet', render: (item) => <span>{item.is_hidden ? 'Dold – endast administratörer' : 'Valbar för projektskapare'}</span> },
+            { key: 'include_in_portfolio', label: 'Projektportfölj', render: (item) => <span>{item.include_in_portfolio === false ? 'Nej' : 'Ja'}</span> },
             { key: 'id', label: 'Åtgärder', sortable: false, render: (item) => <div className="flex flex-wrap gap-[var(--sk-spacing-8)]">
               <button type="button" className="sk-btn sk-btn-sm sk-btn-secondary" aria-label={`Ändra ${item.code}`} onClick={() => openEditor(item)}>Ändra</button>
               <button type="button" className="sk-btn sk-btn-sm sk-btn-secondary" aria-label={`Ta bort ${item.code}`} disabled={deleteMutation.isPending} onClick={() => setRemoving(item)}>Ta bort</button>
@@ -88,7 +91,7 @@ export function ActivityTypesPage() {
       </div>
       <ConfirmDialog show={showEditor} title={editing ? 'Ändra aktivitetstyp' : 'Ny aktivitetstyp'} confirmLabel="Spara" loading={saveMutation.isPending}
         onCancel={() => { if (!saveMutation.isPending) setShowEditor(false); }}
-        onConfirm={() => saveMutation.mutate({ id: editing?.id ?? null, code, name, is_hidden: isHidden })}
+        onConfirm={() => saveMutation.mutate({ id: editing?.id ?? null, code, name, is_hidden: isHidden, include_in_portfolio: includeInPortfolio })}
         message={<div className="flex flex-col gap-[var(--sk-spacing-16)]">
           <p>Ange exakt fyra siffror och en beskrivning. Numret måste vara unikt.</p>
           <div className="flex flex-col gap-[var(--sk-spacing-8)]">
@@ -107,6 +110,14 @@ export function ActivityTypesPage() {
               <span className="sk-form-checkbox-label sk-form-checkbox-label-md">Dold</span>
             </label>
             <p id="activity-type-hidden-help" className="text-small text-dark-secondary">Bara administratörer kan välja denna aktivitetstyp på projekt. Befintliga projekts kategorisering behålls.</p>
+          </div>
+          <div className="flex flex-col gap-[var(--sk-spacing-8)]">
+            <label className="sk-form-checkbox-label-wrapper sk-form-checkbox-label-right">
+              <input type="checkbox" className="sk-form-checkbox sk-form-checkbox-md" checked={includeInPortfolio} onChange={(event) => setIncludeInPortfolio(event.target.checked)} aria-describedby="activity-type-portfolio-help" />
+              <span aria-hidden="true" className="sk-icon pointer-events-none h-[var(--sk-spacing-24)] w-[var(--sk-spacing-24)]"><Check /></span>
+              <span className="sk-form-checkbox-label sk-form-checkbox-label-md">Visa i Projektportfölj</span>
+            </label>
+            <p id="activity-type-portfolio-help" className="text-small text-dark-secondary">Projekt med denna aktivitetstyp ingår i Projektportfölj. Stäng av för att hålla dem utanför; tidrapportering och projektåtkomst påverkas inte.</p>
           </div>
           {saveError && <p role="alert">{saveError}</p>}
         </div>} />

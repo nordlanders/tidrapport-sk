@@ -540,6 +540,13 @@
       "when": 1798888646906,
       "tag": "0076_include_regular_projects_in_portfolio",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798888937976,
+      "tag": "0077_control_activity_type_portfolio_visibility",
+      "breakpoints": true
     }
   ]
 }
