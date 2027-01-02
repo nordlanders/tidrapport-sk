@@ -128,6 +128,7 @@
 - [x] Tester, databasbehörigheter och kontroll i appen på dator och mobil. Även personer utan registrerad tid ingår.
 
 # Manual och film per roll
+- [ ] Omarbeta uppföljningsfilmen för ledning och personal: ny värdeorienterad titel, gemensamma förbättringar och stöd i stället för individkontroll. Reviderat manus klart; ny produktion och ersättning i manualerna väntar på godkännande av manus och kostnad.
 - [x] Egna manualer för chef, ekonomi, projektportfölj och administratör, bara synliga för rollen.
 - [x] Användarmanualen uppdaterad.
 - [ ] Rollfilmer: användaren valde att inte göra dem nu. Manus finns i .lovable/reviews/rollfilmer-manus.md; lägg färdiga filmer i manualFilms.
